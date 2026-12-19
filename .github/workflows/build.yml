@@ -1,0 +1,126 @@
+# Construye los instaladores de Linux (.deb), Windows (setup .exe) y macOS (.dmg).
+#
+# - Manual: pestaña Actions → «Instaladores» → Run workflow. Los archivos quedan como artefactos de la ejecución.
+# - Publicar: sube la versión en pyproject.toml y empuja una etiqueta igual, p. ej.
+#       git tag v0.2.0 && git push origin v0.2.0
+#   Se crea un Release de GitHub con los tres instaladores y SHA256SUMS.txt.
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-24.04 }
+          - { name: Windows, os: windows-latest }
+          - { name: macOS, os: macos-latest }
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHON_KEYRING_BACKEND: keyring.backends.fail.Keyring
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Los datos públicos (OBDex CC0 y TSBs de NHTSA, ~100 MB) no se versionan: se descargan aquí y se
+      # guardan en caché por mes para que vayan dentro de los instaladores.
+      - name: Caché de datos públicos
+        uses: actions/cache@v4
+        with:
+          path: |
+            data/obdex/all.min.json
+            data/nhtsa/*.zip
+          key: public-data-${{ github.run_id }}
+          restore-keys: public-data-
+
+      - name: Descargar datos públicos (OBDex y NHTSA)
+        shell: bash
+        run: |
+          set -euo pipefail
+          get() { [ -s "$2" ] || curl -fsSL --retry 3 -o "$2" "$1"; }
+          get https://foerbsnavi.github.io/OBDex/all.min.json data/obdex/all.min.json
+          for period in 1995-1999 2000-2004 2005-2009 2010-2014 2015-2019 2020-2024; do
+            get "https://static.nhtsa.gov/odi/ffdd/tsbs/TSBS_RECEIVED_${period}.zip" "data/nhtsa/TSBS_RECEIVED_${period}.zip"
+          done
+          ls -la data/obdex data/nhtsa
+
+      - name: Bibliotecas del sistema (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot libegl1 libgl1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libfontconfig1 libdbus-1-3
+
+      - name: Dependencias
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pyinstaller==6.22.3" pillow
+
+      - name: Pruebas
+        # En Windows y macOS las pruebas informan pero no bloquean el instalador: revisa su resultado.
+        continue-on-error: ${{ runner.os != 'Linux' }}
+        run: python -m unittest discover -s tests
+
+      - name: Instalador Linux (.deb)
+        if: runner.os == 'Linux'
+        env:
+          PYTHON: python
+        run: packaging/build_deb.sh
+
+      - name: Instalador Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          packaging\build_windows.ps1
+
+      - name: Instalador macOS (.dmg)
+        if: runner.os == 'macOS'
+        env:
+          PYTHON: python
+        run: packaging/build_macos.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vektor-obd-${{ matrix.name }}
+          path: |
+            dist/*.deb
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    name: Publicar release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Sumas SHA-256
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Crear release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Vektor OBD ${GITHUB_REF_NAME#v}" --generate-notes

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "name": "simulador-sedan-i4",
+  "description": "Módulos del simulador Sedán 2.0 L I4 (CAN 11-bit). Ejemplo en JSON; DIDs ficticios.",
+  "source": "Simulador interno (src/obd/mock_bus.py)",
+  "vehicle_match": {"vin_prefixes": ["1HGCV2F3XLA012345"], "can_bits": 11},
+  "modules": [
+    {"id": "ECM", "name": "Motor (ECM)", "tx_header": "7E0", "rx_header": "7E8"},
+    {"id": "TCM", "name": "Transmisión (TCM)", "tx_header": "7E1", "rx_header": "7E9"},
+    {"id": "IPC", "name": "Tablero (IPC)", "tx_header": "720", "rx_header": "728"}
+  ],
+  "dids": [
+    {"key": "atf_temp", "name": "Temperatura ATF", "did": "1101", "target_module": "TCM",
+     "formula": "A - 40", "unit": "°C", "expected_max": 110, "rate": "fast", "category": "transmision"},
+    {"key": "gear_actual", "name": "Marcha actual", "did": "1102", "target_module": "TCM", "rate": "fast",
+     "category": "transmision"},
+    {"key": "misfire_c1", "name": "Misfires cil. 1", "did": "1201", "target_module": "ECM", "length": 2,
+     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
+    {"key": "misfire_c2", "name": "Misfires cil. 2", "did": "1202", "target_module": "ECM", "length": 2,
+     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
+    {"key": "misfire_c3", "name": "Misfires cil. 3", "did": "1203", "target_module": "ECM", "length": 2,
+     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
+    {"key": "misfire_c4", "name": "Misfires cil. 4", "did": "1204", "target_module": "ECM", "length": 2,
+     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
+    {"key": "odometer_ipc", "name": "Odómetro del tablero", "did": "0110", "target_module": "IPC",
+     "length": 3, "formula": "u24(A, B, C)", "unit": "km", "category": "odometro"}
+  ]
+}

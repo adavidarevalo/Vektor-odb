@@ -1,0 +1,6628 @@
+{
+ "format": "vektor-obdex-seed/1",
+ "attribution": "OBD-II code data: obdex (https://github.com/foerbsnavi/obdex), CC0-1.0",
+ "obdex_generated_at": "2026-11-07T13:44:03.324Z",
+ "notes": "DTCs y PIDs tomados de OBDex (inglés). Los rangos normales, nombres cortos, descripciones en español y vínculos 'co-occurring'/'root-cause' son curación de Vektor OBD. P1456 es un ejemplo de código del fabricante (Honda/Acura) curado por Vektor OBD.",
+ "generic": [
+  {
+   "code": "P0010",
+   "category": "powertrain",
+   "title": {
+    "en": "\"A\" Camshaft Position Actuator Circuit (Bank 1)"
+   },
+   "description": {
+    "en": "The engine control module drives the oil control valve (a pulse-width modulated solenoid) of the variable valve timing on the intake camshaft on bank 1. It checks the electrical state of this output and sets the code when the circuit is open, or when the measured state does not match the command, for example because of a short. Camshaft adjustment is then disabled and the phaser stays in its locked rest position: the engine keeps running, but with less torque and higher consumption. Bank 1 is the cylinder bank that contains cylinder 1."
+   },
+   "common_causes": [
+    {
+     "id": "ocv_coil_open_or_shorted",
+     "likelihood": "high",
+     "label": {
+      "en": "Solenoid coil of the oil control valve open or shorted"
+     }
+    },
+    {
+     "id": "ocv_connector_oil_corrosion",
+     "likelihood": "high",
+     "label": {
+      "en": "Connector corroded, loose or soaked with engine oil wicking through the valve"
+     }
+    },
+    {
+     "id": "ocv_wiring_chafed",
+     "likelihood": "medium",
+     "label": {
+      "en": "Wiring harness chafed through or broken"
+     }
+    },
+    {
+     "id": "ocv_supply_fuse",
+     "likelihood": "medium",
+     "label": {
+      "en": "Supply voltage missing, e.g. blown fuse"
+     }
+    },
+    {
+     "id": "ecm_driver_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Output driver in the engine control module faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Less pulling power at low and medium engine speed"
+    },
+    {
+     "en": "Rough idle in some engines"
+    },
+    {
+     "en": "Slightly higher fuel consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0013",
+    "P0020",
+    "P0023",
+    "P0011",
+    "P0012",
+    "P2088",
+    "P2089"
+   ]
+  },
+  {
+   "code": "P0011",
+   "category": "powertrain",
+   "title": {
+    "en": "\"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)"
+   },
+   "description": {
+    "en": "The engine control module compares the commanded position of the intake camshaft on bank 1 with the actual position it calculates from the camshaft and crankshaft sensors. This code is set when the camshaft sits further advanced than commanded for longer than a calibrated time, or, depending on the manufacturer, when the target is missed in either direction (\"system performance\"). Typical cause is a phaser that does not return to its rest position, for example because the oil control valve sticks open or its screen is clogged. Bank 1 is the cylinder bank that contains cylinder 1."
+   },
+   "common_causes": [
+    {
+     "id": "oil_level_or_quality",
+     "likelihood": "high",
+     "label": {
+      "en": "Oil level too low, oil sludged or wrong viscosity"
+     }
+    },
+    {
+     "id": "ocv_screen_clogged",
+     "likelihood": "high",
+     "label": {
+      "en": "Screen at the oil control valve clogged with debris"
+     }
+    },
+    {
+     "id": "ocv_stuck_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Oil control valve mechanically sticking"
+     }
+    },
+    {
+     "id": "cam_phaser_worn",
+     "likelihood": "medium",
+     "label": {
+      "en": "Cam phaser worn or its locking pin sticking"
+     }
+    },
+    {
+     "id": "timing_chain_misassembled",
+     "likelihood": "low",
+     "label": {
+      "en": "Timing chain worn or fitted incorrectly after a repair"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Rough or unstable idle, as valve overlap is too large"
+    },
+    {
+     "en": "Engine may stall at idle"
+    },
+    {
+     "en": "Rattling from the timing drive at cold start"
+    },
+    {
+     "en": "Higher fuel consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0012",
+    "P000A",
+    "P0010",
+    "P0014",
+    "P0021",
+    "P0024",
+    "P0016"
+   ]
+  },
+  {
+   "code": "P0016",
+   "category": "powertrain",
+   "title": {
+    "en": "Crankshaft Position - Camshaft Position Correlation (Bank 1 Sensor A)"
+   },
+   "description": {
+    "en": "The engine control module checks whether the signal of the intake camshaft on bank 1 (sensor A) arrives at the expected crankshaft position, usually while the camshaft phaser is in its rest position. P0016 is set when the deviation stays outside a calibrated window. The camshaft is then out of step with the crankshaft: a timing belt or chain has jumped a tooth, the chain is stretched, the phaser is stuck at an end stop, or a reluctor wheel has slipped. On engines with a single camshaft, sensor A is simply the only camshaft sensor."
+   },
+   "common_causes": [
+    {
+     "id": "timing_jumped_or_stretched",
+     "likelihood": "high",
+     "label": {
+      "en": "Timing chain stretched, or belt or chain jumped a tooth"
+     }
+    },
+    {
+     "id": "cam_phaser_stuck_end_stop",
+     "likelihood": "medium",
+     "label": {
+      "en": "Camshaft phaser stuck at an end stop, oil control valve or oil pressure faulty"
+     }
+    },
+    {
+     "id": "timing_misassembled",
+     "likelihood": "medium",
+     "label": {
+      "en": "Incorrect assembly after a belt or chain replacement"
+     }
+    },
+    {
+     "id": "position_sensor_signal_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Camshaft or crankshaft sensor signal disturbed"
+     }
+    },
+    {
+     "id": "reluctor_wheel_slipped",
+     "likelihood": "low",
+     "label": {
+      "en": "Reluctor wheel on crankshaft or camshaft slipped"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Long cranking or hard starting"
+    },
+    {
+     "en": "Rough idle and loss of power"
+    },
+    {
+     "en": "Chain rattle at cold start on chain-driven engines"
+    },
+    {
+     "en": "Risk of valve damage on interference engines if the timing has jumped"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "hard"
+   },
+   "related_codes": [
+    "P0017",
+    "P0018",
+    "P0019",
+    "P0008",
+    "P0011",
+    "P0335",
+    "P0340"
+   ]
+  },
+  {
+   "code": "P0087",
+   "category": "powertrain",
+   "title": {
+    "en": "Fuel Rail/System Pressure - Too Low"
+   },
+   "description": {
+    "en": "On common-rail diesel and gasoline direct-injection engines, a high-pressure pump feeds the fuel rail, a sensor measures rail pressure, and the engine control module regulates it towards a target from its maps. P0087 is set when the actual pressure stays below the target by more than a threshold for some time. It is a system code: it does not say which component is at fault. Typical causes are a weak low-pressure supply, a worn high-pressure pump, a sticking control valve, a leak or a drifting pressure sensor; the engine usually goes into reduced power."
+   },
+   "common_causes": [
+    {
+     "id": "low_pressure_supply_weak",
+     "likelihood": "high",
+     "label": {
+      "en": "Low-pressure supply too weak: lift pump, clogged filter, low tank level or waxing"
+     }
+    },
+    {
+     "id": "hp_pump_worn",
+     "likelihood": "high",
+     "label": {
+      "en": "High-pressure pump worn"
+     }
+    },
+    {
+     "id": "pressure_or_volume_valve_sticking",
+     "likelihood": "medium",
+     "label": {
+      "en": "Pressure control or metering valve sticking"
+     }
+    },
+    {
+     "id": "hp_leak_or_injector_return",
+     "likelihood": "medium",
+     "label": {
+      "en": "High-pressure leak or excessive injector return flow"
+     }
+    },
+    {
+     "id": "rail_pressure_sensor_drift",
+     "likelihood": "medium",
+     "label": {
+      "en": "Rail pressure sensor drifting"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Loss of power or reduced power mode"
+    },
+    {
+     "en": "Hard starting or stalling"
+    },
+    {
+     "en": "Jerking under load"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "hard"
+   },
+   "related_codes": [
+    "P0088",
+    "P0089",
+    "P0090",
+    "P0093",
+    "P008A",
+    "P0190",
+    "P0001"
+   ]
+  },
+  {
+   "code": "P0101",
+   "category": "powertrain",
+   "title": {
+    "en": "Mass or Volume Air Flow Sensor A Circuit Range/Performance"
+   },
+   "description": {
+    "en": "The mass air flow sensor (MAF) sits between the air filter and the throttle or compressor and measures how much air the engine draws in; fuel quantity, load and ignition are calculated from it. Most are hot-film or hot-wire sensors that output either a voltage or, on GM, Saab and newer Ford systems, a frequency. P0101 is a plausibility fault: the signal is electrically fine but does not match the engine's state. GM petrol engines model the expected air flow from manifold pressure, throttle, speed and boost and blame the MAF if it is off by more than 20 g/s; GM diesels check the measured-to-estimated ratio (0.8–1.2) with EGR closed; Bosch ME9 compares it with the throttle angle. Common causes are air leaks after the sensor, a soiled element (oiled sport filters) or a disconnected crankcase vent; GM also documents a bad crimp in the fuse box. Ford uses P0068 instead. Two trips are needed."
+   },
+   "common_causes": [
+    {
+     "id": "air_leak_after_maf",
+     "likelihood": "high",
+     "label": {
+      "en": "Air leak between sensor and engine (cracked or loose intake duct, boost leak)"
+     }
+    },
+    {
+     "id": "contaminated_element",
+     "likelihood": "high",
+     "label": {
+      "en": "Contaminated sensing element (oil from oiled sport filter, dust)"
+     }
+    },
+    {
+     "id": "pcv_leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leaking or disconnected crankcase ventilation"
+     }
+    },
+    {
+     "id": "intake_restriction_or_modification",
+     "likelihood": "medium",
+     "label": {
+      "en": "Clogged or wrongly fitted air filter, modified intake"
+     }
+    },
+    {
+     "id": "maf_drift_or_wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Aged sensor or poor contact in the wiring"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, often without driveability problems"
+    },
+    {
+     "en": "Hesitation, flat spot, poor throttle response"
+    },
+    {
+     "en": "Rough idle or stalling"
+    },
+    {
+     "en": "Higher consumption, often with lean codes P0171/P0174"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0100",
+    "P0102",
+    "P0103",
+    "P0106",
+    "P0121",
+    "P0171",
+    "P010B"
+   ]
+  },
+  {
+   "code": "P0102",
+   "category": "powertrain",
+   "title": {
+    "en": "Mass or Volume Air Flow Sensor A Circuit Low"
+   },
+   "description": {
+    "en": "The mass air flow sensor (MAF) sits between the air filter and the throttle or compressor and measures how much air the engine draws in; fuel quantity, load and ignition are calculated from it. Most are hot-film or hot-wire sensors that output either a voltage or, on GM, Saab and newer Ford systems, a frequency. P0102 means the signal is below its electrical lower limit – a frequency that is too low or a voltage that is too low. Documented limits: GM petrol 450 Hz or less, GM diesel below 276 Hz, Ford digital below 1.5 kHz for 5 s, Ford analogue below 0.244 V. 'Low' describes the signal: typically an open or grounded signal wire, missing supply voltage or failed electronics. Saab notes that a large leak between sensor and throttle can also cause it. GM and Saab need two trips; the engine runs on a calculated substitute value."
+   },
+   "common_causes": [
+    {
+     "id": "signal_open_or_grounded",
+     "likelihood": "high",
+     "label": {
+      "en": "Signal wire open or shorted to ground, connector corroded or loose"
+     }
+    },
+    {
+     "id": "maf_electronics",
+     "likelihood": "high",
+     "label": {
+      "en": "Sensor electronics failed"
+     }
+    },
+    {
+     "id": "supply_or_ground",
+     "likelihood": "medium",
+     "label": {
+      "en": "Missing supply voltage (fuse, relay) or poor ground"
+     }
+    },
+    {
+     "id": "large_leak_after_maf",
+     "likelihood": "low",
+     "label": {
+      "en": "Large leak or disconnected duct between sensor and throttle"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Lack of power, hesitation, substitute value mode"
+    },
+    {
+     "en": "Rough idle or stalling"
+    },
+    {
+     "en": "Higher fuel consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0100",
+    "P0101",
+    "P0103",
+    "P0104",
+    "P010C"
+   ]
+  },
+  {
+   "code": "P0103",
+   "category": "powertrain",
+   "title": {
+    "en": "Mass or Volume Air Flow Sensor A Circuit High"
+   },
+   "description": {
+    "en": "The mass air flow sensor (MAF) sits between the air filter and the throttle or compressor and measures how much air the engine draws in; fuel quantity, load and ignition are calculated from it. Most are hot-film or hot-wire sensors that output either a voltage or, on GM, Saab and newer Ford systems, a frequency. P0103 means the signal is above its electrical upper limit. Documented limits: GM petrol 14,500 Hz or more, GM diesel above 12,500 Hz, Saab 9-4X above about 15,150 Hz, Ford analogue above 4.785 V (checked only below 4,000 rpm so that high load is not mistaken for a fault). Typical causes are a signal wire shorted to a voltage source, failed sensor electronics or interference from a harness routed too close to ignition coils, relays or motors. GM and Saab need two trips; the engine switches to a calculated air mass."
+   },
+   "common_causes": [
+    {
+     "id": "signal_short_to_voltage",
+     "likelihood": "high",
+     "label": {
+      "en": "Signal wire shorted to voltage or to the supply wire"
+     }
+    },
+    {
+     "id": "maf_electronics",
+     "likelihood": "high",
+     "label": {
+      "en": "Sensor electronics failed"
+     }
+    },
+    {
+     "id": "electrical_interference",
+     "likelihood": "medium",
+     "label": {
+      "en": "Interference from harness routed near ignition coils, relays or motors"
+     }
+    },
+    {
+     "id": "moisture",
+     "likelihood": "low",
+     "label": {
+      "en": "Water in the connector or on the element"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Substitute value mode, lack of power"
+    },
+    {
+     "en": "Rich mixture possible (smoke, consumption)"
+    },
+    {
+     "en": "Rough idle, hesitation"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0100",
+    "P0101",
+    "P0102",
+    "P0104",
+    "P010D"
+   ]
+  },
+  {
+   "code": "P0106",
+   "category": "powertrain",
+   "title": {
+    "en": "Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Range/Performance"
+   },
+   "description": {
+    "en": "The manifold absolute pressure (MAP) sensor measures the pressure behind the throttle; on vehicles without a separate barometric sensor it also supplies the ambient pressure, read at key-on or wide-open throttle – hence 'MAP/BARO'. It is a three-wire sensor with 5 V reference, ground and signal. P0106 is a plausibility fault: the signal is electrically valid but implausible – stuck, offset or drifting. Two tests are common. With the engine stopped, all pressures equalise, so MAP must match ambient (and boost) pressure; Ford allows 1.5–3 inHg. While running, MAP is compared with a value modelled from air mass, throttle and speed – GM blames the MAP sensor above about 23–30 kPa error, with two trips on petrol and one on diesel. Turbo engines with three sensors find the odd one out by majority. Besides the sensor, intake or boost leaks often cause it."
+   },
+   "common_causes": [
+    {
+     "id": "vacuum_or_boost_leak",
+     "likelihood": "high",
+     "label": {
+      "en": "Vacuum leak at the intake manifold or boost leak (hose, clamp, charge air cooler)"
+     }
+    },
+    {
+     "id": "sensor_contaminated_or_drift",
+     "likelihood": "high",
+     "label": {
+      "en": "Sensor oiled or sooted, port blocked (EGR soot), characteristic drifted"
+     }
+    },
+    {
+     "id": "wiring_resistance",
+     "likelihood": "medium",
+     "label": {
+      "en": "High resistance in signal, reference or ground wire"
+     }
+    },
+    {
+     "id": "reference_sensor_or_mechanical",
+     "likelihood": "medium",
+     "label": {
+      "en": "Comparison sensor wrong, or mechanical cause (dirty throttle, EGR stuck open)"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Rough idle, hesitation, poor response"
+    },
+    {
+     "en": "Higher consumption, black smoke possible on diesels"
+    },
+    {
+     "en": "Loss of power or limp mode on turbo engines"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0105",
+    "P0107",
+    "P0108",
+    "P0069",
+    "P2227",
+    "P0236"
+   ]
+  },
+  {
+   "code": "P0113",
+   "category": "powertrain",
+   "title": {
+    "en": "Intake Air Temperature Sensor 1 Circuit High Bank 1"
+   },
+   "description": {
+    "en": "Intake air temperature sensor 1 is the first air temperature sensor in the intake path; depending on the vehicle it is built into the mass air flow sensor, mounted near the air filter or, on some naturally aspirated GM engines, fitted in the intake manifold. Most versions are NTC thermistors in a 5 V divider: the hotter the air, the lower the signal voltage. P0113 means the signal is above its valid range. With an NTC sensor that is typically an open circuit – connector off, broken wire, open sensor or missing ground – or a short to a voltage source, and the module would read an extremely cold value (GM about −60 °C). Documented limits: Ford petrol above 4.96 V for 5 s, Ford diesel above 4.91 V, GM above about 127 kilohms. A classic cause is a sensor left unplugged after an air filter change; one manufacturer bulletin describes broken wires at the connector caused by harness tension. Monitoring is continuous, GM needs two trips."
+   },
+   "common_causes": [
+    {
+     "id": "connector_off_or_wire_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Connector unplugged or loose, or wire broken"
+     }
+    },
+    {
+     "id": "sensor_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Sensor open internally"
+     }
+    },
+    {
+     "id": "ground_open",
+     "likelihood": "medium",
+     "label": {
+      "en": "Sensor return (ground) wire open"
+     }
+    },
+    {
+     "id": "short_to_voltage",
+     "likelihood": "low",
+     "label": {
+      "en": "Signal wire shorted to a voltage source"
+     }
+    },
+    {
+     "id": "ecm_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Engine control module faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Usually hardly noticeable"
+    },
+    {
+     "en": "Slightly richer mixture and higher consumption possible"
+    },
+    {
+     "en": "Torque limitation on some systems"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0110",
+    "P0111",
+    "P0112",
+    "P0114",
+    "P0098"
+   ]
+  },
+  {
+   "code": "P0117",
+   "category": "powertrain",
+   "title": {
+    "en": "Engine Coolant Temperature Sensor 1 Circuit Low"
+   },
+   "description": {
+    "en": "The engine coolant temperature sensor 1 is an NTC thermistor: the control module feeds 5 V through a resistor, and as the coolant warms the resistance and signal voltage fall. Its value drives cold-start enrichment, idle speed, ignition timing, the radiator fan and the release of closed-loop mixture control. Some Ford engines measure cylinder head temperature instead and calculate a coolant value from it. P0117 means the signal voltage is too low, so the sensor would report an implausibly hot engine (around 140–160 °C). Usual causes are a signal wire shorted to ground, coolant or moisture in the connector, or an internally shorted sensor. Limits: GM below 55 ohms, Ford petrol below 0.244 V for 5 s, Ford diesel below 0.10 V, Mitsubishi below 0.1 V for 2 s. Mitsubishi then calculates with 80 °C; GM/Saab switch the radiator fan on and the A/C compressor off. GM needs two trips. On Ford engines with a head temperature sensor the equivalent is P1290."
+   },
+   "common_causes": [
+    {
+     "id": "signal_short_to_ground",
+     "likelihood": "high",
+     "label": {
+      "en": "Signal wire shorted to ground (chafing, pinched harness)"
+     }
+    },
+    {
+     "id": "sensor_shorted",
+     "likelihood": "high",
+     "label": {
+      "en": "Sensor shorted internally or coolant inside the sensor"
+     }
+    },
+    {
+     "id": "moisture_in_connector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Moisture or coolant in the connector"
+     }
+    },
+    {
+     "id": "ecm_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Engine control module faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Radiator fan runs constantly"
+    },
+    {
+     "en": "Hard cold start (no enrichment, engine reported hot)"
+    },
+    {
+     "en": "Temperature gauge at hot end"
+    },
+    {
+     "en": "A/C may be switched off"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0118",
+    "P0115",
+    "P0116",
+    "P0119",
+    "P2184"
+   ]
+  },
+  {
+   "code": "P0118",
+   "category": "powertrain",
+   "title": {
+    "en": "Engine Coolant Temperature Sensor 1 Circuit High"
+   },
+   "description": {
+    "en": "The engine coolant temperature sensor 1 is an NTC thermistor: the control module feeds 5 V through a resistor, and as the coolant warms the resistance and signal voltage fall. Its value drives cold-start enrichment, idle speed, ignition timing, the radiator fan and the release of closed-loop mixture control. Some Ford engines measure cylinder head temperature instead and calculate a coolant value from it. P0118 means the signal voltage sits near the 5 V reference, so the sensor would report about −40 °C. Typical causes are an unplugged or corroded connector, a broken signal or sensor ground wire, an open sensor or a short to voltage. Limits: GM above 134 kilohms (only after 10 s running, so genuine cold is not misread), Ford petrol above 4.96 V for 5 s, Ford diesel above 4.91 V, GM/Saab below −39 °C for 4 s. Without a substitute strategy the mixture would be far too rich; GM/Saab run the fan and switch off the A/C. On Ford engines with a head temperature sensor the equivalent is P1289."
+   },
+   "common_causes": [
+    {
+     "id": "connector_off_or_corroded",
+     "likelihood": "high",
+     "label": {
+      "en": "Connector unplugged or corroded, contact open"
+     }
+    },
+    {
+     "id": "wire_broken",
+     "likelihood": "medium",
+     "label": {
+      "en": "Broken signal or sensor ground wire"
+     }
+    },
+    {
+     "id": "sensor_open",
+     "likelihood": "medium",
+     "label": {
+      "en": "Sensor open internally"
+     }
+    },
+    {
+     "id": "short_to_voltage",
+     "likelihood": "low",
+     "label": {
+      "en": "Signal wire shorted to 5 V or battery voltage"
+     }
+    },
+    {
+     "id": "ecm_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Engine control module faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Radiator fan runs constantly"
+    },
+    {
+     "en": "Temperature gauge stays cold"
+    },
+    {
+     "en": "Rich mixture, higher consumption, possibly black smoke or fuel smell"
+    },
+    {
+     "en": "Raised idle speed"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0117",
+    "P0115",
+    "P0116",
+    "P0119",
+    "P2185"
+   ]
+  },
+  {
+   "code": "P0128",
+   "category": "powertrain",
+   "title": {
+    "en": "Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)"
+   },
+   "description": {
+    "en": "After a cold start the thermostat stays closed so the engine warms up quickly. CARB requires the coolant to reach a temperature at most 11 °C below the thermostat's rated value within a set time. GM models the heat put in (fuel energy minus losses to ambient, cabin heater and coasting) and fails if enough energy has gone in without coolant reaching about 65 °C (55 °C in cold weather). Ford compares the measured value with a modelled one, typically failing below 78 °C with an 89 °C thermostat. The test runs once per drive cycle, pauses with much idling or below about −7 °C, and needs two trips. Usually the thermostat is stuck open; a sensor reading too low is the other suspect."
+   },
+   "common_causes": [
+    {
+     "id": "thermostat_stuck_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Thermostat stuck open or opening too early"
+     }
+    },
+    {
+     "id": "sensor_reads_low",
+     "likelihood": "medium",
+     "label": {
+      "en": "Coolant sensor reading too low, or corrosion and resistance in its circuit"
+     }
+    },
+    {
+     "id": "low_coolant_or_air",
+     "likelihood": "medium",
+     "label": {
+      "en": "Low coolant level or air in the system"
+     }
+    },
+    {
+     "id": "fan_runs_constantly",
+     "likelihood": "low",
+     "label": {
+      "en": "Radiator fan running constantly (relay stuck, wrong control)"
+     }
+    },
+    {
+     "id": "driving_pattern",
+     "likelihood": "low",
+     "label": {
+      "en": "Driving pattern or conditions (much idling, extreme cold, strong heating)"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Temperature gauge stays low or drops while driving"
+    },
+    {
+     "en": "Heater does not get properly warm"
+    },
+    {
+     "en": "Higher fuel consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0125",
+    "P0126",
+    "P0116",
+    "P0117",
+    "P0118",
+    "P2181"
+   ]
+  },
+  {
+   "code": "P0131",
+   "category": "powertrain",
+   "title": {
+    "en": "O2 Sensor Circuit Low Voltage Bank 1 Sensor 1"
+   },
+   "description": {
+    "en": "The oxygen sensor before the catalytic converter on bank 1 (sensor 1) is the main control sensor for the mixture. It is either a switching sensor (about 0.1 V lean to 0.9 V rich) or a wide-band sensor that works with a pump current evaluated by an interface chip. On switching sensors it means the signal stays below about 40–60 mV (GM, two trips; some GM engines also require the downstream sensor to read rich at the same time, since a genuinely lean mixture would show there too). On wide-band sensors (Ford from 2011, GM) it has nothing to do with the mixture: the interface chip reports one of the sensor wires shorted to ground. A really lean mixture leads to P0171/P2195 rather than this code. A stored code usually switches mixture control to open loop and suspends adaptation and converter monitoring."
+   },
+   "common_causes": [
+    {
+     "id": "short_to_ground",
+     "likelihood": "high",
+     "label": {
+      "en": "Signal wire (or a wide-band sensor wire) shorted to ground, e.g. chafed on exhaust or gearbox"
+     }
+    },
+    {
+     "id": "sensor_faulty",
+     "likelihood": "high",
+     "label": {
+      "en": "Sensor faulty or poisoned (permanently lean signal)"
+     }
+    },
+    {
+     "id": "exhaust_leak_misfire",
+     "likelihood": "medium",
+     "label": {
+      "en": "Large exhaust leak ahead of the sensor or misfires"
+     }
+    },
+    {
+     "id": "connector_wet",
+     "likelihood": "medium",
+     "label": {
+      "en": "Connector wet or corroded"
+     }
+    },
+    {
+     "id": "ecm_or_asic",
+     "likelihood": "low",
+     "label": {
+      "en": "Control module or interface chip faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Higher consumption, possibly rough running (no mixture control)"
+    },
+    {
+     "en": "Higher emissions, possible emissions test failure"
+    },
+    {
+     "en": "Possibly with P0171/P2195"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0130",
+    "P0132",
+    "P0134",
+    "P0151",
+    "P0171",
+    "P2195"
+   ]
+  },
+  {
+   "code": "P0133",
+   "category": "powertrain",
+   "title": {
+    "en": "O2 Sensor Circuit Slow Response Bank 1 Sensor 1"
+   },
+   "description": {
+    "en": "The oxygen sensor before the catalytic converter on bank 1 (sensor 1) is the main control sensor for the mixture. It is either a switching sensor (about 0.1 V lean to 0.9 V rich) or a wide-band sensor that works with a pump current evaluated by an interface chip. P0133 means the sensor does not react fast enough to mixture changes. Methods differ fundamentally: GM measures passively how long the signal takes to cross 400–600 mV in each direction, averaged over 60 s; Ford forces the mixture to swing at 1.5 Hz and fails a switching sensor whose amplitude stays below 0.5 V, or evaluates response times of a wide-band sensor against a no-fault area; Subaru compares controller activity with measured lambda over 210 s. The test runs once per drive at warm part load; two trips. Mixture control usually stays active, but worse."
+   },
+   "common_causes": [
+    {
+     "id": "sensor_aged",
+     "likelihood": "high",
+     "label": {
+      "en": "Aged, sooted or poisoned upstream sensor (oil, silicone, coolant, additives)"
+     }
+    },
+    {
+     "id": "exhaust_leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Exhaust leak ahead of the sensor (manifold gasket, crack)"
+     }
+    },
+    {
+     "id": "heater_weak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Sensor heater weak or intermittent (sensor too cold)"
+     }
+    },
+    {
+     "id": "mixture_fault",
+     "likelihood": "medium",
+     "label": {
+      "en": "Mixture fault: air leak, injectors, fuel pressure, air flow sensor"
+     }
+    },
+    {
+     "id": "wiring_or_aftermarket",
+     "likelihood": "low",
+     "label": {
+      "en": "Wiring resistance or aftermarket sensor with different characteristics"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (after two drive cycles)"
+    },
+    {
+     "en": "Slightly higher consumption"
+    },
+    {
+     "en": "Higher emissions, possible emissions test failure"
+    },
+    {
+     "en": "P0420 may follow"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0153",
+    "P0134",
+    "P0135",
+    "P0171",
+    "P0420",
+    "P2195"
+   ]
+  },
+  {
+   "code": "P0135",
+   "category": "powertrain",
+   "title": {
+    "en": "O2 Sensor Heater Circuit Bank 1 Sensor 1"
+   },
+   "description": {
+    "en": "The upstream oxygen sensor on bank 1 (sensor 1) has an electric heater so that it reaches its working temperature of about 300 °C soon after a cold start. The control module switches the heater on the ground side and checks driver voltage and heater current: GM fails it outside 0.3–2.5 A (or 3.1 A) and calls it 'heater performance', Ford outside roughly 0.22–0.465 A minimum to 3 A, Saab Trionic outside 0.5–2.3 A for 5 s. Manufacturers split heater faults differently between P0030–P0032, P0053 and P0135. With the heater dead, closed-loop control starts late after a cold start. If P0135 and P0141 appear together, check the shared fuse."
+   },
+   "common_causes": [
+    {
+     "id": "heater_element_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Heater element of the sensor burnt out (sensor must be replaced)"
+     }
+    },
+    {
+     "id": "fuse_or_relay",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuse or relay of the heater supply faulty"
+     }
+    },
+    {
+     "id": "heater_wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Heater wiring or connector open, corroded or shorted"
+     }
+    },
+    {
+     "id": "wrong_replacement",
+     "likelihood": "low",
+     "label": {
+      "en": "Unsuitable replacement sensor (different heater resistance)"
+     }
+    },
+    {
+     "id": "ecm_driver",
+     "likelihood": "low",
+     "label": {
+      "en": "Heater driver in the control module faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Longer cold-start phase without mixture control, more fuel and emissions"
+    },
+    {
+     "en": "Follow-up codes P0133/P0134 possible (cold sensor)"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0030",
+    "P0031",
+    "P0032",
+    "P0053",
+    "P0141",
+    "P0155"
+   ]
+  },
+  {
+   "code": "P0141",
+   "category": "powertrain",
+   "title": {
+    "en": "O2 Sensor Heater Circuit Bank 1 Sensor 2"
+   },
+   "description": {
+    "en": "The downstream oxygen sensor on bank 1 (sensor 2) has an electric heater so it reaches its working temperature quickly. The control module switches the heater on the ground side and checks both the driver voltage against the commanded state and the heater current. GM fails it outside 0.3–2.5 A (two trips; pure circuit faults are P0036–P0038 there); Ford uses P0141 as its general heater circuit code with a current window of roughly 0.22–0.465 A minimum to 3 A maximum depending on sensor supplier. Without heat the sensor signal is useless, so converter monitoring and trim are suspended."
+   },
+   "common_causes": [
+    {
+     "id": "heater_element_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Heater element in the sensor burnt out (replace sensor)"
+     }
+    },
+    {
+     "id": "supply_or_control_open",
+     "likelihood": "medium",
+     "label": {
+      "en": "Heater supply (fuse, relay) or control wire open"
+     }
+    },
+    {
+     "id": "heater_short",
+     "likelihood": "medium",
+     "label": {
+      "en": "Short in the heater (current too high)"
+     }
+    },
+    {
+     "id": "connector_corroded",
+     "likelihood": "low",
+     "label": {
+      "en": "Connector corroded, contact resistance"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (usually after two drive cycles)"
+    },
+    {
+     "en": "Catalyst monitor readiness not set"
+    },
+    {
+     "en": "Follow-up codes P0140/P0136 possible"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0036",
+    "P0037",
+    "P0038",
+    "P0054",
+    "P0161",
+    "P0147"
+   ]
+  },
+  {
+   "code": "P0171",
+   "category": "powertrain",
+   "title": {
+    "en": "System Too Lean Bank 1"
+   },
+   "description": {
+    "en": "With closed-loop control the engine module corrects the injected fuel using the oxygen sensor: short-term fuel trim reacts within fractions of a second, long-term trim stores a learned base correction per load and speed range. Positive values mean fuel is being added because the mixture was lean, negative values mean fuel is being removed; around ±10 % is normal. P0171 means long-term trim on bank 1 is at its upper limit: the module already adds the maximum fuel and the mixture still stays lean. GM sets it at a long-term factor of about 1.30–1.36 (+30–36 %, engine-specific), Ford above +25 % with short-term trim above +1 %; it needs two trips and is suspended during heavy purge flow or intrusive tests. GM bulletins repeatedly trace it to leaking crankcase ventilation hoses or pipes on V6 and V8 engines; Ford found leaking direct injectors. P0171 together with P0174 points to a shared cause. Diagnosis hint: trims very high only at idle and normal under load point to an air leak; trims rising with load point to fuel shortage or an air flow sensor reading low. The oxygen sensor only reports what is in the exhaust and is rarely the cause."
+   },
+   "common_causes": [
+    {
+     "id": "air_leak_after_maf",
+     "likelihood": "high",
+     "label": {
+      "en": "Air leak after the air flow sensor (intake manifold gasket, vacuum hoses, throttle body gasket, brake booster line)"
+     }
+    },
+    {
+     "id": "pcv_leak",
+     "likelihood": "high",
+     "label": {
+      "en": "Crankcase ventilation leaking or faulty (PCV hose, diaphragm in valve cover, oil cap, dipstick)"
+     }
+    },
+    {
+     "id": "maf_reads_low",
+     "likelihood": "medium",
+     "label": {
+      "en": "Air flow sensor dirty or drifting (measures too little air)"
+     }
+    },
+    {
+     "id": "low_fuel_supply",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel pressure or delivery too low (weak pump, clogged filter, regulator, tank nearly empty)"
+     }
+    },
+    {
+     "id": "injectors_or_exhaust_leak",
+     "likelihood": "low",
+     "label": {
+      "en": "Injectors clogged, or exhaust leak ahead of the oxygen sensor"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (after two drive cycles)"
+    },
+    {
+     "en": "Rough or unsteady idle, possibly stalling"
+    },
+    {
+     "en": "Hesitation or lack of power when accelerating"
+    },
+    {
+     "en": "Hissing or whistling from the engine bay (air leak, PCV)"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0174",
+    "P0172",
+    "P0170",
+    "P0101",
+    "P2187",
+    "P2177"
+   ]
+  },
+  {
+   "code": "P0172",
+   "category": "powertrain",
+   "title": {
+    "en": "System Too Rich Bank 1"
+   },
+   "description": {
+    "en": "With closed-loop control the engine module corrects the injected fuel using the oxygen sensor: short-term fuel trim reacts within fractions of a second, long-term trim stores a learned base correction per load and speed range. Positive values mean fuel is being added because the mixture was lean, negative values mean fuel is being removed; around ±10 % is normal. P0172 means long-term trim on bank 1 is at its lower limit: the module already removes the maximum fuel and the mixture still stays rich. GM separates purge influence carefully: before the first purge it evaluates passively (factor 0.70 or below, i.e. −30 %), afterwards it closes the purge valve briefly for an active test, so a full charcoal canister is not counted as a fault. Ford only evaluates with purge off, at −25 %. Two trips. Bulletins name an open purge valve, leaking direct injectors and, on flex-fuel vehicles, a wrongly learned ethanol content. A permanently rich mixture can overheat the converter and dilutes the oil."
+   },
+   "common_causes": [
+    {
+     "id": "purge_stuck_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Purge valve stuck open or charcoal canister saturated"
+     }
+    },
+    {
+     "id": "injectors_leaking",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leaking or dripping injectors (also direct injection)"
+     }
+    },
+    {
+     "id": "fuel_pressure_high",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel pressure too high (faulty regulator, blocked return, regulator vacuum hose)"
+     }
+    },
+    {
+     "id": "fuel_in_oil",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel in the engine oil (short trips, leaking injectors), vapour via crankcase ventilation"
+     }
+    },
+    {
+     "id": "air_restriction_or_ethanol",
+     "likelihood": "low",
+     "label": {
+      "en": "Clogged air filter or intake, air flow sensor reading high; flex-fuel: wrongly learned ethanol content"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (after two drive cycles)"
+    },
+    {
+     "en": "Higher consumption, fuel smell"
+    },
+    {
+     "en": "Black smoke, sooted spark plugs"
+    },
+    {
+     "en": "Rough idle or starting problems after refuelling; converter damage possible later"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0175",
+    "P0171",
+    "P0170",
+    "P0496",
+    "P016B",
+    "P2178"
+   ]
+  },
+  {
+   "code": "P0174",
+   "category": "powertrain",
+   "title": {
+    "en": "System Too Lean Bank 2"
+   },
+   "description": {
+    "en": "With closed-loop control the engine module corrects the injected fuel using the oxygen sensor: short-term fuel trim reacts within fractions of a second, long-term trim stores a learned base correction per load and speed range. Positive values mean fuel is being added because the mixture was lean, negative values mean fuel is being removed; around ±10 % is normal. P0174 is the bank 2 counterpart of P0171 and only exists on V and boxer engines with separate mixture control per bank. The limits match: GM a long-term factor of about 1.30 (engine-specific), Ford above +25 % with short-term trim above +1 %; an older Saab V6 flagged more than 25 % deviation for 20 s. Two trips, no limp mode. P0174 alone points to a leak, injector or exhaust leak on bank 2; together with P0171 to a shared cause such as the air flow sensor, fuel pressure or crankcase ventilation – exactly what several GM bulletins describe. Diagnosis hint: trims very high only at idle and normal under load point to an air leak; trims rising with load point to fuel shortage or an air flow sensor reading low. The oxygen sensor only reports what is in the exhaust and is rarely the cause."
+   },
+   "common_causes": [
+    {
+     "id": "air_leak_after_maf",
+     "likelihood": "high",
+     "label": {
+      "en": "Air leak after the air flow sensor on bank 2 (intake manifold gasket, vacuum hoses, throttle body gasket, brake booster line)"
+     }
+    },
+    {
+     "id": "pcv_leak",
+     "likelihood": "high",
+     "label": {
+      "en": "Crankcase ventilation leaking or faulty (PCV hose, diaphragm in valve cover, oil cap, dipstick)"
+     }
+    },
+    {
+     "id": "maf_reads_low",
+     "likelihood": "medium",
+     "label": {
+      "en": "Air flow sensor dirty or drifting (measures too little air)"
+     }
+    },
+    {
+     "id": "low_fuel_supply",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel pressure or delivery too low (weak pump, clogged filter, regulator, tank nearly empty)"
+     }
+    },
+    {
+     "id": "injectors_or_exhaust_leak",
+     "likelihood": "low",
+     "label": {
+      "en": "Injectors clogged, or exhaust leak ahead of the oxygen sensor"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (after two drive cycles)"
+    },
+    {
+     "en": "Rough or unsteady idle, possibly stalling"
+    },
+    {
+     "en": "Hesitation or lack of power when accelerating"
+    },
+    {
+     "en": "Hissing or whistling from the engine bay (air leak, PCV)"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0171",
+    "P0175",
+    "P0173",
+    "P0101",
+    "P2189",
+    "P2179"
+   ]
+  },
+  {
+   "code": "P0175",
+   "category": "powertrain",
+   "title": {
+    "en": "System Too Rich Bank 2"
+   },
+   "description": {
+    "en": "With closed-loop control the engine module corrects the injected fuel using the oxygen sensor: short-term fuel trim reacts within fractions of a second, long-term trim stores a learned base correction per load and speed range. Positive values mean fuel is being added because the mixture was lean, negative values mean fuel is being removed; around ±10 % is normal. P0175 is the bank 2 counterpart of P0172: long-term trim at its lower limit, mixture still rich. GM evaluates it like bank 1 with a passive test before the first purge and an active test with the purge valve closed; Ford at −25 % with purge off. Two trips, no limp mode. P0175 alone points to a bank-specific cause such as a leaking injector on bank 2; together with P0172 to fuel pressure, purge, ethanol learning on flex-fuel vehicles or fuel in the oil. GM and Ford bulletins document wrongly learned ethanol content and a purge valve stuck open as causes."
+   },
+   "common_causes": [
+    {
+     "id": "purge_stuck_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Purge valve stuck open or charcoal canister saturated"
+     }
+    },
+    {
+     "id": "injectors_leaking",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leaking or dripping injectors on bank 2 (also direct injection)"
+     }
+    },
+    {
+     "id": "fuel_pressure_high",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel pressure too high (faulty regulator, blocked return, regulator vacuum hose)"
+     }
+    },
+    {
+     "id": "fuel_in_oil",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel in the engine oil (short trips, leaking injectors), vapour via crankcase ventilation"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (after two drive cycles)"
+    },
+    {
+     "en": "Higher consumption, fuel smell"
+    },
+    {
+     "en": "Black smoke, sooted spark plugs"
+    },
+    {
+     "en": "Rough idle or starting problems after refuelling; converter damage possible later"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0172",
+    "P0174",
+    "P0173",
+    "P0496",
+    "P2190"
+   ]
+  },
+  {
+   "code": "P0300",
+   "category": "powertrain",
+   "title": {
+    "en": "Random/Multiple Cylinder Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0300 sets when the misfire cannot be assigned to one cylinder: several cylinders each account for more than 10 %, the cylinder changes randomly, or – at Ford – the cylinder cannot be identified at high speed. It often appears together with cylinder codes. Causes are usually systemic: false air, worn plugs on several cylinders, fuel pressure or fuel quality, valve timing – and false detection from a damaged tone wheel, rough roads or vibration. Bulletins name coils, cracked plug insulators and wrong plug gaps."
+   },
+   "common_causes": [
+    {
+     "id": "false_air",
+     "likelihood": "high",
+     "label": {
+      "en": "False air (vacuum leak, crankcase ventilation, intake gasket)"
+     }
+    },
+    {
+     "id": "plugs_coils",
+     "likelihood": "high",
+     "label": {
+      "en": "Worn or wrong spark plugs on several cylinders, faulty ignition coils"
+     }
+    },
+    {
+     "id": "fuel",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel pressure too low or high, contaminated fuel"
+     }
+    },
+    {
+     "id": "mechanical",
+     "likelihood": "low",
+     "label": {
+      "en": "Valve timing (stretched chain), valves, compression on several cylinders"
+     }
+    },
+    {
+     "id": "false_detection",
+     "likelihood": "low",
+     "label": {
+      "en": "False detection: tone wheel or pulley, rough road, vibration, software"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0301",
+    "P0302",
+    "P0316",
+    "P0315",
+    "P0171",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0301",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 1 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0301 means more than 90 % of the detected misfires fall on cylinder 1. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. Bulletins for four-cylinder engines name internal coil faults (Mazda) and plugs cracked during installation (FCA)."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 1 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 1 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 1 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 1 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0351",
+    "P0201",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0302",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 2 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0302 means more than 90 % of the detected misfires fall on cylinder 2. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. Bulletins for four-cylinder engines name internal coil faults (Mazda) and plugs cracked during installation (FCA)."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 2 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 2 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 2 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 2 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0352",
+    "P0202",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0303",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 3 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0303 means more than 90 % of the detected misfires fall on cylinder 3. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. Bulletins for four-cylinder engines name internal coil faults (Mazda) and plugs cracked during installation (FCA)."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 3 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 3 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 3 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 3 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0353",
+    "P0203",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0304",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 4 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0304 means more than 90 % of the detected misfires fall on cylinder 4. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. Bulletins for four-cylinder engines name internal coil faults (Mazda) and plugs cracked during installation (FCA)."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 4 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 4 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 4 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 4 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0354",
+    "P0204",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0305",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 5 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0305 means more than 90 % of the detected misfires fall on cylinder 5. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. GM found heat-damaged coils on its 3.6 V6 caused by a stuck ignition signal – the damaged coil need not be on the misfiring cylinder."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 5 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 5 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 5 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 5 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0355",
+    "P0205",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0306",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 6 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0306 means more than 90 % of the detected misfires fall on cylinder 6. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. GM found heat-damaged coils on its 3.6 V6 caused by a stuck ignition signal – the damaged coil need not be on the misfiring cylinder."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 6 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 6 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 6 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 6 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0356",
+    "P0206",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0307",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 7 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0307 means more than 90 % of the detected misfires fall on cylinder 7. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. On V8 engines GM bulletins name loose coil connectors and a loose coil ground on the cylinder head."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 7 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 7 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 7 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 7 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0357",
+    "P0207",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0308",
+   "category": "powertrain",
+   "title": {
+    "en": "Cylinder 8 Misfire Detected"
+   },
+   "description": {
+    "en": "The engine module detects misfire from crankshaft speed: a cylinder that does not fire gives no acceleration impulse. At a catalyst-damaging rate (CARB: at least 5 % per 200 revolutions) the warning light flashes; at an emissions-relevant rate (at least 1 % per 1,000 revolutions – GM about 2–5 %, Ford 0.9–1.5 %) it comes on after two trips. Ford and GM may shut off a misfiring cylinder's injector to protect the catalyst. P0308 means more than 90 % of the detected misfires fall on cylinder 8. Usual causes are the ignition coil or spark plug of that cylinder, its injector, or low compression; a quick test is to swap coil or plug with a neighbouring cylinder and see whether the misfire moves. On V8 engines GM bulletins name loose coil connectors and a loose coil ground on the cylinder head."
+   },
+   "common_causes": [
+    {
+     "id": "coil",
+     "likelihood": "high",
+     "label": {
+      "en": "Ignition coil of cylinder 8 faulty (coil, connector, ground)"
+     }
+    },
+    {
+     "id": "plug",
+     "likelihood": "high",
+     "label": {
+      "en": "Spark plug of cylinder 8 worn, sooted, cracked or wrongly gapped"
+     }
+    },
+    {
+     "id": "injector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Injector of cylinder 8 clogged or leaking, or its control"
+     }
+    },
+    {
+     "id": "compression",
+     "likelihood": "low",
+     "label": {
+      "en": "Low compression on cylinder 8 (valve, rings, head gasket) or local false air"
+     }
+    },
+    {
+     "id": "water_oil",
+     "likelihood": "low",
+     "label": {
+      "en": "Water or oil in the plug well"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, flashing at a catalyst-damaging rate"
+    },
+    {
+     "en": "Rough idle, jerking, vibration"
+    },
+    {
+     "en": "Loss of power, hesitation"
+    },
+    {
+     "en": "Smell of unburnt fuel, higher consumption"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0300",
+    "P0358",
+    "P0208",
+    "P0316",
+    "P0420"
+   ]
+  },
+  {
+   "code": "P0335",
+   "category": "powertrain",
+   "title": {
+    "en": "Crankshaft Position Sensor A Circuit"
+   },
+   "description": {
+    "en": "The crankshaft position sensor reads a tone wheel with a reference gap (GM 58X, i.e. 60-2; Ford 36-1, 40-1 or 60-2) and gives the engine module speed and crank angle for injection and ignition. P0335 means it delivers no pulses although the engine demonstrably turns. GM proves the rotation via starter, camshaft pulses or airflow above 1.5 g/s and sets the code after at least 4 s of cranking or 0.3 s while running without a crank pulse (2 of 10 revolutions); petrol engines after two trips, the LML diesel in the first. Ford compares with the camshaft: more than one revolution without a crank signal, detected within 5 s. Without the signal the engine stalls or does not start; GM Global A engines (Saab 9-5 2010) keep running only with learned cam positions. A hot sensor that fails and recovers after cooling is typical."
+   },
+   "common_causes": [
+    {
+     "id": "sensor_faulty",
+     "likelihood": "high",
+     "label": {
+      "en": "Crankshaft position sensor faulty (heat, age – typical hot-start failure)"
+     }
+    },
+    {
+     "id": "wiring",
+     "likelihood": "high",
+     "label": {
+      "en": "Connector or wiring corroded, chafed, oil-soaked or open"
+     }
+    },
+    {
+     "id": "ref_short",
+     "likelihood": "medium",
+     "label": {
+      "en": "5 V reference shorted by another sensor on the same supply"
+     }
+    },
+    {
+     "id": "tone_wheel",
+     "likelihood": "medium",
+     "label": {
+      "en": "Tone wheel damaged, loose or clogged with chips; air gap wrong after engine work"
+     }
+    },
+    {
+     "id": "ecm",
+     "likelihood": "low",
+     "label": {
+      "en": "Engine module"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Engine cranks but does not start"
+    },
+    {
+     "en": "Engine stalls while driving or at idle"
+    },
+    {
+     "en": "Hot-start problem: starts again after cooling down"
+    },
+    {
+     "en": "Tachometer drops out, check engine light on"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0336",
+    "P0339",
+    "P0322",
+    "P0340",
+    "P0016",
+    "P2106"
+   ]
+  },
+  {
+   "code": "P0340",
+   "category": "powertrain",
+   "title": {
+    "en": "Camshaft Position Sensor A Circuit Bank 1 or Single Sensor"
+   },
+   "description": {
+    "en": "The camshaft position sensor, almost always a Hall sensor, tells the engine module which stroke cylinder 1 is in – one crank revolution alone is ambiguous – and measures the actual cam phase with variable timing. Sensor A is the intake camshaft, bank 1 the side with cylinder 1. P0340 means no or too few cam pulses arrive while the crankshaft turns in sync. GM sets it after 5.5 s (or 4 s) of cranking without a cam pulse or fewer than 4 pulses in 3 s running, petrol engines after two trips. Ford checks the ratio of cam to crank events from 200 rpm. The engine usually keeps running but starts longer and loses power as cam timing is held. Bulletins: corroded connectors on GM V8s (PIP5335C), moisture in the oil on short trips in Ford hybrids (SSM 48598)."
+   },
+   "common_causes": [
+    {
+     "id": "sensor_faulty",
+     "likelihood": "high",
+     "label": {
+      "en": "Camshaft position sensor faulty (heat, moisture)"
+     }
+    },
+    {
+     "id": "wiring",
+     "likelihood": "high",
+     "label": {
+      "en": "Connector or wiring corroded or open, 5 V reference disturbed"
+     }
+    },
+    {
+     "id": "tone_wheel",
+     "likelihood": "medium",
+     "label": {
+      "en": "Tone wheel on the camshaft or phaser damaged, loose or at the wrong distance"
+     }
+    },
+    {
+     "id": "timing",
+     "likelihood": "medium",
+     "label": {
+      "en": "Timing drive jumped or wrongly assembled"
+     }
+    },
+    {
+     "id": "oil_moisture",
+     "likelihood": "low",
+     "label": {
+      "en": "Moisture in the engine oil from short trips (Ford hybrids)"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Longer cranking before the engine starts"
+    },
+    {
+     "en": "Loss of power (cam timing held in its base position)"
+    },
+    {
+     "en": "Rough idle, occasionally stalling"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0341",
+    "P0344",
+    "P0345",
+    "P0365",
+    "P0016",
+    "P0335"
+   ]
+  },
+  {
+   "code": "P0401",
+   "category": "powertrain",
+   "title": {
+    "en": "EGR A Flow Insufficient Detected"
+   },
+   "description": {
+    "en": "Exhaust gas recirculation (EGR) routes part of the exhaust back into the intake to lower combustion temperature and NOx. P0401 means too little exhaust is recirculated. Petrol engines open the valve briefly and expect a rise in manifold pressure (GM 2004 V6, MIL on the first trip); older Ford systems measure the pressure drop across an orifice (DPFE sensor). Diesels balance the air mass: if the meter sees more fresh air than the target EGR rate allows, too little exhaust flows (GM, Ford, Saab, usually MIL after two trips). Diesel causes are mostly a coked valve or cooler, petrol causes blocked passages."
+   },
+   "common_causes": [
+    {
+     "id": "carbon",
+     "likelihood": "high",
+     "label": {
+      "en": "EGR passages, valve or cooler carboned up"
+     }
+    },
+    {
+     "id": "valve",
+     "likelihood": "high",
+     "label": {
+      "en": "EGR valve faulty or stuck closed"
+     }
+    },
+    {
+     "id": "dpfe",
+     "likelihood": "medium",
+     "label": {
+      "en": "Ford: DPFE sensor or its hoses blocked, cracked or swapped"
+     }
+    },
+    {
+     "id": "maf",
+     "likelihood": "medium",
+     "label": {
+      "en": "Diesel: air mass meter drifting or air leak after the turbo"
+     }
+    },
+    {
+     "id": "vacuum",
+     "likelihood": "low",
+     "label": {
+      "en": "Vacuum control of the valve faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Pinging or knocking under load (petrol)"
+    },
+    {
+     "en": "Higher NOx, emission test failed"
+    },
+    {
+     "en": "Often no noticeable symptoms"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0400",
+    "P0402",
+    "P0404",
+    "P042E",
+    "P2457",
+    "P0101"
+   ]
+  },
+  {
+   "code": "P0402",
+   "category": "powertrain",
+   "title": {
+    "en": "EGR A Flow Excessive Detected"
+   },
+   "description": {
+    "en": "Exhaust gas recirculation (EGR) routes part of the exhaust back into the intake to lower combustion temperature and NOx. P0402 means too much exhaust is recirculated, or exhaust flows although the valve should be closed – CARB explicitly requires a leaking valve to be detected. Ford's DPFE check at idle with EGR off expects no pressure difference above the engine-off value; Ford diesels compare the measured EGR rate with the expected one, GM diesels the fresh-air deviation in the opposite direction. Petrol engines idle roughly or stall, diesels smoke and may lose power."
+   },
+   "common_causes": [
+    {
+     "id": "stuck_open",
+     "likelihood": "high",
+     "label": {
+      "en": "EGR valve stuck open, dirt under the seat"
+     }
+    },
+    {
+     "id": "dpfe",
+     "likelihood": "medium",
+     "label": {
+      "en": "Ford: DPFE sensor drifting or hose wrong"
+     }
+    },
+    {
+     "id": "air_leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Diesel: air leak between air mass meter and turbo, MAF drift"
+     }
+    },
+    {
+     "id": "control",
+     "likelihood": "low",
+     "label": {
+      "en": "Valve control opens unintentionally"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Rough idle or stalling (petrol)"
+    },
+    {
+     "en": "Jerking at part load"
+    },
+    {
+     "en": "Diesel: black smoke, loss of power"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0400",
+    "P0401",
+    "P0404",
+    "P042E",
+    "P0101"
+   ]
+  },
+  {
+   "code": "P0420",
+   "category": "powertrain",
+   "title": {
+    "en": "Catalyst System Efficiency Below Threshold Bank 1"
+   },
+   "description": {
+    "en": "The engine module checks whether the catalyst of bank 1 still converts enough. On petrol engines it estimates the oxygen storage capacity by comparing the sensors before and after the catalyst – a good catalyst smooths the rear signal. GM uses a test on overrun (ratio below 0.35 sets the code on the first trip), Ford an index ratio above 0.75 or fuel integration after fuel cut-off. On diesels P0420 concerns the oxidation catalyst, checked by its heat release during filter regeneration (GM Duramax LML, Ford below 45 % of the expected heat). Ford names oil-borne poisoning as the most common cause."
+   },
+   "common_causes": [
+    {
+     "id": "aged",
+     "likelihood": "high",
+     "label": {
+      "en": "Catalyst aged or poisoned (oil consumption, silicone, coolant)"
+     }
+    },
+    {
+     "id": "thermal",
+     "likelihood": "medium",
+     "label": {
+      "en": "Catalyst overheated by misfire or rich running"
+     }
+    },
+    {
+     "id": "o2_sensor",
+     "likelihood": "medium",
+     "label": {
+      "en": "Rear oxygen sensor sluggish, dirty or unsuitable"
+     }
+    },
+    {
+     "id": "leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Exhaust leak ahead of or at the rear sensor"
+     }
+    },
+    {
+     "id": "diesel",
+     "likelihood": "medium",
+     "label": {
+      "en": "Diesel: oxidation catalyst sooted or poisoned, post-injection faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, otherwise often no change in driving"
+    },
+    {
+     "en": "Emission test failed (higher HC, CO, NOx)"
+    },
+    {
+     "en": "Rattling or loss of power if the catalyst has broken up"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0430",
+    "P0421",
+    "P0422",
+    "P0136",
+    "P2270",
+    "P0300"
+   ]
+  },
+  {
+   "code": "P0430",
+   "category": "powertrain",
+   "title": {
+    "en": "Catalyst System Efficiency Below Threshold Bank 2"
+   },
+   "description": {
+    "en": "Like P0420, but for the catalyst of bank 2, so only on V and boxer engines with one catalyst per bank; Y-pipe systems with a shared catalyst report P0420 only. The module compares the oxygen sensors before and after the bank 2 catalyst – a good catalyst smooths the rear signal. GM checks on overrun and sets the code on the first trip if the ratio falls below 0.35; Ford evaluates an index ratio or fuel integration and usually needs several trips. The monitor only runs warm, in closed loop and without misfire, fuel or sensor faults."
+   },
+   "common_causes": [
+    {
+     "id": "aged",
+     "likelihood": "high",
+     "label": {
+      "en": "Catalyst aged or poisoned (oil consumption, silicone, coolant)"
+     }
+    },
+    {
+     "id": "thermal",
+     "likelihood": "medium",
+     "label": {
+      "en": "Catalyst overheated by misfire or rich running"
+     }
+    },
+    {
+     "id": "o2_sensor",
+     "likelihood": "medium",
+     "label": {
+      "en": "Rear oxygen sensor sluggish, dirty or unsuitable"
+     }
+    },
+    {
+     "id": "leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Exhaust leak ahead of or at the rear sensor"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, otherwise often no change in driving"
+    },
+    {
+     "en": "Emission test failed (higher HC, CO, NOx)"
+    },
+    {
+     "en": "Rattling or loss of power if the catalyst has broken up"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0420",
+    "P0431",
+    "P0432",
+    "P0156",
+    "P2272"
+   ]
+  },
+  {
+   "code": "P0440",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP System"
+   },
+   "description": {
+    "en": "The evaporative emission (EVAP) system stores fuel vapour from the tank in a charcoal canister; a purge valve lets the engine draw it off, and a vent valve opens the canister to fresh air. P0440 is the general code for a fault in this system without further narrowing down – leak, purge flow or component. Today most makers use the specific codes instead (P0441 ff, P0455–P0457, P0496); the GM and Ford tables of 2006–2023 do not contain P0440. It appears in VW code lists and in an FCA bulletin for the Alfa Romeo 2.0, fixed by software, where FCA calls it incorrect flow. What sets it is therefore manufacturer-specific; CARB requires purge flow and leaks to be monitored."
+   },
+   "common_causes": [
+    {
+     "id": "cap",
+     "likelihood": "high",
+     "label": {
+      "en": "Fuel cap leaking, loose or wrong"
+     }
+    },
+    {
+     "id": "purge",
+     "likelihood": "medium",
+     "label": {
+      "en": "Purge valve leaking or sticking"
+     }
+    },
+    {
+     "id": "hoses",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leaking or cracked EVAP hoses, canister or vent valve"
+     }
+    },
+    {
+     "id": "software",
+     "likelihood": "low",
+     "label": {
+      "en": "Engine module software"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Possibly slight fuel smell"
+    },
+    {
+     "en": "Readiness or emission inspection not passed"
+    },
+    {
+     "en": "No change in driving"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0441",
+    "P0442",
+    "P0455",
+    "P0456",
+    "P0457",
+    "P0443"
+   ]
+  },
+  {
+   "code": "P0441",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP System Incorrect Purge Flow"
+   },
+   "description": {
+    "en": "The evaporative emission (EVAP) system stores fuel vapour from the tank in a charcoal canister; a purge valve lets the engine draw it off, and a vent valve opens the canister to fresh air. P0441 means the actual purge flow does not match the target – too little, or flow although the purge valve is closed. CARB requires a fault when no purge flow is detected. Strategies differ widely: Saab's Trionic T7/T8 sets it for flow with the valve closed (tank pressure falling faster than 27.5–40 Pa/s), VW and Audi check purge flow with the leak detection pump, Honda/Acura for a sticking purge valve. GM and Ford do not use P0441 – they report flow with the valve closed as P0496 or P1450 and missing flow as P0455."
+   },
+   "common_causes": [
+    {
+     "id": "stuck_open",
+     "likelihood": "high",
+     "label": {
+      "en": "Purge valve stuck open or not sealing"
+     }
+    },
+    {
+     "id": "stuck_closed",
+     "likelihood": "medium",
+     "label": {
+      "en": "Purge valve stuck closed, purge line blocked, kinked or off"
+     }
+    },
+    {
+     "id": "pump",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leak detection pump with tolerance fault (VW)"
+     }
+    },
+    {
+     "id": "canister",
+     "likelihood": "low",
+     "label": {
+      "en": "Canister saturated or damaged, turbo purge check valve faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Rough idle or hard start after refuelling (valve stuck open)"
+    },
+    {
+     "en": "Fuel smell"
+    },
+    {
+     "en": "Possibly fuel trim codes"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0496",
+    "P0497",
+    "P0443",
+    "P0455",
+    "P0440",
+    "P0458"
+   ]
+  },
+  {
+   "code": "P0442",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP System Leak Detected (small leak)"
+   },
+   "description": {
+    "en": "The evaporative emission (EVAP) system stores fuel vapour from the tank in a charcoal canister; a purge valve lets the engine draw it off, and a vent valve opens the canister to fresh air. P0442 reports a small leak; what size that means depends on the maker. Ford detects 0.040 in (1 mm) with the engine running: the vent valve closes, engine vacuum pulls the tank down, the purge valve closes and a pressure rise above 2.5 inH2O in 15 s sets the code (0.020 in is P0456). GM uses the natural pressure change after switch-off for 0.020 in and averages several tests. Pump systems at VW and Audi compare against a reference leak. A worn or loose fuel cap is the most common cause."
+   },
+   "common_causes": [
+    {
+     "id": "cap",
+     "likelihood": "high",
+     "label": {
+      "en": "Fuel cap seal worn, wrong or not clicked in"
+     }
+    },
+    {
+     "id": "hoses",
+     "likelihood": "high",
+     "label": {
+      "en": "Cracked or porous EVAP hoses or leaking connections"
+     }
+    },
+    {
+     "id": "valves",
+     "likelihood": "medium",
+     "label": {
+      "en": "Purge or vent valve does not seal"
+     }
+    },
+    {
+     "id": "pump",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leak detection pump itself leaking (VW/Audi)"
+     }
+    },
+    {
+     "id": "filler",
+     "likelihood": "low",
+     "label": {
+      "en": "Filler neck corroded, tank or sender seal leaking"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Possibly slight fuel smell"
+    },
+    {
+     "en": "Readiness or emission inspection not passed"
+    },
+    {
+     "en": "No change in driving"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0455",
+    "P0456",
+    "P0457",
+    "P0441",
+    "P043E",
+    "P0496"
+   ]
+  },
+  {
+   "code": "P0446",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP System Vent Control Circuit"
+   },
+   "description": {
+    "en": "The evaporative emission (EVAP) system stores fuel vapour from the tank in a charcoal canister; a purge valve lets the engine draw it off, and a vent valve opens the canister to fresh air. The vent valve is normally open and closes for the leak test. By its wording P0446 is its control circuit, and Ford uses it that way for open and shorted circuits. GM, however, uses P0446 for vent system performance – a blocked vent path: while purging with the vent valve open, the tank must not build up vacuum; more than 2989 Pa for 5 s before 4 litres have been purged sets the code, MIL after two trips. GM reports vent circuit faults as P0449, P0498 and P0499. A blocked vent makes refuelling difficult."
+   },
+   "common_causes": [
+    {
+     "id": "blocked",
+     "likelihood": "high",
+     "label": {
+      "en": "Vent valve or filter blocked by dirt, dust or water (GM reading)"
+     }
+    },
+    {
+     "id": "electrical",
+     "likelihood": "medium",
+     "label": {
+      "en": "Vent valve electrically faulty, coil open or shorted (Ford reading)"
+     }
+    },
+    {
+     "id": "wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Connector or wire to the vent valve corroded or open"
+     }
+    },
+    {
+     "id": "canister",
+     "likelihood": "medium",
+     "label": {
+      "en": "Canister clogged with charcoal or liquid (overfilling)"
+     }
+    },
+    {
+     "id": "hose",
+     "likelihood": "low",
+     "label": {
+      "en": "Vent hose kinked or blocked by an insect nest"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Refuelling problems, nozzle clicks off early (blocked vent)"
+    },
+    {
+     "en": "Hissing when opening the fuel cap (vacuum)"
+    },
+    {
+     "en": "EVAP leak test does not run"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0447",
+    "P0448",
+    "P0449",
+    "P0498",
+    "P0499",
+    "P0455"
+   ]
+  },
+  {
+   "code": "P0455",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP System Leak Detected - Large Leak"
+   },
+   "description": {
+    "en": "The evaporative emission (EVAP) system stores fuel vapour from the tank in a charcoal canister; a purge valve lets the engine draw it off, and a vent valve opens the canister to fresh air. P0455 means a large leak or that no vacuum builds up. Ford pulls the closed system down with engine vacuum and expects about −2 kPa within 30 s; after refuelling it sets P0457 instead. GM sets the code if 20 litres have been purged without reaching 2740 Pa tank vacuum (once per cold start, MIL after two trips). Saab's ME9 uses a pressure drop below 525 Pa. The code also covers blocked purging, for example a purge valve stuck closed."
+   },
+   "common_causes": [
+    {
+     "id": "cap",
+     "likelihood": "high",
+     "label": {
+      "en": "Fuel cap missing, not clicked in or seal faulty (or capless flap)"
+     }
+    },
+    {
+     "id": "hose",
+     "likelihood": "high",
+     "label": {
+      "en": "Hose off or cracked (canister, filler neck, purge line)"
+     }
+    },
+    {
+     "id": "valves",
+     "likelihood": "medium",
+     "label": {
+      "en": "Vent valve stuck open or purge valve stuck closed"
+     }
+    },
+    {
+     "id": "canister",
+     "likelihood": "medium",
+     "label": {
+      "en": "Canister or filler neck cracked or corroded"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (possibly a check fuel cap message)"
+    },
+    {
+     "en": "Possibly fuel smell"
+    },
+    {
+     "en": "EVAP readiness or emission inspection not passed"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0442",
+    "P0456",
+    "P0457",
+    "P0446",
+    "P0496",
+    "P0441"
+   ]
+  },
+  {
+   "code": "P0456",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP System Leak Detected (very small leak)"
+   },
+   "description": {
+    "en": "The evaporative emission (EVAP) system stores fuel vapour from the tank in a charcoal canister; a purge valve lets the engine draw it off, and a vent valve opens the canister to fresh air. P0456 reports a very small leak of 0.020 in (0.5 mm), as CARB requires. Ford uses the engine-off natural vacuum test: after switch-off the closed system must build at least about 190 Pa pressure or 125 Pa vacuum, judged statistically. Saab's Bosch ME9 also tests with the engine off for up to 45 minutes; VW and Audi use a leak detection pump. GM reports this leak size as P0442 instead. The code often appears only after many trips and depends on the weather."
+   },
+   "common_causes": [
+    {
+     "id": "cap",
+     "likelihood": "high",
+     "label": {
+      "en": "Fuel cap seal worn or cap not clicked in"
+     }
+    },
+    {
+     "id": "valves",
+     "likelihood": "medium",
+     "label": {
+      "en": "Purge or vent valve not sealing"
+     }
+    },
+    {
+     "id": "hoses",
+     "likelihood": "medium",
+     "label": {
+      "en": "Porous hoses or O-rings, hairline crack in canister or filler neck"
+     }
+    },
+    {
+     "id": "pump",
+     "likelihood": "low",
+     "label": {
+      "en": "Leak detection pump itself leaking (VW/Audi)"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on (possibly a check fuel cap message)"
+    },
+    {
+     "en": "Possibly fuel smell"
+    },
+    {
+     "en": "EVAP readiness or emission inspection not passed"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0442",
+    "P0455",
+    "P0457",
+    "P0441",
+    "P0446",
+    "P043E"
+   ]
+  },
+  {
+   "code": "P0500",
+   "category": "powertrain",
+   "title": {
+    "en": "Vehicle Speed Sensor A Circuit"
+   },
+   "description": {
+    "en": "The vehicle speed signal A comes, depending on the maker, from a sensor on the gearbox, the transmission output speed, the wheel speeds via ABS/ESP or a CAN message; CARB explicitly names it as an input to be monitored. P0500 is the general code for this signal. Ford checks plausibility: the car must be moving (high load, positive torque), yet the signal stays below 1–5 mph for 5 s; Ford diesels flag a missing CAN message after 0.5 s. GM's Saturn ION of 2004 used high load with below 3 mph for 6.2 s (MIL after two trips); GM's 2018 tables use P0502/P0503 instead. Cruise control is then disabled and substitute values are used."
+   },
+   "common_causes": [
+    {
+     "id": "abs",
+     "likelihood": "high",
+     "label": {
+      "en": "ABS/ESP module or wheel speed sensor faulty (signal source)"
+     }
+    },
+    {
+     "id": "sensor",
+     "likelihood": "high",
+     "label": {
+      "en": "Output speed sensor or vehicle speed sensor faulty or dirty (metal debris on the magnet)"
+     }
+    },
+    {
+     "id": "wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Wire or connector open or shorted, corrosion"
+     }
+    },
+    {
+     "id": "can",
+     "likelihood": "medium",
+     "label": {
+      "en": "CAN communication fault (message missing)"
+     }
+    },
+    {
+     "id": "coding",
+     "likelihood": "low",
+     "label": {
+      "en": "Wrong tyre or axle data programmed"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on"
+    },
+    {
+     "en": "Speedometer dead or jumping"
+    },
+    {
+     "en": "Cruise control not working"
+    },
+    {
+     "en": "Automatic shifts harshly or wrongly"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0501",
+    "P0502",
+    "P0503",
+    "P0720",
+    "P0715",
+    "P0571"
+   ]
+  },
+  {
+   "code": "P0505",
+   "category": "powertrain",
+   "title": {
+    "en": "Idle Control System"
+   },
+   "description": {
+    "en": "CARB requires the idle speed control to be monitored: petrol engines must flag a fault if the target idle speed is not reached within +200/−100 rpm, diesels within ±30 %. Older engines use a separate idle air control valve that bypasses the closed throttle; with electronic throttle the throttle itself controls idle and no separate valve exists. P0505 is the general fault of the idle control, used where the maker does not separate too low from too high or the control is at its limit. With an idle valve it is typically sticking or gummed (Saab T5: idle outside 700–1200 rpm); on electronic throttles a Ford investigation shows P0505 from deposits in the throttle body. Ford's 2020–23 engines disable start-stop with P0505–P0507. Warning lamp behaviour depends on the maker."
+   },
+   "common_causes": [
+    {
+     "id": "deposits",
+     "likelihood": "high",
+     "label": {
+      "en": "Throttle body or idle valve dirty or gummed"
+     }
+    },
+    {
+     "id": "air_leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "False air (hoses, intake gasket, crankcase ventilation)"
+     }
+    },
+    {
+     "id": "valve",
+     "likelihood": "medium",
+     "label": {
+      "en": "Idle valve faulty mechanically or electrically"
+     }
+    },
+    {
+     "id": "learning",
+     "likelihood": "low",
+     "label": {
+      "en": "Learned values not reset after cleaning"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Idle speed fluctuates, too high or too low"
+    },
+    {
+     "en": "Engine stalls at idle or when coasting"
+    },
+    {
+     "en": "Start-stop not working"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0506",
+    "P0507",
+    "P0511",
+    "P050A",
+    "P2111",
+    "P2112"
+   ]
+  },
+  {
+   "code": "P0506",
+   "category": "powertrain",
+   "title": {
+    "en": "Idle Control System RPM - Lower Than Expected"
+   },
+   "description": {
+    "en": "CARB requires the idle speed control to be monitored: petrol engines must flag a fault if the target idle speed is not reached within +200/−100 rpm, diesels within ±30 %. Older engines use a separate idle air control valve that bypasses the closed throttle; with electronic throttle the throttle itself controls idle and no separate valve exists. P0506 means the idle speed of the warm engine at standstill stays too low despite fully used control. GM uses more than 91 rpm filtered for 10 s (MIL after two trips), Ford petrol −100 rpm plus a correction above 1 lb/min, Ford diesel −100 rpm for 5 s, Subaru −100 rpm with the correction at its limit for 10 s three times. Typical are deposits, extra load or a restricted intake or exhaust."
+   },
+   "common_causes": [
+    {
+     "id": "deposits",
+     "likelihood": "high",
+     "label": {
+      "en": "Deposits at the throttle or bypass channel, or gummed idle valve"
+     }
+    },
+    {
+     "id": "load",
+     "likelihood": "medium",
+     "label": {
+      "en": "Extra load: stiff accessory drive, gearbox or converter"
+     }
+    },
+    {
+     "id": "restriction",
+     "likelihood": "medium",
+     "label": {
+      "en": "Intake or exhaust restricted (air filter, catalyst)"
+     }
+    },
+    {
+     "id": "actuator",
+     "likelihood": "medium",
+     "label": {
+      "en": "Idle valve or throttle actuator faulty, wrong learned value"
+     }
+    },
+    {
+     "id": "engine",
+     "likelihood": "low",
+     "label": {
+      "en": "Mechanical engine damage (low compression)"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Idle too low, engine shakes"
+    },
+    {
+     "en": "Engine stalls when stopping or with A/C on"
+    },
+    {
+     "en": "Check engine light after two trips"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0505",
+    "P0507",
+    "P050A",
+    "P2111",
+    "P0171"
+   ]
+  },
+  {
+   "code": "P0507",
+   "category": "powertrain",
+   "title": {
+    "en": "Idle Control System RPM - Higher Than Expected"
+   },
+   "description": {
+    "en": "CARB requires the idle speed control to be monitored: petrol engines must flag a fault if the target idle speed is not reached within +200/−100 rpm, diesels within ±30 %. Older engines use a separate idle air control valve that bypasses the closed throttle; with electronic throttle the throttle itself controls idle and no separate valve exists. P0507 means the idle speed stays above target although the control is at its minimum – air bypasses the control or the throttle does not close. GM uses more than 182 rpm filtered (MIL after two trips), Ford petrol +200 rpm, Ford diesel +160 rpm, Subaru +200 rpm for 10 s three times; on the Saab 9-4X three overspeed fuel cut-offs at standstill also set it. False air is the classic cause."
+   },
+   "common_causes": [
+    {
+     "id": "air_leak",
+     "likelihood": "high",
+     "label": {
+      "en": "False air (vacuum hose, intake gasket, brake booster)"
+     }
+    },
+    {
+     "id": "pcv",
+     "likelihood": "medium",
+     "label": {
+      "en": "Crankcase ventilation leaking or wrongly routed"
+     }
+    },
+    {
+     "id": "throttle",
+     "likelihood": "medium",
+     "label": {
+      "en": "Throttle not closing fully (deposits, ice, stop misadjusted)"
+     }
+    },
+    {
+     "id": "valve",
+     "likelihood": "medium",
+     "label": {
+      "en": "Idle valve stuck open"
+     }
+    },
+    {
+     "id": "learning",
+     "likelihood": "low",
+     "label": {
+      "en": "Wrong throttle learned value after cleaning or replacement"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Idle speed too high"
+    },
+    {
+     "en": "Automatic car creeps at standstill"
+    },
+    {
+     "en": "Hissing from false air"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0505",
+    "P0506",
+    "P050B",
+    "P0171",
+    "P2112"
+   ]
+  },
+  {
+   "code": "P0562",
+   "category": "powertrain",
+   "title": {
+    "en": "System Voltage Low"
+   },
+   "description": {
+    "en": "The module measures its own supply voltage. CARB allows other monitors to be suspended below 11 V, and above a maker's threshold only if the voltage itself is diagnosed – that is what these codes record. GM's engine modules and Ford's PCM set them without warning lamp. P0562 means the voltage is below its threshold with the engine running, when the charging system should deliver: GM 9 V or less at 400 rpm or more in 400 of 500 samples (about 5 s), type C. Saab's 9-4X modules may switch off temporarily below about 9 V. Many other modules, such as GM's brake module, set P0562 themselves."
+   },
+   "common_causes": [
+    {
+     "id": "alternator",
+     "likelihood": "high",
+     "label": {
+      "en": "Alternator or regulator delivering too little"
+     }
+    },
+    {
+     "id": "battery",
+     "likelihood": "high",
+     "label": {
+      "en": "Battery faulty (shorted cell)"
+     }
+    },
+    {
+     "id": "terminals",
+     "likelihood": "medium",
+     "label": {
+      "en": "Corroded terminals, ground straps or alternator cable"
+     }
+    },
+    {
+     "id": "load",
+     "likelihood": "low",
+     "label": {
+      "en": "High quiescent current or many consumers at idle"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Battery or charge warning lamp"
+    },
+    {
+     "en": "Starting problems, dim lights"
+    },
+    {
+     "en": "Codes in several modules"
+    }
+   ],
+   "flags": {
+    "mil": false,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0560",
+    "P0561",
+    "P0563",
+    "P0620",
+    "P0622"
+   ]
+  },
+  {
+   "code": "P0700",
+   "category": "powertrain",
+   "title": {
+    "en": "Transmission Control System (MIL Request)"
+   },
+   "description": {
+    "en": "P0700 is a notice code: the separate transmission control module has stored an emission-related fault of its own and asks the engine module to switch on the check engine light. The actual fault – a sensor, solenoid, ratio or speed sensor code – is stored in the transmission module and must be read with a tool that can address it; simple OBD readers often show only P0700. GM's engine module reads the request message from 3 s after start; Subaru-based systems (Saab 9-2X) light the MIL at once and clear it after three fault-free cycles. Ford's engine modules with integrated transmission control do not use P0700. Any limp mode comes from the transmission fault, not from P0700."
+   },
+   "common_causes": [
+    {
+     "id": "tcm_fault",
+     "likelihood": "high",
+     "label": {
+      "en": "Actual fault stored in the transmission module (sensor, solenoid, ratio, speed sensor)"
+     }
+    },
+    {
+     "id": "fluid",
+     "likelihood": "medium",
+     "label": {
+      "en": "Wrong transmission fluid level or condition causing slip or ratio codes"
+     }
+    },
+    {
+     "id": "wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Harness or connector at the transmission corroded or damaged"
+     }
+    },
+    {
+     "id": "voltage",
+     "likelihood": "low",
+     "label": {
+      "en": "Low system voltage or weak battery"
+     }
+    },
+    {
+     "id": "module",
+     "likelihood": "low",
+     "label": {
+      "en": "Transmission module or software faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light, possibly transmission warning"
+    },
+    {
+     "en": "Depending on the transmission fault: limp mode, harsh or delayed shifts"
+    },
+    {
+     "en": "Often no symptoms if the fault was intermittent"
+    },
+    {
+     "en": "Simple OBD reader shows only P0700"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P0701",
+    "P0702",
+    "P0613",
+    "P0614",
+    "P0705",
+    "P0710"
+   ]
+  },
+  {
+   "code": "P0741",
+   "category": "powertrain",
+   "title": {
+    "en": "Torque Converter Clutch Circuit Performance/Stuck Off"
+   },
+   "description": {
+    "en": "P0741 means the converter clutch does not lock although commanded – slip stays too high while the circuit is electrically fine. Thresholds: GM's T43 at least 130 rpm for 5 s twice, the 6T70 50 rpm for 5 s three times, Saab's Aisin AF40 over 100 rpm for 2 s, all after two trips; Ford over 100–200 rpm or a speed ratio below 0.93 over five lock-up events; Subaru engine speed more than 9/8 of target for 10.2 s. The module then locks out the clutch, sometimes the top gear, and uses a hot-mode shift pattern. Low or burnt fluid, a worn control valve in the valve body and a glazed converter clutch are the usual causes; Hyundai's 8-speed bulletin calls for a new converter."
+   },
+   "common_causes": [
+    {
+     "id": "fluid",
+     "likelihood": "high",
+     "label": {
+      "en": "Fluid level too low, old or burnt fluid"
+     }
+    },
+    {
+     "id": "valve",
+     "likelihood": "high",
+     "label": {
+      "en": "Converter clutch control valve worn or sticking, bore worn"
+     }
+    },
+    {
+     "id": "clutch",
+     "likelihood": "medium",
+     "label": {
+      "en": "Lock-up clutch in the converter worn or glazed"
+     }
+    },
+    {
+     "id": "solenoid",
+     "likelihood": "medium",
+     "label": {
+      "en": "Solenoid mechanically sluggish (electrically fine)"
+     }
+    },
+    {
+     "id": "seals",
+     "likelihood": "low",
+     "label": {
+      "en": "Leaking turbine shaft seals or pump"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light or transmission warning"
+    },
+    {
+     "en": "Higher engine speed when cruising, 'rubber band' feel"
+    },
+    {
+     "en": "Higher consumption, rising fluid temperature"
+    },
+    {
+     "en": "Possibly shudder when the clutch applies"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "hard"
+   },
+   "related_codes": [
+    "P0740",
+    "P0742",
+    "P0743",
+    "P2758",
+    "P2763",
+    "P0711"
+   ]
+  },
+  {
+   "code": "P2187",
+   "category": "powertrain",
+   "title": {
+    "en": "System Too Lean at Idle (Bank 1)"
+   },
+   "description": {
+    "en": "P2187 means the long-term fuel trim of bank 1 has to add more fuel than allowed in the idle and low-load range. Many systems, especially Bosch ones, split mixture adaptation into an additive part, which dominates at low airflow, and a multiplicative part for load. An air leak adds a fixed amount of unmeasured air, which matters most at idle, so it shows up in the additive part. GM's 3.6 V6 engines set the code above 7 % (2005) or 6.1 % (2008 LLT, at 520 to 1120 rpm, 1.7 to 7.8 g/s and coolant above 60 °C), and GM's 2024 tables above about 5.5 %, over two trips. On the Opel/GM 2.0 turbo in the Saab 9-5 (2010) the weighted long-term trim must exceed its limit for 4 s continuously or 50 s in total (Type B). Audi traced P2187 with P2279 on 2.0 TFSI engines to a crankcase ventilation valve that let boost into the crankcase; Mazda found A/F sensor wiring on the CX-7 2.3 turbo shorted after brake fluid was spilled on it."
+   },
+   "common_causes": [
+    {
+     "id": "vacuum_or_pcv_leak",
+     "likelihood": "high",
+     "label": {
+      "en": "Air leak after the air mass sensor, often at the crankcase ventilation"
+     }
+    },
+    {
+     "id": "a_f_sensor_wiring",
+     "likelihood": "low",
+     "label": {
+      "en": "Damaged front oxygen or A/F sensor wiring"
+     }
+    },
+    {
+     "id": "low_fuel_pressure",
+     "likelihood": "low",
+     "label": {
+      "en": "Fuel pressure too low"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Malfunction indicator lamp on"
+    },
+    {
+     "en": "Rough or hunting idle, hissing from the engine bay"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P2189",
+    "P2177",
+    "P0171",
+    "P2279",
+    "P2188"
+   ]
+  },
+  {
+   "code": "P2188",
+   "category": "powertrain",
+   "title": {
+    "en": "System Too Rich at Idle (Bank 1)"
+   },
+   "description": {
+    "en": "P2188 means the long-term fuel trim of bank 1 has to remove more fuel than allowed in the idle and low-load range, the additive part of the mixture adaptation on Bosch-type systems. GM's 2008 3.6 LLT sets it below -6.0 % at 520 to 1120 rpm and 1.7 to 7.8 g/s, with closed loop and coolant above 60 °C. On the Opel/GM 2.0 turbo in the Saab 9-5 (2010) the weighted long-term trim must stay below its limit for 4 s or 50 s in total (Type B); Saab's test gives -22 to 0 % as normal trim and 19 to 42 kPa manifold pressure at idle. At idle the extra fuel typically comes from sources the ECM does not meter: Mercedes lists for the M132 engine a leaking PCV valve, leaking injectors or excessive fuel pressure, wrong intake pressure readings, a restricted or worn throttle and a contaminated oxygen sensor. A saturated charcoal canister purging at idle has the same effect. Stellantis found an airflow straightener in the air box clipped in wrong, which disturbed the air mass reading and set P2188 and P2190."
+   },
+   "common_causes": [
+    {
+     "id": "leaking_injector_or_high_pressure",
+     "likelihood": "medium",
+     "label": {
+      "en": "Leaking injector or fuel pressure too high"
+     }
+    },
+    {
+     "id": "purge_or_pcv_fuel",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel vapour from the purge valve or oil-diluted crankcase gases"
+     }
+    },
+    {
+     "id": "air_measurement_error",
+     "likelihood": "medium",
+     "label": {
+      "en": "Air mass or manifold pressure reading wrong"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Malfunction indicator lamp on"
+    },
+    {
+     "en": "Rough idle, fuel smell"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P2190",
+    "P2178",
+    "P0172",
+    "P2187"
+   ]
+  },
+  {
+   "code": "P2195",
+   "category": "powertrain",
+   "title": {
+    "en": "O2 Sensor Signal Biased/Stuck Lean (Bank 1, Sensor 1)"
+   },
+   "description": {
+    "en": "P2195 means the front oxygen or air-fuel sensor on bank 1 reports a lean mixture that the ECM does not believe, either because it stays lean or because it disagrees with other evidence. On GM's Bosch-based 2005 V6 the rear sensor has to read rich (above 0.85 V) while the front A/F sensor reads leaner than lambda 1.08 and the short-term trim sits at its maximum of 1.25, for about 100 s or 50 s in total. Ford checks narrow-band sensors for fewer than 5 switches in 30 s and wide-band sensors for 30 s at the short-term trim limit; from 2019 a sensor whose filtered lambda changes by less than 0.0001 for 30 s sets P2195 if the value is at or above 1. On the Opel/GM 2.0 turbo in the Saab 9-5 (2010) the code sets within 4 s continuously or 50 s in total. Ford replaced the heated oxygen sensors for P2195 and P2197 on 2015 to 2017 Explorer and F-150 3.5 GTDI. An exhaust leak ahead of the sensor can also make it read lean."
+   },
+   "common_causes": [
+    {
+     "id": "front_sensor_degraded",
+     "likelihood": "high",
+     "label": {
+      "en": "Front oxygen or A/F sensor aged or contaminated"
+     }
+    },
+    {
+     "id": "exhaust_leak_upstream",
+     "likelihood": "medium",
+     "label": {
+      "en": "Exhaust leak ahead of the sensor"
+     }
+    },
+    {
+     "id": "sensor_wiring",
+     "likelihood": "low",
+     "label": {
+      "en": "Sensor signal or reference wiring fault"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Malfunction indicator lamp on"
+    },
+    {
+     "en": "Possible rough running or higher consumption from wrong fuelling"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "P2196",
+    "P2197",
+    "P0131",
+    "P0171",
+    "P2270"
+   ]
+  },
+  {
+   "code": "C0035",
+   "category": "chassis",
+   "title": {
+    "en": "Right Front Wheel Speed Sensor Supply"
+   },
+   "description": {
+    "en": "C0035 reports a fault in the feed that powers the right front active wheel speed sensor, the right-hand partner of C0032. The ABS/ESC module supplies the sensor with a regulated voltage; an open feed, a short to ground or to another voltage, or a supply outside its window leaves the sensor unable to send a speed signal. NHTSA's EPS safety report lists C0035 with this meaning in its table of J2012 wheel speed codes. Caution with older GM vehicles: GM numbers its four wheel speed sensor circuits C0035 to C0050 in its own scheme (bulletin 16-NA-248, PIE0456), so a GM C0035 is a sensor circuit fault rather than a supply fault. ABS, traction and stability control switch off and the ABS lamp lights; normal braking remains."
+   },
+   "common_causes": [
+    {
+     "id": "supply_wiring",
+     "likelihood": "high",
+     "label": {
+      "en": "Open or shorted supply wire to the right front sensor"
+     }
+    },
+    {
+     "id": "connector_corrosion",
+     "likelihood": "medium",
+     "label": {
+      "en": "Corroded or loose sensor connector"
+     }
+    },
+    {
+     "id": "sensor_internal_short",
+     "likelihood": "medium",
+     "label": {
+      "en": "Sensor shorted internally and pulling the supply down"
+     }
+    },
+    {
+     "id": "module_supply",
+     "likelihood": "low",
+     "label": {
+      "en": "Sensor supply output of the ABS module faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "ABS warning lamp on"
+    },
+    {
+     "en": "ABS, traction and stability control disabled"
+    },
+    {
+     "en": "No speed signal from the right front wheel"
+    }
+   ],
+   "flags": {
+    "mil": false,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "C0032",
+    "C0034",
+    "C0033",
+    "C0038",
+    "C003B"
+   ]
+  },
+  {
+   "code": "C0040",
+   "category": "chassis",
+   "title": {
+    "en": "Brake Pedal Switch A"
+   },
+   "description": {
+    "en": "C0040 reports a fault on brake pedal switch A, the first of two switch signals that tell the brake, engine and transmission modules the pedal is pressed. Mazda defines C0040:24 as a circuit malfunction of brake switch signal no. 1; on the 2024 CX-90 it appears with P0504 and a push button start warning, and service alert SA-062-23 cures it by moving the switch one adjustment notch. Ford sees C0040 with P0504 on 2020-2022 F-Super Duty trucks that cannot be moved out of park, pointing to corrosion inside the battery junction box or a damaged shift-interlock circuit. Typical effects are stop lamps that stay lit (Ford TSB 22-2044), a start system warning and a shift interlock that will not release. Older GM vehicles use C0040 for a wheel speed sensor circuit in their own scheme."
+   },
+   "common_causes": [
+    {
+     "id": "switch_misadjusted",
+     "likelihood": "high",
+     "label": {
+      "en": "Brake switch out of adjustment (Mazda SA-062-23)"
+     }
+    },
+    {
+     "id": "junction_box_corrosion",
+     "likelihood": "medium",
+     "label": {
+      "en": "Water or corrosion in the battery junction box (Ford TSB 22-2044)"
+     }
+    },
+    {
+     "id": "wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Damaged switch or shift-interlock wiring"
+     }
+    },
+    {
+     "id": "switch_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Brake switch failed internally"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Stop lamps stay on or do not light"
+    },
+    {
+     "en": "Vehicle will not shift out of park"
+    },
+    {
+     "en": "Push button start malfunction warning (Mazda)"
+    }
+   ],
+   "flags": {
+    "mil": false,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "C0041",
+    "C0042",
+    "C0043"
+   ]
+  },
+  {
+   "code": "B0001",
+   "category": "body",
+   "title": {
+    "en": "Driver Frontal Stage 1 Deployment Control"
+   },
+   "description": {
+    "en": "The restraint control module tests the firing loop of the first inflator stage in the driver airbag, which sits in the steering wheel hub and is fed through the clock spring. B0001 is stored when that loop is open, shorted or outside its resistance window; the fault byte added to the code names the exact type. Mercedes-Benz logs B000113 for an open stage 1 squib, Honda used B0001-13 on the 2013 Civic, Mitsubishi files it under the driver airbag module, FCA under squib 1, and GM on its 2020-21 full-size trucks, where B0001-1B came from rust particles at the airbag connector raising the resistance (bulletin 21-NA-005). Stage 1 is the charge used in every deployment, so a fault here can cost the driver frontal protection. The airbag warning lamp stays lit."
+   },
+   "common_causes": [
+    {
+     "id": "connector_corrosion",
+     "likelihood": "high",
+     "label": {
+      "en": "Corroded or poorly seated connector between steering wheel harness and airbag module"
+     }
+    },
+    {
+     "id": "clock_spring_open",
+     "likelihood": "medium",
+     "label": {
+      "en": "Broken or worn conductor in the clock spring"
+     }
+    },
+    {
+     "id": "driver_airbag_module_fault",
+     "likelihood": "medium",
+     "label": {
+      "en": "Internal fault in the driver airbag module (stage 1 squib)"
+     }
+    },
+    {
+     "id": "harness_chafe",
+     "likelihood": "low",
+     "label": {
+      "en": "Chafed lead in the steering wheel or column harness"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Airbag warning lamp or service airbag message stays on"
+    },
+    {
+     "en": "Driver frontal airbag may not deploy in a crash"
+    },
+    {
+     "en": "Safety note: do not probe the airbag circuit yourself; unplug airbag connectors only with the battery disconnected and the stated wait time observed"
+    }
+   ],
+   "flags": {
+    "mil": false,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "shop_only"
+   },
+   "related_codes": [
+    "B0002",
+    "B0003",
+    "B0010"
+   ]
+  },
+  {
+   "code": "U0073",
+   "category": "network",
+   "title": {
+    "en": "Control Module Communication Bus A Off"
+   },
+   "description": {
+    "en": "U0073 is logged by a module whose own CAN controller has withdrawn from Bus A. Each failed transmission adds eight to its transmit error counter; above 255 the chip goes bus off and may rejoin only after 128 runs of 11 recessive bits (onsemi). GM's 2019 tables flag more than five bus-off events, about 0.06 s, inside a 0.81 s window as Type A with MIL on the first trip, and the ECM suspends lost-communication tests such as U0101 while it is active. Around 2006 GM still reported this state as U0001. A Ford TCM turns the MIL on at once because engine speed is missing. Bulletins trace U0073 to a loose ground (Trax, G103), backed-out terminals in the 6L80 transmission connector and harness rubbing on a cylinder head (Silverado LV3). Expect several warnings, possibly a gearbox held in one gear."
+   },
+   "common_causes": [
+    {
+     "id": "bus_a_wiring_chafed_or_shorted",
+     "likelihood": "high",
+     "label": {
+      "en": "Bus A wires chafed through or shorted to ground in the harness"
+     }
+    },
+    {
+     "id": "poor_ground_connection",
+     "likelihood": "medium",
+     "label": {
+      "en": "Loose or corroded ground point of a module on Bus A"
+     }
+    },
+    {
+     "id": "backed_out_terminals",
+     "likelihood": "medium",
+     "label": {
+      "en": "Backed-out or loose terminals, e.g. in the transmission connector"
+     }
+    },
+    {
+     "id": "terminating_resistor_fault",
+     "likelihood": "low",
+     "label": {
+      "en": "Open or shorted terminating resistor"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "MIL and several cluster warnings at the same time"
+    },
+    {
+     "en": "Transmission stuck in one gear or shifting harshly"
+    },
+    {
+     "en": "Gauges fluctuate or drop out briefly"
+    },
+    {
+     "en": "Lost-communication codes such as U0100 or U0101 in other modules"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "hard"
+   },
+   "related_codes": [
+    "U0001",
+    "U0028",
+    "U0074",
+    "U0100",
+    "U0101"
+   ]
+  },
+  {
+   "code": "U0100",
+   "category": "network",
+   "title": {
+    "en": "Lost Communication With ECM/PCM A"
+   },
+   "description": {
+    "en": "U0100 is stored by a module that has stopped hearing the engine or powertrain controller, ECM/PCM A; a second engine controller has its own code, U0115. Usually the transmission controller logs it, often alongside other listeners. GM's 2019 ten-speed TCM rates it Type A (MIL on the first trip) and holds it back while its own bus-off code U0073 is active; GM's 2016 tables set it once frame $0C9 is absent in 12 of 12 one-second samples at 11–32 V (Type B). Ford's 2012 summary has the TCM switch on the MIL at once, because engine speed and torque are gone. The gearbox then falls back to a limp-home program; GM bulletin 08-07-30-021H traces such cases to harness terminals, bus wiring and corroded connectors."
+   },
+   "common_causes": [
+    {
+     "id": "ecm_supply_loss",
+     "likelihood": "high",
+     "label": {
+      "en": "ECM/PCM without power or ground (fuse, main relay, ground point)"
+     }
+    },
+    {
+     "id": "bus_wiring_connector",
+     "likelihood": "high",
+     "label": {
+      "en": "Damaged CAN lines or loose, corroded terminals between ECM and TCM"
+     }
+    },
+    {
+     "id": "low_battery_voltage",
+     "likelihood": "medium",
+     "label": {
+      "en": "Weak battery or voltage dip during cranking (history code)"
+     }
+    },
+    {
+     "id": "ecm_internal",
+     "likelihood": "low",
+     "label": {
+      "en": "ECM internally faulty or software not running"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "MIL on, often several U codes in other modules"
+    },
+    {
+     "en": "Transmission stuck in a substitute gear or harsh shifts"
+    },
+    {
+     "en": "Gauges for engine speed or temperature drop out"
+    },
+    {
+     "en": "Engine may stall or not crank"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "U0073",
+    "U0115",
+    "U0101",
+    "U0301",
+    "U0401"
+   ]
+  },
+  {
+   "code": "U0101",
+   "category": "network",
+   "title": {
+    "en": "Lost Communication With TCM"
+   },
+   "description": {
+    "en": "U0101 means the transmission controller has dropped off the bus as seen by another node, mostly the engine controller. GM's 2019 truck ECMs watch eight TCM frames, most of them at 500 ms intervals, and set the code as Type A after battery and run voltage have exceeded 11 V for 3 s, provided U0073 is not active; GM's electronic range selector logs it as Type B after 1 s, the hybrid processor in the same table after 5 s. Ford's 2023 diesel summary flags the code when the TCM's master frame has been absent beyond 1 s, while the 2012 summary checks it only where the TCM is a separate unit. U0402 covers implausible TCM data, U0302 a software mismatch. Typical effects: dead gear display, fixed gear, MIL."
+   },
+   "common_causes": [
+    {
+     "id": "tcm_supply_loss",
+     "likelihood": "high",
+     "label": {
+      "en": "TCM without power or ground (fuse, relay, connector)"
+     }
+    },
+    {
+     "id": "trans_connector_terminals",
+     "likelihood": "medium",
+     "label": {
+      "en": "Spread or corroded terminals at the transmission harness connector"
+     }
+    },
+    {
+     "id": "bus_wiring_damage",
+     "likelihood": "medium",
+     "label": {
+      "en": "Chafed or open CAN lines to the TCM"
+     }
+    },
+    {
+     "id": "tcm_internal",
+     "likelihood": "low",
+     "label": {
+      "en": "TCM internally faulty, overheated or not programmed"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "MIL on, transmission warning in the cluster"
+    },
+    {
+     "en": "Gear indicator blank or flashing"
+    },
+    {
+     "en": "Transmission locked in one gear"
+    },
+    {
+     "en": "Scan tool cannot reach the TCM"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": false,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "U0073",
+    "U0100",
+    "U0302",
+    "U0402"
+   ]
+  },
+  {
+   "code": "U0121",
+   "category": "network",
+   "title": {
+    "en": "Lost Communication With Anti-Lock Brake System (ABS) Control Module A"
+   },
+   "description": {
+    "en": "U0121 is stored by any listener that stops receiving the ABS/ESC module, so it often shows up in engine, transmission, cluster and gateway at once. GM treats it as Type C without MIL (Chrysler bulletins list it with MIL): the 2019 LTG engine table watches frames $0C1/$0C5 (0.5 s) and the 2025 TCM table waits over 10 s; while it is active, the ECM skips wheel-speed plausibility checks. Ford's 2023 diesel ECU flags the ABS master message after 5 s; Mitsubishi's PHEV-ECU checks it at 10–16.5 V. Field causes: water in the EBCM connector (GM PIT5499A), ground G907A (Jeep), ABS software that locks the car in Park (Chrysler 08-043-26), an ESC restart on the Audi e-tron (2072977/1). GM 16-NA-177 calls a history U0121 in the front camera harmless."
+   },
+   "common_causes": [
+    {
+     "id": "ebcm_connector_water",
+     "likelihood": "high",
+     "label": {
+      "en": "Water ingress or corroded terminals at the ABS/EBCM connector"
+     }
+    },
+    {
+     "id": "ground_supply",
+     "likelihood": "high",
+     "label": {
+      "en": "Poor ground point or supply fuse of the ABS module"
+     }
+    },
+    {
+     "id": "abs_software",
+     "likelihood": "medium",
+     "label": {
+      "en": "ABS/ESC software that fails to wake up or restarts (update released)"
+     }
+    },
+    {
+     "id": "bus_wiring",
+     "likelihood": "medium",
+     "label": {
+      "en": "Chafed or pinched CAN wiring"
+     }
+    },
+    {
+     "id": "abs_module_internal",
+     "likelihood": "low",
+     "label": {
+      "en": "ABS control module internally faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "ABS, ESC and brake warning lamps on"
+    },
+    {
+     "en": "Speedometer or gear display erratic, several U codes"
+    },
+    {
+     "en": "Reduced brake assistance or vehicle stays in Park"
+    },
+    {
+     "en": "Start-stop and driver assistance unavailable"
+    }
+   ],
+   "flags": {
+    "mil": false,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": true
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "U0415",
+    "U0315",
+    "U0073",
+    "U0122",
+    "U0129"
+   ]
+  },
+  {
+   "code": "U0140",
+   "category": "network",
+   "title": {
+    "en": "Lost Communication With Body Control Module"
+   },
+   "description": {
+    "en": "U0140 is among the most frequent network codes: a listening controller misses the frames of the body control module, which handles lights, locks, wipers and often the power mode that wakes other units. The code sits in the listener, not in the BCM. GM watches it in many nodes; its 2019 ECM tables expect certain BCM frames within 500 ms, others within 10 s, rate the fault Type C without MIL and then assume zero A/C compressor load, whereas the 2025 ECM and brake module count it as Type B with MIL after two trips. Saab lists failure-type bytes 71, 72 and 74 (bad data, counter, checksum). Ford's 2017-18 Escape stored it in the front controls module after incomplete configuration (SSM 47040), FCA's 2021 300 with MIL until a PCM flash. U0141 to U0145 cover further body units."
+   },
+   "common_causes": [
+    {
+     "id": "bcm_supply_loss",
+     "likelihood": "high",
+     "label": {
+      "en": "BCM fuse, power feed or ground missing or corroded"
+     }
+    },
+    {
+     "id": "bus_wiring_connector",
+     "likelihood": "medium",
+     "label": {
+      "en": "Chafed bus line or loose, wet connector between BCM and the listening modules"
+     }
+    },
+    {
+     "id": "low_voltage_event",
+     "likelihood": "medium",
+     "label": {
+      "en": "Weak battery, jump start or voltage dip leaves a stored history code"
+     }
+    },
+    {
+     "id": "software_configuration",
+     "likelihood": "medium",
+     "label": {
+      "en": "BCM or listener software or configuration out of date (Ford SSM 47040, FCA 18-013-22)"
+     }
+    },
+    {
+     "id": "bcm_internal",
+     "likelihood": "low",
+     "label": {
+      "en": "BCM internally faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Lights, central locking, wipers or interior lamps misbehave or fail"
+    },
+    {
+     "en": "Radio, climate controls or gauges blank or erratic"
+    },
+    {
+     "en": "Same code stored in several modules at once"
+    },
+    {
+     "en": "MIL on in some vehicles (GM 2025 Type B, FCA PCM)"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "U0141",
+    "U0142",
+    "U0143",
+    "U0144",
+    "U0145",
+    "U0422"
+   ]
+  },
+  {
+   "code": "U0155",
+   "category": "network",
+   "title": {
+    "en": "Lost Communication With Instrument Panel Cluster (IPC) Control Module"
+   },
+   "description": {
+    "en": "U0155 says a listener no longer receives the instrument cluster, which shows speed and warnings and on many cars also produces chimes and turn-signal ticks. The cause is not always the cluster: on 2017 GM full-size trucks and SUVs several modules logged U0155 when the serial data gateway hung, so dead gauges came from the gateway (PIT5586G). The code can also trigger the MIL. Honda's 2021 Accord and HR-V and 2022 Odyssey lit it with U0155 after the evaporative leak check, when shutdown commands between units did not match; new engine software fixed it (21-021). Ford's 2020 Explorer showed MIL and wrench lamp with U0155 and U0100 due to gear shift module software (SSM 49218). FCA writes Cluster/CCN, Saab Instrument Cluster. U0423 covers invalid cluster data, U0156 the information center."
+   },
+   "common_causes": [
+    {
+     "id": "cluster_supply_connector",
+     "likelihood": "high",
+     "label": {
+      "en": "Cluster fuse, ground or connector behind the dash faulty"
+     }
+    },
+    {
+     "id": "gateway_fault",
+     "likelihood": "medium",
+     "label": {
+      "en": "Gateway hangs and stops forwarding cluster messages (GM PIT5586G)"
+     }
+    },
+    {
+     "id": "software_shutdown_mismatch",
+     "likelihood": "medium",
+     "label": {
+      "en": "Software of another module causes false loss of communication (Honda 21-021, Ford SSM 49218)"
+     }
+    },
+    {
+     "id": "cluster_internal",
+     "likelihood": "low",
+     "label": {
+      "en": "Instrument cluster internally faulty"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Gauges dead, frozen or sweeping"
+    },
+    {
+     "en": "No chimes or turn-signal ticking"
+    },
+    {
+     "en": "MIL on in some vehicles (Honda 2021-22, Ford Explorer 2020)"
+    },
+    {
+     "en": "Several warning lamps and codes in many modules"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": false,
+    "drive_cycle_required": false,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "medium"
+   },
+   "related_codes": [
+    "U0423",
+    "U0156",
+    "U0140",
+    "U0146"
+   ]
+  },
+  {
+   "code": "P1456",
+   "category": "powertrain",
+   "title": {
+    "en": "EVAP Control System Leakage (Fuel Tank System) — Honda/Acura definition"
+   },
+   "description": {
+    "en": "Manufacturer-specific code (example from the Vektor OBD seed, not from OBDex). On Honda and Acura vehicles it reports a leak detected on the fuel tank side of the evaporative emission system. Other makes may use P1456 for something else: check the service information for the exact make, year and module."
+   },
+   "common_causes": [
+    {
+     "id": "fuel_cap_not_sealing",
+     "likelihood": "high",
+     "label": {
+      "en": "Fuel cap loose, worn or wrong (Honda/Acura)"
+     }
+    },
+    {
+     "id": "evap_hose_or_canister_leak",
+     "likelihood": "medium",
+     "label": {
+      "en": "Cracked EVAP hose, filler neck or canister leak"
+     }
+    },
+    {
+     "id": "tank_pressure_sensor_or_valve",
+     "likelihood": "medium",
+     "label": {
+      "en": "Fuel tank pressure sensor, vent or bypass valve fault"
+     }
+    }
+   ],
+   "symptoms": [
+    {
+     "en": "Check engine light on, usually no drivability change"
+    },
+    {
+     "en": "Possible fuel odor"
+    }
+   ],
+   "flags": {
+    "mil": true,
+    "emissions_relevant": true,
+    "drive_cycle_required": true,
+    "limp_mode_possible": false
+   },
+   "repair": {
+    "difficulty": "easy"
+   },
+   "related_codes": [
+    "P0455",
+    "P0456",
+    "P0442"
+   ]
+  }
+ ],
+ "pids": {
+  "mode01": [
+   {
+    "pid": "00",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "PIDs supported [01-20]"
+    }
+   },
+   {
+    "pid": "04",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Calculated engine load"
+    },
+    "short_name": "LOAD",
+    "description": "Carga calculada del motor"
+   },
+   {
+    "pid": "05",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     215
+    ],
+    "name": {
+     "en": "Engine coolant temperature"
+    },
+    "short_name": "ECT",
+    "description": "Temperatura del refrigerante (normal con motor caliente)",
+    "normal_range": [
+     80,
+     105
+    ]
+   },
+   {
+    "pid": "0B",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "kPa",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "Intake manifold absolute pressure"
+    },
+    "short_name": "MAP",
+    "description": "Presión absoluta del colector"
+   },
+   {
+    "pid": "0C",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 4",
+    "unit": "rpm",
+    "range": [
+     0,
+     16383.75
+    ],
+    "name": {
+     "en": "Engine RPM"
+    },
+    "short_name": "RPM",
+    "description": "Régimen del motor"
+   },
+   {
+    "pid": "0D",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "km/h",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "Vehicle speed"
+    },
+    "short_name": "VSS",
+    "description": "Velocidad del vehículo"
+   },
+   {
+    "pid": "0F",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     215
+    ],
+    "name": {
+     "en": "Intake air temperature"
+    },
+    "short_name": "IAT",
+    "description": "Temperatura del aire de admisión"
+   },
+   {
+    "pid": "10",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 100",
+    "unit": "g/s",
+    "range": [
+     0,
+     655.35
+    ],
+    "name": {
+     "en": "Mass air flow rate"
+    },
+    "short_name": "MAF",
+    "description": "Flujo de masa de aire"
+   },
+   {
+    "pid": "11",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Throttle position"
+    },
+    "short_name": "TPS",
+    "description": "Posición del acelerador"
+   },
+   {
+    "pid": "2F",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Fuel tank level"
+    },
+    "short_name": "FLI",
+    "description": "Nivel de combustible"
+   },
+   {
+    "pid": "5C",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     215
+    ],
+    "name": {
+     "en": "Engine oil temperature"
+    },
+    "short_name": "EOT",
+    "description": "Temperatura del aceite (normal con motor caliente)",
+    "normal_range": [
+     70,
+     120
+    ]
+   },
+   {
+    "pid": "01",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "Monitor status since DTCs cleared"
+    }
+   },
+   {
+    "pid": "02",
+    "mode": "01",
+    "bytes": 2,
+    "unit": "dtc",
+    "name": {
+     "en": "Freeze DTC (DTC that triggered freeze frame)"
+    }
+   },
+   {
+    "pid": "03",
+    "mode": "01",
+    "bytes": 2,
+    "unit": "encoded",
+    "name": {
+     "en": "Fuel system status (system 1 and system 2)"
+    }
+   },
+   {
+    "pid": "06",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/128 * A - 100",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Short term fuel trim — Bank 1"
+    },
+    "short_name": "STFT1",
+    "description": "Ajuste de combustible a corto plazo, banco 1",
+    "normal_range": [
+     -10,
+     10
+    ]
+   },
+   {
+    "pid": "07",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/128 * A - 100",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Long term fuel trim — Bank 1"
+    },
+    "short_name": "LTFT1",
+    "description": "Ajuste de combustible a largo plazo, banco 1",
+    "normal_range": [
+     -10,
+     10
+    ]
+   },
+   {
+    "pid": "08",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/128 * A - 100",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Short term fuel trim — Bank 2"
+    },
+    "short_name": "STFT2",
+    "description": "Ajuste de combustible a corto plazo, banco 2",
+    "normal_range": [
+     -10,
+     10
+    ]
+   },
+   {
+    "pid": "09",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/128 * A - 100",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Long term fuel trim — Bank 2"
+    },
+    "short_name": "LTFT2",
+    "description": "Ajuste de combustible a largo plazo, banco 2",
+    "normal_range": [
+     -10,
+     10
+    ]
+   },
+   {
+    "pid": "0A",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "3 * A",
+    "unit": "kPa",
+    "range": [
+     0,
+     765
+    ],
+    "name": {
+     "en": "Fuel pressure (gauge pressure)"
+    }
+   },
+   {
+    "pid": "0E",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A/2 - 64",
+    "unit": "° before TDC",
+    "range": [
+     -64,
+     63.5
+    ],
+    "name": {
+     "en": "Timing advance (cylinder 1)"
+    },
+    "short_name": "TIMING",
+    "description": "Avance de encendido, cilindro 1"
+   },
+   {
+    "pid": "12",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "encoded",
+    "name": {
+     "en": "Commanded secondary air status"
+    }
+   },
+   {
+    "pid": "13",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "bitmap",
+    "name": {
+     "en": "Oxygen sensors present (in 2 banks)"
+    }
+   },
+   {
+    "pid": "14",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 1 (Bank 1 Sensor 1) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "15",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 2 (Bank 1 Sensor 2) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "16",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 3 (Bank 1 Sensor 3) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "17",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 4 (Bank 1 Sensor 4) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "18",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 5 (Bank 2 Sensor 1) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "19",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 6 (Bank 2 Sensor 2) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "1A",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 7 (Bank 2 Sensor 3) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "1B",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "A/200 (voltage); 100/128 * B - 100 (trim)",
+    "unit": "V; %",
+    "range": [
+     0,
+     1.275
+    ],
+    "name": {
+     "en": "Oxygen sensor 8 (Bank 2 Sensor 4) — voltage and short term fuel trim"
+    }
+   },
+   {
+    "pid": "1C",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "encoded",
+    "name": {
+     "en": "OBD standards this vehicle conforms to"
+    }
+   },
+   {
+    "pid": "1D",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "bitmap",
+    "name": {
+     "en": "Oxygen sensors present (in 4 banks, 2 bits per bank)"
+    }
+   },
+   {
+    "pid": "1E",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "bitmap",
+    "name": {
+     "en": "Auxiliary input status (PTO)"
+    }
+   },
+   {
+    "pid": "1F",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "256 * A + B",
+    "unit": "s",
+    "range": [
+     0,
+     65535
+    ],
+    "name": {
+     "en": "Run time since engine start"
+    }
+   },
+   {
+    "pid": "20",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "PIDs supported [21-40]"
+    }
+   },
+   {
+    "pid": "21",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "256 * A + B",
+    "unit": "km",
+    "range": [
+     0,
+     65535
+    ],
+    "name": {
+     "en": "Distance traveled with malfunction indicator lamp (MIL) on"
+    }
+   },
+   {
+    "pid": "22",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "0.079 * (256 * A + B)",
+    "unit": "kPa",
+    "range": [
+     0,
+     5177.265
+    ],
+    "name": {
+     "en": "Fuel rail pressure (relative to manifold vacuum)"
+    }
+   },
+   {
+    "pid": "23",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "10 * (256 * A + B)",
+    "unit": "kPa",
+    "range": [
+     0,
+     655350
+    ],
+    "name": {
+     "en": "Fuel rail gauge pressure (diesel or petrol direct injection)"
+    }
+   },
+   {
+    "pid": "24",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 1 (Bank 1 Sensor 1) — air-fuel equivalence ratio (lambda) and voltage"
+    }
+   },
+   {
+    "pid": "25",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 2 (Bank 1 Sensor 2) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "26",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 3 (Bank 1 Sensor 3) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "27",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 4 (Bank 1 Sensor 4) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "28",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 5 (Bank 2 Sensor 1) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "29",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 6 (Bank 2 Sensor 2) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "2A",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 7 (Bank 2 Sensor 3) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "2B",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)",
+    "unit": "ratio; V",
+    "range": [
+     0,
+     2
+    ],
+    "name": {
+     "en": "Oxygen sensor 8 (Bank 2 Sensor 4) — air-fuel equivalence ratio and voltage"
+    }
+   },
+   {
+    "pid": "2C",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Commanded EGR"
+    }
+   },
+   {
+    "pid": "2D",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/128 * A - 100",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "EGR Error"
+    }
+   },
+   {
+    "pid": "2E",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Commanded evaporative purge"
+    }
+   },
+   {
+    "pid": "30",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "count",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "Warm-ups since codes cleared"
+    }
+   },
+   {
+    "pid": "31",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "256 * A + B",
+    "unit": "km",
+    "range": [
+     0,
+     65535
+    ],
+    "name": {
+     "en": "Distance traveled since codes cleared"
+    }
+   },
+   {
+    "pid": "32",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "((256*A + B) / 4) - 8192",
+    "unit": "Pa",
+    "range": [
+     -8192,
+     8191.75
+    ],
+    "name": {
+     "en": "Evaporative system vapor pressure"
+    }
+   },
+   {
+    "pid": "33",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "kPa",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "Absolute barometric pressure"
+    },
+    "short_name": "BARO",
+    "description": "Presión barométrica (baja con la altitud)",
+    "normal_range": [
+     70,
+     106
+    ]
+   },
+   {
+    "pid": "34",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 1 (Bank 1 Sensor 1) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "35",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 2 (Bank 1 Sensor 2) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "36",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 3 (Bank 1 Sensor 3) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "37",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 4 (Bank 1 Sensor 4) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "38",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 5 (Bank 2 Sensor 1) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "39",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 6 (Bank 2 Sensor 2) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "3A",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 7 (Bank 2 Sensor 3) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "3B",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(2/65536) * (256*A + B) (lambda); (256*C + D)/256 - 128 (current, mA)",
+    "unit": "ratio; mA",
+    "range": [
+     -128,
+     128
+    ],
+    "name": {
+     "en": "Oxygen sensor 8 (Bank 2 Sensor 4) — air-fuel equivalence ratio and current"
+    }
+   },
+   {
+    "pid": "3C",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 10 - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     6513.5
+    ],
+    "name": {
+     "en": "Catalyst temperature — Bank 1, Sensor 1"
+    }
+   },
+   {
+    "pid": "3D",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 10 - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     6513.5
+    ],
+    "name": {
+     "en": "Catalyst temperature — Bank 2, Sensor 1"
+    }
+   },
+   {
+    "pid": "3E",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 10 - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     6513.5
+    ],
+    "name": {
+     "en": "Catalyst temperature — Bank 1, Sensor 2"
+    }
+   },
+   {
+    "pid": "3F",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 10 - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     6513.5
+    ],
+    "name": {
+     "en": "Catalyst temperature — Bank 2, Sensor 2"
+    }
+   },
+   {
+    "pid": "40",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "PIDs supported [41-60]"
+    }
+   },
+   {
+    "pid": "41",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "Monitor status this drive cycle"
+    }
+   },
+   {
+    "pid": "42",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 1000",
+    "unit": "V",
+    "range": [
+     0,
+     65.535
+    ],
+    "name": {
+     "en": "Control module voltage"
+    },
+    "short_name": "VPWR",
+    "description": "Voltaje del módulo de control",
+    "normal_range": [
+     12.0,
+     15.0
+    ]
+   },
+   {
+    "pid": "43",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "100/255 * (256*A + B)",
+    "unit": "%",
+    "range": [
+     0,
+     25700
+    ],
+    "name": {
+     "en": "Absolute load value"
+    }
+   },
+   {
+    "pid": "44",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(2 / 65536) * (256*A + B)",
+    "unit": "ratio",
+    "range": [
+     0,
+     1.999
+    ],
+    "name": {
+     "en": "Commanded air-fuel equivalence ratio (lambda)"
+    },
+    "short_name": "LAMBDA_CMD",
+    "description": "Lambda comandada"
+   },
+   {
+    "pid": "45",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Relative throttle position"
+    }
+   },
+   {
+    "pid": "46",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     215
+    ],
+    "name": {
+     "en": "Ambient air temperature"
+    }
+   },
+   {
+    "pid": "47",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Absolute throttle position B"
+    }
+   },
+   {
+    "pid": "48",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Absolute throttle position C"
+    }
+   },
+   {
+    "pid": "49",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Accelerator pedal position D"
+    }
+   },
+   {
+    "pid": "4A",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Accelerator pedal position E"
+    }
+   },
+   {
+    "pid": "4B",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Accelerator pedal position F"
+    }
+   },
+   {
+    "pid": "4C",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Commanded throttle actuator"
+    }
+   },
+   {
+    "pid": "4D",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "256*A + B",
+    "unit": "min",
+    "range": [
+     0,
+     65535
+    ],
+    "name": {
+     "en": "Time run with MIL on"
+    }
+   },
+   {
+    "pid": "4E",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "256*A + B",
+    "unit": "min",
+    "range": [
+     0,
+     65535
+    ],
+    "name": {
+     "en": "Time since trouble codes cleared"
+    }
+   },
+   {
+    "pid": "4F",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "encoded",
+    "name": {
+     "en": "Maximum value for fuel-air equivalence ratio, oxygen sensor voltage, oxygen sensor current, intake manifold absolute pressure"
+    }
+   },
+   {
+    "pid": "50",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "A * 10",
+    "unit": "g/s",
+    "range": [
+     0,
+     2550
+    ],
+    "name": {
+     "en": "Maximum value for air flow rate from mass air flow sensor (only A used; B, C, D reserved)"
+    }
+   },
+   {
+    "pid": "51",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "encoded",
+    "name": {
+     "en": "Fuel type"
+    }
+   },
+   {
+    "pid": "52",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Ethanol fuel percentage"
+    }
+   },
+   {
+    "pid": "53",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 200",
+    "unit": "kPa",
+    "range": [
+     0,
+     327.675
+    ],
+    "name": {
+     "en": "Absolute evaporative system vapor pressure"
+    }
+   },
+   {
+    "pid": "54",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) - 32767",
+    "unit": "Pa",
+    "range": [
+     -32767,
+     32768
+    ],
+    "name": {
+     "en": "Evaporative system vapor pressure (signed)"
+    }
+   },
+   {
+    "pid": "55",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "100/128 * A - 100 (Bank 1); 100/128 * B - 100 (Bank 3)",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Short term secondary oxygen sensor trim — Bank 1 (A) and Bank 3 (B)"
+    }
+   },
+   {
+    "pid": "56",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "100/128 * A - 100 (Bank 1); 100/128 * B - 100 (Bank 3)",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Long term secondary oxygen sensor trim — Bank 1 (A) and Bank 3 (B)"
+    }
+   },
+   {
+    "pid": "57",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "100/128 * A - 100 (Bank 2); 100/128 * B - 100 (Bank 4)",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Short term secondary oxygen sensor trim — Bank 2 (A) and Bank 4 (B)"
+    }
+   },
+   {
+    "pid": "58",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "100/128 * A - 100 (Bank 2); 100/128 * B - 100 (Bank 4)",
+    "unit": "%",
+    "range": [
+     -100,
+     99.2
+    ],
+    "name": {
+     "en": "Long term secondary oxygen sensor trim — Bank 2 (A) and Bank 4 (B)"
+    }
+   },
+   {
+    "pid": "59",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "10 * (256*A + B)",
+    "unit": "kPa",
+    "range": [
+     0,
+     655350
+    ],
+    "name": {
+     "en": "Fuel rail absolute pressure"
+    }
+   },
+   {
+    "pid": "5A",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Relative accelerator pedal position"
+    }
+   },
+   {
+    "pid": "5B",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "100/255 * A",
+    "unit": "%",
+    "range": [
+     0,
+     100
+    ],
+    "name": {
+     "en": "Hybrid battery pack remaining life"
+    }
+   },
+   {
+    "pid": "5D",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "((256*A + B) - 26880) / 128",
+    "unit": "°",
+    "range": [
+     -210,
+     301.99
+    ],
+    "name": {
+     "en": "Fuel injection timing"
+    }
+   },
+   {
+    "pid": "5E",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 20",
+    "unit": "L/h",
+    "range": [
+     0,
+     3212.75
+    ],
+    "name": {
+     "en": "Engine fuel rate"
+    }
+   },
+   {
+    "pid": "5F",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "encoded",
+    "name": {
+     "en": "Emission requirements to which vehicle is designed"
+    }
+   },
+   {
+    "pid": "60",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "PIDs supported [61-80]"
+    }
+   },
+   {
+    "pid": "61",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 125",
+    "unit": "%",
+    "range": [
+     -125,
+     130
+    ],
+    "name": {
+     "en": "Driver's demand engine percent torque"
+    }
+   },
+   {
+    "pid": "62",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 125",
+    "unit": "%",
+    "range": [
+     -125,
+     130
+    ],
+    "name": {
+     "en": "Actual engine percent torque"
+    }
+   },
+   {
+    "pid": "63",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "256*A + B",
+    "unit": "Nm",
+    "range": [
+     0,
+     65535
+    ],
+    "name": {
+     "en": "Engine reference torque"
+    }
+   },
+   {
+    "pid": "64",
+    "mode": "01",
+    "bytes": 5,
+    "formula": "A - 125 (idle); B - 125 (point2); C - 125 (point3); D - 125 (point4); E - 125 (point5)",
+    "unit": "%",
+    "range": [
+     -125,
+     130
+    ],
+    "name": {
+     "en": "Engine percent torque at five engine points (idle, peak, reference points)"
+    }
+   },
+   {
+    "pid": "65",
+    "mode": "01",
+    "bytes": 2,
+    "unit": "bitmap",
+    "name": {
+     "en": "Auxiliary input/output supported"
+    }
+   },
+   {
+    "pid": "66",
+    "mode": "01",
+    "bytes": 5,
+    "formula": "((256*B + C) / 32) (sensor A); ((256*D + E) / 32) (sensor B)",
+    "unit": "g/s",
+    "range": [
+     0,
+     2047.96875
+    ],
+    "name": {
+     "en": "Mass air flow sensor (A and B)"
+    }
+   },
+   {
+    "pid": "67",
+    "mode": "01",
+    "bytes": 3,
+    "formula": "B - 40 (sensor 1); C - 40 (sensor 2)",
+    "unit": "°C",
+    "range": [
+     -40,
+     215
+    ],
+    "name": {
+     "en": "Engine coolant temperature (sensor 1 and sensor 2)"
+    }
+   },
+   {
+    "pid": "68",
+    "mode": "01",
+    "bytes": 7,
+    "unit": "encoded",
+    "name": {
+     "en": "Intake air temperature sensor (multiple, with bitfield support indicator)"
+    }
+   },
+   {
+    "pid": "78",
+    "mode": "01",
+    "bytes": 9,
+    "formula": "((256*B + C)/10) - 40 (sensor 1); ((256*D + E)/10) - 40 (sensor 2); ((256*F + G)/10) - 40 (sensor 3); ((256*H + I)/10) - 40 (sensor 4)",
+    "unit": "°C",
+    "range": [
+     -40,
+     6513.5
+    ],
+    "name": {
+     "en": "Exhaust gas temperature (EGT) — Bank 1, sensors 1-4"
+    }
+   },
+   {
+    "pid": "79",
+    "mode": "01",
+    "bytes": 9,
+    "formula": "((256*B + C)/10) - 40 (sensor 1); ((256*D + E)/10) - 40 (sensor 2); ((256*F + G)/10) - 40 (sensor 3); ((256*H + I)/10) - 40 (sensor 4)",
+    "unit": "°C",
+    "range": [
+     -40,
+     6513.5
+    ],
+    "name": {
+     "en": "Exhaust gas temperature (EGT) — Bank 2, sensors 1-4"
+    }
+   },
+   {
+    "pid": "7C",
+    "mode": "01",
+    "bytes": 9,
+    "unit": "encoded",
+    "name": {
+     "en": "Diesel particulate filter (DPF) temperature"
+    }
+   },
+   {
+    "pid": "7D",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "encoded",
+    "name": {
+     "en": "NOx NTE (Not-To-Exceed) control area status"
+    }
+   },
+   {
+    "pid": "7E",
+    "mode": "01",
+    "bytes": 1,
+    "unit": "encoded",
+    "name": {
+     "en": "PM NTE (Not-To-Exceed) control area status"
+    }
+   },
+   {
+    "pid": "80",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "PIDs supported [81-A0]"
+    }
+   },
+   {
+    "pid": "83",
+    "mode": "01",
+    "bytes": 5,
+    "unit": "encoded",
+    "name": {
+     "en": "NOx sensor (concentration, supported sensors)"
+    }
+   },
+   {
+    "pid": "84",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 40",
+    "unit": "°C",
+    "range": [
+     -40,
+     215
+    ],
+    "name": {
+     "en": "Manifold surface temperature"
+    }
+   },
+   {
+    "pid": "8E",
+    "mode": "01",
+    "bytes": 1,
+    "formula": "A - 125",
+    "unit": "%",
+    "range": [
+     -125,
+     130
+    ],
+    "name": {
+     "en": "Engine friction percent torque"
+    }
+   },
+   {
+    "pid": "9D",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "(256*A + B) / 50 (engine fuel rate); (256*C + D) / 50 (vehicle fuel rate)",
+    "unit": "g/s",
+    "range": [
+     0,
+     1310.7
+    ],
+    "name": {
+     "en": "Engine fuel rate (engine and vehicle, in g/s)"
+    }
+   },
+   {
+    "pid": "9E",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 5",
+    "unit": "g/s",
+    "range": [
+     0,
+     13107
+    ],
+    "name": {
+     "en": "Engine exhaust flow rate"
+    }
+   },
+   {
+    "pid": "A0",
+    "mode": "01",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "PIDs supported [A1-C0]"
+    }
+   },
+   {
+    "pid": "A2",
+    "mode": "01",
+    "bytes": 2,
+    "formula": "(256*A + B) / 32",
+    "unit": "mg/stroke",
+    "range": [
+     0,
+     2047.96875
+    ],
+    "name": {
+     "en": "Cylinder fuel rate"
+    }
+   },
+   {
+    "pid": "A6",
+    "mode": "01",
+    "bytes": 4,
+    "formula": "((A * 16777216) + (B * 65536) + (C * 256) + D) / 10",
+    "unit": "km",
+    "range": [
+     0,
+     429496729.5
+    ],
+    "name": {
+     "en": "Odometer"
+    },
+    "short_name": "ODO",
+    "description": "Odómetro"
+   }
+  ],
+  "mode09": [
+   {
+    "pid": "02",
+    "mode": "09",
+    "bytes": 17,
+    "unit": "ascii",
+    "name": {
+     "en": "Vehicle Identification Number (VIN)"
+    }
+   },
+   {
+    "pid": "04",
+    "mode": "09",
+    "bytes": 16,
+    "unit": "ascii",
+    "name": {
+     "en": "Calibration ID"
+    }
+   },
+   {
+    "pid": "06",
+    "mode": "09",
+    "bytes": 4,
+    "unit": "hex",
+    "name": {
+     "en": "Calibration Verification Number (CVN)"
+    }
+   },
+   {
+    "pid": "0A",
+    "mode": "09",
+    "bytes": 20,
+    "unit": "ascii",
+    "name": {
+     "en": "ECU name"
+    }
+   },
+   {
+    "pid": "00",
+    "mode": "09",
+    "bytes": 4,
+    "unit": "bitmap",
+    "name": {
+     "en": "Mode 9 PIDs supported [01-20]"
+    }
+   },
+   {
+    "pid": "01",
+    "mode": "09",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "count",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "VIN message count (for protocols requiring multi-message VIN)"
+    }
+   },
+   {
+    "pid": "03",
+    "mode": "09",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "count",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "Calibration ID message count"
+    }
+   },
+   {
+    "pid": "05",
+    "mode": "09",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "count",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "Calibration verification number (CVN) message count"
+    }
+   },
+   {
+    "pid": "07",
+    "mode": "09",
+    "bytes": 1,
+    "formula": "A",
+    "unit": "count",
+    "range": [
+     0,
+     255
+    ],
+    "name": {
+     "en": "In-use performance tracking message count"
+    }
+   },
+   {
+    "pid": "08",
+    "mode": "09",
+    "bytes": 32,
+    "unit": "encoded",
+    "name": {
+     "en": "In-use performance tracking for spark ignition vehicles (16 counter pairs)"
+    }
+   },
+   {
+    "pid": "0B",
+    "mode": "09",
+    "bytes": 32,
+    "unit": "encoded",
+    "name": {
+     "en": "In-use performance tracking for compression ignition (diesel) vehicles"
+    }
+   },
+   {
+    "pid": "0D",
+    "mode": "09",
+    "bytes": 32,
+    "unit": "ascii",
+    "name": {
+     "en": "Engine serial number (ESN)"
+    }
+   },
+   {
+    "pid": "0E",
+    "mode": "09",
+    "bytes": 32,
+    "unit": "ascii",
+    "name": {
+     "en": "Exhaust regulation / type approval number"
+    }
+   }
+  ]
+ },
+ "relations": [
+  {
+   "dtc": "P0171",
+   "related": "P0174",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0174",
+   "related": "P0171",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0172",
+   "related": "P0175",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0175",
+   "related": "P0172",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0420",
+   "related": "P0430",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0430",
+   "related": "P0420",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0301",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0302",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0303",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0304",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0305",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0306",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0307",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0308",
+   "related": "P0300",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0301",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0302",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0303",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0304",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0305",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0306",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0307",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0308",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0300",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0301",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0301",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0301",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0301",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0302",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0302",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0302",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0302",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0303",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0303",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0303",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0303",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0304",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0304",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0304",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0304",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0305",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0305",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0305",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0305",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0306",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0306",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0306",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0306",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0307",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0307",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0307",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0307",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0308",
+   "related": "P0171",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0308",
+   "related": "P0174",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0308",
+   "related": "P0172",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0308",
+   "related": "P0175",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0420",
+   "related": "P0300",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0430",
+   "related": "P0300",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0171",
+   "related": "P0101",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0174",
+   "related": "P0101",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0171",
+   "related": "P0087",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0174",
+   "related": "P0087",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0128",
+   "related": "P0117",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0128",
+   "related": "P0118",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "P0442",
+   "related": "P0456",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "P0455",
+   "related": "P0442",
+   "type": "co-occurring"
+  },
+  {
+   "dtc": "U0100",
+   "related": "P0562",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0101",
+   "related": "P0562",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0121",
+   "related": "P0562",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0140",
+   "related": "P0562",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0155",
+   "related": "P0562",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0100",
+   "related": "U0073",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0101",
+   "related": "U0073",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0121",
+   "related": "U0073",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0140",
+   "related": "U0073",
+   "type": "root-cause"
+  },
+  {
+   "dtc": "U0155",
+   "related": "U0073",
+   "type": "root-cause"
+  }
+ ]
+}

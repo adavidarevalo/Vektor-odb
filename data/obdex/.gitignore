@@ -1,0 +1,5 @@
+# Archivos crudos de OBDex (all.json ≈ 32 MB, clones del repo): no se versionan.
+*
+!.gitignore
+!README.md
+!sample_seed.json

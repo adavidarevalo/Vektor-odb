@@ -1,0 +1,55 @@
+# Plantilla de perfil de DIDs para Vektor OBD (Fase 4).
+#
+# Copia este archivo a ~/.config/vektor-obd/profiles/<tu-auto>.yaml (o usa
+# `vektor profiles install archivo.yaml`) y reemplaza los valores con datos de TU documentación:
+# manual de servicio, mediciones propias o la información pública del fabricante.
+# Vektor no trae DIDs de marcas reales: un DID equivocado sólo devuelve NRC 0x31 o NO DATA, pero
+# un factor de escala equivocado produce lecturas falsas — verifica contra un valor conocido.
+#
+# Sólo se envían lecturas (servicio 0x22 ReadDataByIdentifier, o 0x21 en KWP). Ningún perfil
+# puede escribir, borrar ni entrar en sesiones extendidas.
+schema_version: 1
+name: mi-auto-ejemplo              # único; se usa en `--profile mi-auto-ejemplo`
+description: Qué cubre este perfil
+author: Tu nombre
+source: De dónde salieron los DIDs (manual, medición, foro con referencia…)
+
+vehicle_match:                     # todos los campos son opcionales; vacíos = no restringen
+  vin_prefixes: ["XXXXXXXX"]       # WMI + VDS (primeros 8 del VIN) o el VIN completo
+  makes: ["MARCA"]                 # como lo devuelve NHTSA vPIC (mayúsculas indiferente)
+  models: ["MODELO"]
+  year_min: 2016
+  year_max: 2020
+  engine_contains: "2.0 L"         # contra "2.0 L 4 cil" (cilindrada + cilindros de vPIC)
+  can_bits: 11                     # 11 o 29: los DIDs con headers de otro ancho se descartan
+
+modules:
+  # tx_header = ATSH (petición física); rx_header = ATCRA (filtro de respuesta).
+  # 11-bit: 3 dígitos (7E0/7E8 motor, 7E1/7E9 transmisión son los pares OBD estándar).
+  # 29-bit: 8 dígitos; Vektor envía ATCP <2 primeros> + ATSH <6 restantes>.
+  - id: ECM
+    name: Motor
+    tx_header: 7E0
+    rx_header: 7E8
+  - id: TCM
+    name: Transmisión
+    tx_header: 7E1
+    rx_header: 7E9
+
+dids:
+  - key: atf_temp                  # [a-z0-9_]; aparece como X:atf_temp en snapshots y SQLite
+    name: Temperatura ATF
+    mode: "22"                     # "22" (UDS, DID de 4 hex) o "21" (KWP, id de 2 hex)
+    did: "1234"                    # ← DID de tu documentación
+    target_module: TCM
+    # tx_header / rx_header: override opcional por DID
+    start_byte: 0                  # offset dentro de los datos que siguen al eco del DID
+    length: 1                      # bytes que ve la fórmula como A, B, C… (máx. 8)
+    formula: "A - 40"              # A..H, N (entero big-endian), s8 s16 u16 u24 u32 bit min max abs round
+    unit: "°C"
+    expected_min: -40              # fuera de rango → marcado en la UI y en el snapshot para Claude
+    expected_max: 120
+    rate: fast                     # fast = cada ciclo de muestreo; slow = cada ~10 s
+    category: transmision
+    mode01_pid: null               # p.ej. "05": si la ECU ya lo da en Mode 01 se marca redundante
+    description: Notas libres

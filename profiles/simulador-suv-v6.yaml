@@ -1,0 +1,101 @@
+# Perfil del SIMULADOR (`--mock suv-v6-maf`). Los módulos y DIDs son FICTICIOS: existen para
+# ejercitar ATSH/ATCRA, ISO-TP, NRC y NO DATA sin un auto real. Sólo se aplica al VIN exacto
+# del simulador, así que nunca se envía a un vehículo de verdad.
+schema_version: 1
+name: simulador-suv-v6
+description: Módulos ECM/TCM/IPC/BCM del simulador SUV 3.5 L V6 (CAN 29-bit)
+author: Vektor OBD
+source: Simulador interno (src/obd/mock_bus.py) — valores ficticios
+vehicle_match:
+  vin_prefixes: ["5FNYF6H51KB054321"]
+  can_bits: 29
+
+modules:
+  - {id: ECM, name: Motor (ECM),        tx_header: 18DA10F1, rx_header: 18DAF110}
+  - {id: TCM, name: Transmisión (TCM),  tx_header: 18DA18F1, rx_header: 18DAF118}
+  - {id: IPC, name: Tablero (IPC),      tx_header: 18DA60F1, rx_header: 18DAF160}
+  - {id: BCM, name: Carrocería (BCM),   tx_header: 18DA40F1, rx_header: 18DAF140,
+     notes: "En el simulador no responde: sirve para ver el manejo de NO DATA"}
+
+dids:
+  # --- transmisión ----------------------------------------------------------------------
+  - key: atf_temp
+    name: Temperatura ATF
+    did: "1101"
+    target_module: TCM
+    formula: "A - 40"
+    unit: "°C"
+    expected_min: -40
+    expected_max: 110
+    rate: fast
+    category: transmision
+  - key: gear_actual
+    name: Marcha actual
+    did: "1102"
+    target_module: TCM
+    formula: "A"
+    rate: fast
+    category: transmision
+  - key: tcc_slip
+    name: Deslizamiento convertidor (TCC)
+    did: "1103"
+    target_module: TCM
+    length: 2
+    formula: "s16(A, B)"
+    unit: rpm
+    expected_min: -50
+    expected_max: 120
+    category: transmision
+  - key: shift_adapt
+    name: Adaptación de cambios
+    did: "1104"
+    target_module: TCM
+    description: Protegido por seguridad en el simulador → NRC 0x33
+    category: transmision
+  # --- motor ----------------------------------------------------------------------------
+  - {key: misfire_c1, name: Misfires cil. 1, did: "1201", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
+  - {key: misfire_c2, name: Misfires cil. 2, did: "1202", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
+  - {key: misfire_c3, name: Misfires cil. 3, did: "1203", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
+  - {key: misfire_c4, name: Misfires cil. 4, did: "1204", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
+  - {key: misfire_c5, name: Misfires cil. 5, did: "1205", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
+  - {key: misfire_c6, name: Misfires cil. 6, did: "1206", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
+  - key: ect_ecm
+    name: Refrigerante (DID ECM)
+    did: "1220"
+    target_module: ECM
+    formula: "A - 40"
+    unit: "°C"
+    mode01_pid: "05"
+    category: motor
+  - key: knock_retard
+    name: Retardo por detonación
+    did: "1230"
+    target_module: ECM
+    formula: "A * 0.5"
+    unit: "°"
+    description: No existe en el simulador → NRC 0x31
+    category: motor
+  # --- tablero / carrocería -------------------------------------------------------------
+  - key: odometer_ipc
+    name: Odómetro del tablero
+    did: "0110"
+    target_module: IPC
+    length: 3
+    formula: "u24(A, B, C)"
+    unit: km
+    category: odometro
+  - key: fuel_ipc
+    name: Nivel de combustible (tablero)
+    did: "0111"
+    target_module: IPC
+    formula: "A"
+    unit: "%"
+    mode01_pid: "2F"
+    category: tablero
+  - key: bcm_battery
+    name: Batería según BCM
+    did: "0101"
+    target_module: BCM
+    formula: "A / 10"
+    unit: V
+    category: electrico
