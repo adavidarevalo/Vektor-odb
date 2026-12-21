@@ -64,6 +64,14 @@ STATE_BG: dict[State, str] = {
 
 UI_FAMILIES = ["Archivo", "Inter", "Ubuntu", "Cantarell", "Noto Sans", "DejaVu Sans"]
 MONO_FAMILIES = ["Spline Sans Mono", "JetBrains Mono", "Ubuntu Mono", "Noto Sans Mono", "DejaVu Sans Mono"]
+# Chat del copiloto con el formato de Claude Desktop: respuestas en serif y mensajes del usuario en sans, a 16 px
+# (12 pt). Las fuentes de Anthropic no son libres: se usan las equivalentes libres o del sistema más parecidas.
+CHAT_SERIF_FAMILIES = ["Source Serif 4", "Source Serif Pro", "Noto Serif", "Georgia", "Charter", "Cambria",
+                       "Liberation Serif", "DejaVu Serif"]
+CHAT_SANS_FAMILIES = ["Inter", "Noto Sans", "Segoe UI", "SF Pro Text", "Helvetica Neue", "Ubuntu", "Cantarell",
+                      "DejaVu Sans"]
+CHAT_POINT_SIZE = 12.0      # 16 px a 96 dpi, el tamaño del texto del chat de Claude Desktop
+CHAT_LINE_HEIGHT = 135      # interlineado (%) de QTextDocument; equivale al ~1.6 de CSS de Claude Desktop
 FONTS_DIR = Path(__file__).parent / "assets" / "fonts"
 
 
@@ -72,6 +80,8 @@ class Fonts:
 
     ui: str = "DejaVu Sans"
     mono: str = "DejaVu Sans Mono"
+    chat_serif: str = "DejaVu Serif"
+    chat_sans: str = "DejaVu Sans"
 
 
 def _first_available(candidates: list[str], available: set[str]) -> str:
@@ -85,6 +95,8 @@ def load_fonts() -> None:
     available = set(QFontDatabase.families())
     Fonts.ui = _first_available(UI_FAMILIES, available)
     Fonts.mono = _first_available(MONO_FAMILIES, available)
+    Fonts.chat_serif = _first_available(CHAT_SERIF_FAMILIES, available)
+    Fonts.chat_sans = _first_available(CHAT_SANS_FAMILIES, available)
 
 
 def mono_font(point_size: float = 10.0, bold: bool = False) -> QFont:
@@ -92,6 +104,14 @@ def mono_font(point_size: float = 10.0, bold: bool = False) -> QFont:
     font.setPointSizeF(point_size)
     font.setStyleHint(QFont.StyleHint.Monospace)
     font.setBold(bold)
+    return font
+
+
+def chat_font(serif: bool, point_size: float = CHAT_POINT_SIZE) -> QFont:
+    """Fuente del chat del copiloto: serif para la IA, sans para el usuario."""
+    font = QFont(Fonts.chat_serif if serif else Fonts.chat_sans)
+    font.setPointSizeF(point_size)
+    font.setStyleHint(QFont.StyleHint.Serif if serif else QFont.StyleHint.SansSerif)
     return font
 
 
@@ -149,12 +169,23 @@ QPushButton#Nav {{
     text-align: left; border: none; border-radius: 6px; padding: 9px 12px; background: transparent; color: {c.text_muted};
 }}
 QPushButton#Nav:checked {{ background: {c.surface_hover}; color: {c.text}; font-weight: 700; }}
+QPushButton[needsNet="true"], QPushButton[needsNet="true"]:hover {{
+    background: {c.surface_alt}; color: {c.text_dim}; border: 1px dashed {c.border_strong};
+}}
+QPushButton#Nav[rail="true"] {{ text-align: center; padding: 9px 0; font-size: 12pt; }}
+QPushButton#NavToggle {{
+    border: none; border-radius: 6px; padding: 6px 10px; background: transparent; color: {c.text_muted}; font-size: 12pt;
+}}
+QPushButton#NavToggle:hover, QPushButton#Nav:hover {{ background: {c.surface_hover}; color: {c.text}; }}
 QLineEdit, QPlainTextEdit, QTextEdit, QSpinBox, QDoubleSpinBox, QComboBox {{
     background: {c.surface_alt}; border: 1px solid {c.border_strong}; border-radius: 6px; padding: 5px 8px;
     selection-background-color: {c.accent}; selection-color: {c.accent_text};
 }}
 QLineEdit:focus, QPlainTextEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{ border-color: {c.accent}; }}
 QLineEdit:disabled, QPlainTextEdit:disabled {{ color: {c.text_dim}; background: {c.bg}; }}
+QFrame#Composer {{ background: {c.surface_alt}; border: 1px solid {c.border_strong}; border-radius: 16px; }}
+QFrame#Composer QPlainTextEdit {{ background: transparent; border: none; padding: 2px 4px; }}
+QFrame#UserBubble {{ background: {c.surface_hover}; border: none; border-radius: 14px; }}
 QComboBox QAbstractItemView {{ background: {c.surface_alt}; border: 1px solid {c.border_strong}; }}
 QTextBrowser {{ background: transparent; border: none; }}
 QTableWidget, QTableView {{
@@ -172,6 +203,9 @@ QTabBar::tab {{
     border-bottom: 2px solid transparent;
 }}
 QTabBar::tab:selected {{ color: {c.text}; border-bottom: 2px solid {c.accent}; font-weight: 700; }}
+QTabWidget#SectionTabs::pane {{ border: none; border-radius: 0; background: transparent; top: 0; padding-top: 8px; }}
+QTabWidget#SectionTabs > QTabBar {{ border-bottom: 1px solid {c.border}; }}
+QTabWidget#SectionTabs > QTabBar::tab {{ padding: 8px 16px; font-size: 10.5pt; }}
 QGroupBox {{
     background: {c.surface}; border: 1px solid {c.border}; border-radius: 8px; margin-top: 16px; padding: 14px 12px 10px;
 }}
@@ -184,7 +218,10 @@ QScrollBar::handle:vertical {{ background: {c.border_strong}; border-radius: 5px
 QScrollBar:horizontal {{ background: transparent; height: 10px; margin: 0; }}
 QScrollBar::handle:horizontal {{ background: {c.border_strong}; border-radius: 5px; min-width: 24px; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
-QSplitter::handle {{ background: {c.border}; }}
+QSplitter::handle {{ background: transparent; }}
+QSplitter::handle:vertical {{ height: 12px; }}
+QSplitter::handle:horizontal {{ width: 12px; }}
+QSplitter::handle:hover {{ background: {c.border}; border-radius: 3px; }}
 QStatusBar {{ background: {c.surface}; color: {c.text_muted}; border-top: 1px solid {c.border}; }}
 QSlider::groove:horizontal {{ height: 4px; background: {c.border_strong}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ background: {c.accent}; width: 14px; margin: -6px 0; border-radius: 7px; }}

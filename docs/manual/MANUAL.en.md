@@ -112,7 +112,7 @@ Without `--port`, the app finds the adapter by itself: `/dev/vlinker`, then `/de
 
 **Left menu**: the app views. Keyboard shortcuts **Ctrl+1 … Ctrl+9** and **Ctrl+0** (Settings).
 
-**Right sidebar**: the AI copilot ([section 14](#14-ai-copilot)). Hide it with the panel's **✕**, the **◨ Copilot** button in the header or **Ctrl+Shift+A**; it opens by itself when you ask for an analysis. The app remembers if you left it hidden.
+**Right sidebar**: the AI copilot ([section 14](#14-ai-copilot)). Hide it with the panel's **✕**, the **◨ Copilot** button in the header or **Ctrl+Shift+A**; it opens by itself when you ask for an analysis. The app remembers if you left it hidden. To make it wider, drag its left edge (the app remembers the width); to read comfortably, the panel's **⇔** button (or **Ctrl+Shift+E**) expands it to the whole window, and **⇥** turns it back into a sidebar. The chat uses the Claude Desktop layout: your messages in bubbles on the right, answers as plain text in a 16 px serif font, in a centered column.
 
 **Status bar (bottom)**: app messages (connection, recording, data preloading) and the database in use.
 
@@ -159,6 +159,7 @@ Press **Driving / Blackbox Recorder** at the top (or **Ctrl+2**). Sampling gets 
 - **● Start recording** begins saving. The red **REC** band shows the session, duration and samples. **Stop recording** closes it.
 - **⚑ Drop Marker** saves a time-stamped mark at that instant. Use the chips (*uphill under load*, *idle with A/C*, *hesitation when accelerating*, *noise / vibration*) or type your own note. The marks show up later in the session.
 - **Alerts**: high coolant, voltage out of range with the engine running or a new code. They appear as a short band with a beep; they never open windows that distract you.
+- **Automatic markers**: while recording, every alert (coolant, voltage, transmission temperature) and every new code drops a **⚑ auto** mark in the session, so you can find the exact moment when reviewing it. Turn it off in Settings › Privacy and alerts.
 - If the USB is disconnected or the engine is turned off, the session closes by itself and is saved with the reason.
 
 > **Safety:** do not handle the computer while driving. Ask a passenger to mark the events, or review them afterwards.
@@ -269,9 +270,41 @@ Each make stores this data at different addresses and in different formats, so y
 - **Sample with the session**: reads this data in the gaps of the normal telemetry.
 - **Read now**: one-time reading.
 - The table shows value, unit, expected range and status. **NOT AVAILABLE** means the module rejected the request or did not answer.
-- **Read console**: sends a manual request to a module. Only reads are allowed (services 01, 09, 18, 19, 21 and 22).
+- **Read console**: sends a manual request to a module. Only read services are accepted (01, 02, 03, 06, 07, 09, 0A, 18, 19, 21, 22); anything else is rejected, even if no list mentions it, so nothing can write or move actuators.
+
+**OBDb community profile (optional).** If you have no profile, press **Download OBDb profile for this model…**. The app suggests the repository (e.g. `Hyundai-Elantra`) and your car's year. It downloads that model's signals from [github.com/OBDb](https://github.com/OBDb) (each tire's pressure, each wheel's speed, transmission temperature, cluster odometer…), keeps only those OBDb does not exclude for that year and saves them as a profile in your data folder (`~/.local/share/vektor-obd/obdb/`). They do not ship inside the installer.
+
+- They are **community definitions, not verified** on your car: in the table they show in amber with "community, unverified", and the copilot treats them as a hint, not a confirmed measurement.
+- OBDb filters by year but not by engine: it may include turbo, wastegate or 48 V battery signals on an engine that has none. Those DIDs answer "does not exist" (NRC 0x31) and the app **stops requesting them** for that connection, also on "Read now".
+- The dangerous part is a **wrong scale**: compare important readings with a real measurement (tire pressure with a gauge, temperature with an infrared thermometer).
+- **Automatic when connecting or opening a case** (on by default): when you connect a car, or open another car's saved case, the app downloads that model and year's OBDb profile in the background if it does not have it yet, so it is ready even if you later work offline. If OBDb has no such model, it only says so in the status bar. Untick the box to do it only by hand; with `--offline` or the simulator it never downloads.
+- Your own profile matching by VIN wins over OBDb in *Automatic*.
+- License **CC BY-SA 4.0** (shown in the view). If you will distribute or sell a product with this data, OBDb asks you to write first to `obdb@clutch.engineering`.
+- **Exact version**: every download is pinned to the OBDb commit that produced it, and its checksum is checked against the one GitHub publishes; an altered file is discarded. The profile line shows «OBDb commit 1a2b3c4 · date · checksum verified», and when you download again the app tells you whether it changed. If the GitHub API does not answer (limit of 60 queries per hour), it downloads the current `main` version and says so.
+
+**⤢ Expand** (on "All-module codes" and "Extended readings") shows only that table at the full height of the view; **⤡ Collapse** or **Esc** returns to the normal view.
+
+#### What the app learns from each car
+
+- **DIDs that do not exist.** When a module answers that a request does not exist (NRC 0x11, 0x12 or 0x31), the app stores it for that VIN and stops asking on later connections, including *Read now*. A NO DATA or a timeout is not stored: the module may be asleep. The summary appears under "Matches by…" (hover for the per-module detail). **Retry everything** forgets that list, e.g. after replacing a module.
+- **Calibrate with a measurement.** Pick a row with an OK reading (or double-click it) and press **Calibrate with a measurement…**. Type what your instrument showed at that same moment (pressure gauge, IR thermometer, multimeter) and which instrument it was. The app computes a correction and shows it before saving:
+  - one measurement: an **offset** (± degrees) for temperatures and a **factor** (×) for everything else; you can force either;
+  - two or more measurements at different values: a **straight line** (factor and offset).
+- If the measurement looks like another unit (psi ↔ kPa, bar, mph) or differs by more than double, the app warns you and the button says **Save anyway**.
+- The correction applies **to that VIN only**: the profile (yours or OBDb's) does not change. The signal goes from "community, unverified" to **"verified on this car"** (green), the detail column shows the uncorrected value and the copilot treats it as reliable within the measured range. **Remove calibration** is in the same dialog.
+- Sessions recorded before calibrating keep their original values.
 
 To create a profile, copy `profiles/templates/plantilla-uds.yaml` and follow the *«Perfil de DIDs: ejemplo completo»* section of the README.
+
+### 8.3 Assistant: wheels, transmission and by symptom
+
+It is the last button in the sidebar (**✚ Assistant**). It uses the DID profile signals the app recognizes by their standard OBDb tag (or by name, in your own profiles): pressure and temperature of each tire, speed of each wheel, transmission fluid temperature (ATF), current and commanded gear, torque converter slip. When OBDb has several versions of the same value (by year or module), it uses the one that answered on your car, and a calibrated one beats them all.
+
+- **Wheels & TPMS**: the four tires in their position, with pressure, temperature and wheel speed. It warns about a sensor without signal (pressure 0), a low tire, pressure differences of 4 psi or more, and a wheel spinning 2 % differently from the other three on a straight road above 20 km/h (low or different-size tire, or dirty ABS sensor). Hover over a tire to see which DID each value comes from.
+- **Transmission**: ATF, gears, slip and speed/RPM. It warns about high (threshold in Settings, 110 °C by default) or critical ATF, a commanded gear different from the current one, and a converter slipping at cruise.
+- **By symptom**: choose the complaint (tire light with no code, jerk when cold, intermittent ABS, overheating gearbox, rough idle, battery or charging). It gathers the readings that matter, with their source (standard, unverified OBDb or verified on this car), the related codes from the last module scan and the physical checks, in order. **Ask the copilot with this context** sends all of it to the chat.
+- **Read transmission and wheels every second** moves only those signals to fast sampling while you need it; the rest of the profile stays at ~10 s.
+- It helps organize the information; it is not a diagnosis: community signals may have the wrong scale until you calibrate them (section 8.2).
 
 ---
 
@@ -362,6 +395,15 @@ If a step is measured under the wrong conditions (for example, «rest» with the
 
 Each trip is classified as city, highway or mixed. With 4 trips or more, the app compares the last one with the median of the previous ones of the same type and warns you if it did 15 % worse or more: it often points to low tires, the thermostat, oxygen sensors or dragging brakes.
 
+**Spec sheet and recalls (NHTSA)**. With the VIN, the app queries NHTSA's public vPIC database and shows the spec sheet: year, make, model and trim, body, engine (displacement, cylinders, engine code, power), fuel and injection, turbo or electrification, **transmission** and **drive type**, plant and manufacturer. Below are the **recalls** (safety campaigns) for that year, make and model, newest first; those NHTSA flags as «do not drive» or «park outside» show in red. Hover over a campaign to see the consequence and the remedy.
+
+- ⚠ **Recalls are looked up by year/make/model, not by VIN**: they do not confirm whether YOUR car is included in the campaign or whether it was already repaired. Check it with the VIN at [nhtsa.gov/recalls](https://www.nhtsa.gov/recalls) or at a dealer. The copilot gets the same caveat and will not say your car has a pending recall.
+- A local copy is kept: the spec sheet is valid for 90 days and recalls for 7. Opening the view uses the copy; the network is only queried when it expired. **Update from NHTSA** forces the query.
+- Without network, the last copy is shown marked as «expired». If NHTSA is slow or answers «too many requests», the app retries a few times, waiting longer each time.
+- With `--offline`, with **Do not query NHTSA** or with the simulator the network is not queried automatically (with the simulator, «Update» does query).
+- vPIC may warn about VIN problems (for example a check digit that does not match, normal outside North America): they are shown below the spec sheet.
+- The copilot receives the transmission and drive type from the saved spec sheet along with the engine data.
+
 ---
 
 ## 13. Settings
@@ -375,6 +417,8 @@ Each trip is classified as city, highway or mixed. With 4 trips or more, the app
 - **AI copilot**: active provider (Claude, DeepSeek or Kimi) and its API key. Keys are stored in the secure Ubuntu keyring, never in files. **Test** checks the key without spending tokens.
 - **Base odometer**: if your car does not report the odometer, type the dashboard reading and press **Calibrate from the dashboard**; the app estimates it from there.
 - **Privacy and alerts**: **Anonymize VIN** (on by default, hides the last 6 digits from the AI), the snapshot window and the alert thresholds.
+- **ATF alert above**: transmission temperature that triggers the alert (if the profile reads it). **Mark the recording automatically** drops a mark on each alert and new code.
+- **Record the car's responses for bench mode**: with the real adapter, saves every request and its response on disconnect. It then shows up in **Port** as **Bench: car · date**: connect to it and the whole app works with THAT car's data, without the car (useful to test a profile or prepare a report). Anything not recorded answers «NO DATA», and the CAN monitor does not work in bench mode. Recordings contain the VIN and the codes, and stay in `~/.local/share/vektor-obd/bench/`.
 - **Offline queue**: AI queries left pending because there was no network. **Sync now** sends them.
 
 ---
@@ -390,7 +434,7 @@ The copilot is a virtual diagnostic engineer. It answers in the language chosen 
 
    ![Attached snapshot](img/en/10-copilot-snapshot.png)
 
-3. Type a question (optional) and press **Send** (or Ctrl+Enter).
+3. Type a question (optional) and press **Enter** or **Send**. To write several lines use **Shift+Enter**.
 
 The answer is a **diagnostic card**:
 
@@ -443,7 +487,9 @@ You can show the AI what you see: a spark plug, a leak, a connector, the dashboa
 
 Each car you work on is a **case**: it groups its recorded sessions, the AI chat with its photos, the workshop notes and a checkpoint with its codes. The active case is shown in the top bar (**Case #N**).
 
-- When you connect a car, the app opens its case automatically (or resumes the last open case for that VIN). If you connect **another** VIN, the previous case is paused.
+- When you connect a car, the app opens its case automatically. If you connect **another** VIN, the previous case is paused.
+- **Go back to the previous case.** If the car you connect already has a saved case (paused or, if there is no other, resolved), the app asks: **Go back to case #N** restores its chat, photos, notes and sessions; **Start a new case** leaves the previous one saved as it was. Saving a case with the car connected also stores its VIN, even if you opened the case before connecting, so it is recognized next time.
+- **One car, one case.** If you start a **new** case with the plate of a car that already has an open or paused case, the app resumes that case instead of creating another. If you opened a case without a VIN and the car you connect already had a case, both are **merged** (chat, photos, sessions and notes). **Resolved** cases are not reopened: if the car comes back, start a new case. To merge two cases that are already duplicated: `vektor case merge <from> <into>`.
 - **Case #N ▾ → Save and switch car…**:
 
 ![Save and switch car](img/en/18-case-switch.png)
@@ -452,7 +498,12 @@ Each car you work on is a **case**: it groups its recorded sessions, the AI chat
   2. Choose how to leave it: **paused** or **resolved**.
   3. Open another case from the list (search by number, VIN, plate or customer) or start a **new** one.
   
-  When switching, the app stops the vLinker reading and the recording, saves the checkpoint (codes, snapshot and conversation) and clears the screen: nothing from one car mixes with the other. You can unplug the adapter now.
+  When switching, the app stops the vLinker reading and the recording, saves **everything** about the car at that moment and clears the screen: nothing from one car mixes with the other. You can unplug the adapter now. It saves:
+  - a **fresh snapshot** with the metrics of up to the last 15 minutes, the codes, readiness, freeze frame and DIDs;
+  - the **chart readings** as a session of the case (if you were recording, that same session), to view or analyze later in *Sessions*;
+  - the **engine codes** and the **other modules' codes** (last scan), the odometer and the AI conversation.
+
+  When you go back to the case, the chat shows what was saved: codes, module codes and the session with its readings.
 - When you return to a case, the chat appears as it was, with its photos, and you can keep asking.
 - **Case #N ▾ → Recent cases** switches in one click. **Plate, customer and case notes…** edits the details without switching.
 - When the app opens, it continues the case that was active.
@@ -491,6 +542,7 @@ Everything in the app can also be done from the terminal (its messages are in Sp
 | `vektor scan` | Identify the car and discover its sensors |
 | `vektor dtcs` | Read codes, readiness and freeze frame (`--clear` to clear, with confirmation) |
 | `vektor dtcs --modules` | Also airbag, ABS, tire pressure and other module codes (`--full` tries every address; `--ms-can` also the MS-CAN) |
+| `vektor ui --bench ~/.local/share/vektor-obd/bench/banco-….json` | Open the app with a bench recording instead of the adapter (also works with `scan`, `dtcs`, `monitor`…) |
 | `vektor dtcs --clear-module 7D2` | Scans and clears the codes of ONE module, with confirmation, then reads it again (`740@MS-CAN` for an MS-CAN module) |
 | `vektor monitors --alerts` | Mode 06 tests with problems |
 | `vektor monitor --mode driving` | Record a session |
@@ -520,14 +572,17 @@ Every command accepts `--help`, for example `vektor chat --help`. In all of them
 
 | Destination | What is sent | When |
 |---|---|---|
-| vPIC (NHTSA) | The VIN | Only to decode a new car |
+| vPIC (NHTSA) | The VIN | To decode a new car and for the «My car» spec sheet (every 90 days or with «Update») |
 | Recalls and complaints (NHTSA) | Year, make and model (**never the VIN**) | The first time per model and then every 7 days |
 | AI provider | The snapshot: measured data, codes and **anonymized** VIN | Only when you ask for an analysis or a question |
 | AI provider | The photos you attach (without EXIF or GPS) | Only with the question that carries them, and only if that model sees images |
 
 - API keys live in the Ubuntu keyring.
 - With `--offline` (or **Do not query NHTSA**) NHTSA is not queried.
+- **Without internet the app works the same** with the car and everything saved. Only what really needs the network pauses: **AI analysis** (send, chips, «Snapshot + AI» and the «Analyze… with AI» buttons), update from NHTSA, NHTSA recalls, downloading OBDb profiles, testing API keys and syncing the copilot queue. Those buttons look disabled (dashed border) and, if pressed, show «Internet connection required». The status bar shows **● No internet**; whatever you typed in the chat stays in the box. When the network is back everything is enabled again by itself (checked every 2 s) and the NHTSA sheet and the OBDb profile resume. If a question already sent loses the network halfway, it goes to the queue and is sent with **Sync** (never on its own, so you decide when to spend tokens). The simulated AI (`--mock-ai`) is not blocked. The app learns this from NetworkManager, without making any request.
 - The database (sessions, notes, conversations, cases) is in `~/.local/share/vektor-obd/vektor.db` and the case photos in `~/.local/share/vektor-obd/cases_media/`; they are not uploaded anywhere.
+- **Bench mode recordings** (`~/.local/share/vektor-obd/bench/`) contain the car's VIN and codes; they are not uploaded either.
+- When downloading an OBDb profile, the app asks the GitHub API for the latest commit and the file checksum. Nothing about the car is sent: only the repository name (for example `Hyundai-Elantra`).
 
 ---
 

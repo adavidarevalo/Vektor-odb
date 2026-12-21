@@ -21,6 +21,7 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Literal, TypeVar
 
 from PySide6.QtCore import QObject, QTimer, Signal
@@ -34,12 +35,14 @@ from ..analytics.snapshot_builder import (
     pid_means,
     summarize_extended,
 )
+from ..analytics.wheels_transmission import role_of, to_celsius
 from ..config import AppConfig
 from ..models.diagnostics import ModuleDTCInfo, TelemetrySnapshot
-from ..models.extended import CanCaptureSummary, DIDDefinition, ExtendedReading
+from ..models.extended import CanCaptureSummary, DIDDefinition, ExtendedReading, ModuleSpec, signal_id
 from ..models.monitoring import MonitorReport
 from ..models.telemetry import DTCCode, PIDReading, SessionMode
 from ..models.vehicle import ECUCapabilities, OdometerReading, ProtocolInfo, VehicleProfile
+from ..obd.bench import BenchRecorder, BenchTransport
 from ..obd.brand_dtcs import lookup_brand_dtc
 from ..obd.bus_manager import BusName, default_buses
 from ..obd.can_sniffer import CanFilter, CANSniffer
@@ -58,6 +61,7 @@ from ..obd.uds_client import ExtendedPoller, UDSClient
 from ..services.ai_obd_executor import AIOBDExecutor
 from ..services.battery_test import BatteryTester, Step, StepResult
 from ..services.diagnostics import ClearResult, DiagnosticReport, DiagnosticsService
+from ..services.did_knowledge import CalibrationMode, DIDKnowledge, SignalCalibration, verification_texts
 from ..services.dtc_history import (
     HistoryAlert,
     Source,
@@ -96,6 +100,8 @@ class ConnectionRequest:
     mock_fault: MockFault = "none"
     mock_fault_after_s: float = 60.0
     offline: bool = False                  # no consultar NHTSA
+    bench_file: str | None = None          # modo banco: reproducir esta grabación en vez de un adaptador
+    record_bench: bool = False             # grabar las respuestas del auto real para el modo banco
 
 
 @dataclass
@@ -183,6 +189,8 @@ class AlertThresholds:
     volt_min_running_v: float = 13.2
     volt_max_v: float = 15.0
     sound: bool = True
+    atf_max_c: float = 110.0          # temperatura de la transmisión (DIDs con rol «atf_temp»)
+    auto_markers: bool = True         # cada alerta y cada DTC nuevo deja un marcador en la grabación
 
 
 class UiPreferences:
@@ -232,6 +240,8 @@ class UiPreferences:
             volt_min_running_v=self._float("alerts.volt_min_running_v", d.volt_min_running_v),
             volt_max_v=self._float("alerts.volt_max_v", d.volt_max_v),
             sound=(self._s.get("alerts.sound") or "1") == "1",
+            atf_max_c=self._float("alerts.atf_max_c", d.atf_max_c),
+            auto_markers=(self._s.get("alerts.auto_markers") or "1") == "1",
         )
 
     @thresholds.setter
@@ -240,6 +250,8 @@ class UiPreferences:
         self._s.set("alerts.volt_min_running_v", f"{t.volt_min_running_v:g}")
         self._s.set("alerts.volt_max_v", f"{t.volt_max_v:g}")
         self._s.set("alerts.sound", "1" if t.sound else "0")
+        self._s.set("alerts.atf_max_c", f"{t.atf_max_c:g}")
+        self._s.set("alerts.auto_markers", "1" if t.auto_markers else "0")
 
 
 # ============================================================================ alertas por umbral
@@ -252,6 +264,7 @@ class AlertEngine:
     def __init__(self, thresholds: AlertThresholds) -> None:
         self.thresholds = thresholds
         self._active: set[str] = set()
+        self.atf_keys: list[tuple[str, str]] = []   # ("X:<key>", unidad) de los DIDs con rol «atf_temp»
 
     def reset(self) -> None:
         self._active.clear()
@@ -282,6 +295,13 @@ class AlertEngine:
             self._edge("volt_high", volt.value > t.volt_max_v, volt.value < t.volt_max_v - self.VOLT_HYSTERESIS_V,
                        Alert("crit", "volt_high", f"Voltaje {volt.value:.2f} V > {t.volt_max_v:.1f} V: "
                                                   "sobrecarga del regulador"), out)
+        atf_values = [c for key, unit in self.atf_keys if (r := latest.get(key)) is not None
+                      and (c := to_celsius(r.value, unit)) is not None]
+        if atf_values:
+            atf = max(atf_values)
+            self._edge("atf_high", atf > t.atf_max_c, atf < t.atf_max_c - self.ECT_HYSTERESIS_C,
+                       Alert("warn", "atf_high", f"Transmisión: ATF {atf:.0f} °C > {t.atf_max_c:.0f} °C "
+                                                 "(subida, remolque o convertidor patinando)"), out)
         return out
 
 
@@ -426,6 +446,7 @@ class ObdController(QObject):
         self.cfg = cfg
         self.prefs = prefs
         self._ctl = TaskRunner(bridge, workers=1, name="vektor-obd-ctl")
+        self._ctl_free = TaskRunner(bridge, workers=1, name="vektor-did-knowledge")   # sin esperar al bus OBD
         self._transport: Transport | None = None
         self._elm: ELM327 | None = None
         self._logger: SessionLogger | None = None
@@ -438,12 +459,15 @@ class ObdController(QObject):
         self.alerts = AlertEngine(prefs.thresholds)
         self._known_dtcs: set[str] = set()
         # --- Fase 4 ----------------------------------------------------------------------
-        self.library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir)
+        self.library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir, obdb_dir=cfg.obdb_profiles_dir)
         self.extended = ExtendedState()
         self.last_module_scan: ModuleScanResult | None = None
         self.last_module_scan_at: datetime | None = None
         self.profile_choice = "auto"
+        self.fast_did_keys: list[str] = []
+        self._bench_recorder: BenchRecorder | None = None
         self._uds: UDSClient | None = None
+        self.knowledge: DIDKnowledge | None = None   # soporte y calibraciones de DIDs del VIN conectado
         self._poller: ExtendedPoller | None = None
         self.sniffer: CANSniffer | None = None
         self.can = CanState()
@@ -460,6 +484,7 @@ class ObdController(QObject):
         self._stats_timer.timeout.connect(self._refresh_recording_stats)
         self._stats_timer.start()
         bridge.readings_updated.connect(self._evaluate_alerts)
+        bridge.alert_raised.connect(self._auto_marker)
 
     # ------------------------------------------------------------------ helpers
     @property
@@ -501,15 +526,22 @@ class ObdController(QObject):
     def connect_adapter(self, request: ConnectionRequest) -> None:
         if self.connection.state in {"connecting", "connected"}:
             return
-        self._set_connection(ConnectionInfo(state="connecting", simulated=request.mock_profile is not None,
+        self._set_connection(ConnectionInfo(state="connecting", simulated=self._is_simulated(request),
                                             message="Abriendo puerto e inicializando ELM327…"))
         self.bridge.reset_history()
         self.alerts.reset()
         self._ctl.run(lambda: self._connect_worker(request), on_error=self._on_connect_error)
 
+    @staticmethod
+    def _is_simulated(request: ConnectionRequest) -> bool:
+        return request.mock_profile is not None or request.bench_file is not None
+
     def _connect_worker(self, request: ConnectionRequest) -> None:
         transport: Transport
-        if request.mock_profile:
+        self._bench_recorder = None
+        if request.bench_file:
+            transport = BenchTransport(Path(request.bench_file))
+        elif request.mock_profile:
             transport = MockTransport(profile=request.mock_profile, fault=request.mock_fault,
                                       fault_after_s=request.mock_fault_after_s)
         else:
@@ -517,6 +549,9 @@ class ObdController(QObject):
             if request.baudrate:
                 serial_cfg = type(serial_cfg)(**{**serial_cfg.__dict__, "baudrate": request.baudrate})
             transport = SerialTransport(request.port, serial_cfg)
+            if request.record_bench:
+                self._bench_recorder = BenchRecorder()
+                transport.recorder = self._bench_recorder
         transport.open()
         elm = ELM327(transport, self.cfg.serial)
         try:
@@ -524,7 +559,7 @@ class ObdController(QObject):
             self.bridge.post(lambda: self.bridge.status_message.emit(f"Protocolo {protocol.description}; "
                                                                       "identificando vehículo…"))
             self.offline = request.offline
-            self.simulated = request.mock_profile is not None
+            self.simulated = self._is_simulated(request)
             resolved = identify_vehicle(elm, protocol, self.db, self.cfg, allow_network=not request.offline)
             report = DiagnosticsService(elm).full_report(resolved.caps, include_freeze_frame=True)
             odometer = OdometerService(elm, self.db).read(resolved.vin, resolved.caps)
@@ -534,19 +569,23 @@ class ObdController(QObject):
         port = getattr(transport, "port", None) or transport.name
         info = ConnectionInfo(state="connected", port=str(port), adapter=self._adapter_label(protocol, transport),
                               protocol=protocol.description, voltage=protocol.voltage,
-                              simulated=request.mock_profile is not None, message="Conectado")
+                              simulated=self._is_simulated(request), message="Conectado")
         vehicle = VehicleInfo(resolved.vin, resolved.profile, resolved.caps, odometer)
         # Se asignan aquí (antes de arrancar el logger en este mismo hilo); la UI se entera vía post().
         self._transport, self._elm = transport, elm
         self.vehicle, self.report = vehicle, report
+        self.knowledge = DIDKnowledge(self.db, vehicle.vin) if vehicle.vin else None
         self._select_profile_worker()
         self.bridge.post(lambda: self._on_connected(info, vehicle, report))
         self._restart_logger_worker(self.mode, self.record_requested)
 
     @staticmethod
     def _adapter_label(protocol: ProtocolInfo, transport: Transport) -> str:
-        label = protocol.adapter_description or ("simulador" if isinstance(transport, MockTransport) else "vLinker FS")
-        return f"{label} · {protocol.elm_version}" if protocol.elm_version else label
+        label = protocol.adapter_description or ("simulador" if isinstance(transport, MockTransport) else
+                                                 "banco (grabación)" if isinstance(transport, BenchTransport) else
+                                                 "vLinker FS")
+        label = f"{label} · {protocol.elm_version}" if protocol.elm_version else label
+        return f"Banco (grabación) · {label}" if isinstance(transport, BenchTransport) else label
 
     def _on_connected(self, info: ConnectionInfo, vehicle: VehicleInfo, report: DiagnosticReport) -> None:
         self.last_module_scan, self.last_module_scan_at = None, None   # otro auto u otra conexión: escanear de nuevo
@@ -669,6 +708,26 @@ class ObdController(QObject):
         if self._elm is not None:
             self._elm.close()
         self._elm, self._transport = None, None
+        self._save_bench()
+
+    def _save_bench(self) -> None:
+        """Al desconectar: guarda la grabación del modo banco (si se pidió) en la carpeta de datos local."""
+        recorder, self._bench_recorder = self._bench_recorder, None
+        if recorder is None:
+            return
+        vehicle = self.vehicle
+        profile = vehicle.profile if vehicle is not None else None
+        try:
+            path = recorder.save(self.cfg.bench_dir, vin=vehicle.vin if vehicle else None,
+                                 vehicle=profile.display_name() if profile else None)
+        except OSError as exc:
+            log.warning("No se pudo guardar la grabación de banco: %s", exc)
+            message = f"No se pudo guardar la grabación de banco: {exc}"
+            self.bridge.post(lambda: self.bridge.status_message.emit(message))
+            return
+        if path is not None:
+            self.bridge.post(lambda: self.bridge.status_message.emit(
+                f"Grabación de banco guardada: {path.name} ({recorder.exchanges} intercambios)"))
 
     def shutdown(self) -> None:
         """Cierre síncrono al salir: garantiza que la sesión activa quede cerrada en SQLite."""
@@ -678,6 +737,7 @@ class ObdController(QObject):
         self._stop_logger_worker("user")
         if self._elm is not None:
             self._elm.close()
+        self._save_bench()
         self._ctl.shutdown()
 
     # ------------------------------------------------------------------ muestreo / grabación
@@ -1021,6 +1081,16 @@ class ObdController(QObject):
         self._ctl.run(read, on_done=done, on_error=lambda exc: log.debug("Vigilancia de DTCs: %s", exc))
 
     # ------------------------------------------------------------------ marcadores
+    def _auto_marker(self, alert: Alert) -> None:
+        """Cada alerta por umbral y cada DTC nuevo deja un marcador en la grabación, para encontrarlo al revisar."""
+        if not self.prefs.thresholds.auto_markers or not self.recording.active or self.recording.session_id is None:
+            return
+        session_id, at = self.recording.session_id, alert.at
+        text = f"⚑ auto · {alert.message}"[:200]
+        self._ctl_free.run(lambda: self.db.add_marker(session_id, text, at),
+                           on_done=lambda _: self.bridge.marker_added.emit(Marker(session_id, text, at)),
+                           on_error=lambda exc: log.warning("No se pudo guardar el marcador automático: %s", exc))
+
     def drop_marker(self, label: str) -> None:
         session_id = self.recording.session_id if self.recording.active else None
         if session_id is None:
@@ -1065,7 +1135,10 @@ class ObdController(QObject):
         state = ExtendedState(matches=matches, active=active, enabled=self.extended.enabled,
                               profile_errors=[p.error or "" for p in loaded if p.error])
         self.extended = state
-        self._uds = UDSClient(elm, active) if active else None
+        self._uds = UDSClient(elm, active, knowledge=self.knowledge) if active else None
+        match = state.match
+        self.alerts.atf_keys = [(f"X:{d.key}", d.unit) for d in (match.usable_dids if match else [])
+                                if role_of(d) == "atf_temp"]
         self.bridge.post(lambda: self.bridge.extended_changed.emit(state))
 
     def _make_poller(self, mode: SessionMode) -> ExtendedPoller | None:
@@ -1074,7 +1147,8 @@ class ObdController(QObject):
             return None
         uds.profile_name = match.spec.name
         fast = self.cfg.logger.driving_fast_interval_s if mode == "driving" else self.cfg.logger.parked_fast_interval_s
-        return ExtendedPoller(uds, match.spec, match.usable_dids, fast_interval_s=max(1.0, fast))
+        return ExtendedPoller(uds, match.spec, match.usable_dids, fast_interval_s=max(1.0, fast),
+                              fast_keys=self.fast_did_keys)
 
     def set_extended_profile(self, name: str) -> None:
         """'auto', 'none' o el nombre de un perfil compatible. Reinicia el muestreo para aplicarlo."""
@@ -1088,6 +1162,14 @@ class ObdController(QObject):
                 self._restart_logger_worker(self.mode, self.record_requested)
 
         self._ctl.run(work)
+
+    def set_fast_dids(self, keys: list[str]) -> None:
+        """DIDs que se leen cada segundo aunque el perfil diga «slow» (vacío = como dice el perfil)."""
+        if set(keys) == set(self.fast_did_keys):
+            return
+        self.fast_did_keys = list(keys)
+        if self.connected and self._logger is not None:
+            self._ctl.run(lambda: self._restart_logger_worker(self.mode, self.record_requested))
 
     def set_extended_enabled(self, enabled: bool) -> None:
         self.extended.enabled = enabled
@@ -1103,10 +1185,13 @@ class ObdController(QObject):
             self.extended.profile_errors = [p.error or "" for p in loaded if p.error]
             self.bridge.extended_changed.emit(self.extended)
 
-    def read_dids_now(self, keys: list[str] | None = None) -> None:
+    def read_dids_now(self, keys: list[str] | None = None, on_finished: Callable[[], None] | None = None) -> None:
+        """``on_finished`` se llama al terminar, bien o mal (p. ej. para quitar la animación del botón)."""
+        finished = on_finished or (lambda: None)
         match, uds, vehicle = self.extended.match, self._uds, self.vehicle
         if not self.connected or match is None or uds is None:
             self.bridge.error_raised.emit("Sin perfil de DIDs", "Conecta el vehículo y elige un perfil compatible.")
+            finished()
             return
         dids = [d for d in match.usable_dids if keys is None or d.key in keys]
         vin = vehicle.vin if vehicle else None
@@ -1117,13 +1202,17 @@ class ObdController(QObject):
             return readings
 
         def done(readings: list[ExtendedReading]) -> None:
+            finished()
             self.extended.readings.update({r.key: r for r in readings})
             self.bridge.extended_changed.emit(self.extended)
             ok = sum(1 for r in readings if r.status == "ok")
             self.bridge.status_message.emit(f"DIDs leídos: {ok}/{len(readings)} con respuesta")
 
-        self._ctl.run(work, on_done=done,
-                      on_error=lambda exc: self.bridge.error_raised.emit("Lectura de DIDs fallida", str(exc)))
+        def failed(exc: BaseException) -> None:
+            finished()
+            self.bridge.error_raised.emit("Lectura de DIDs fallida", str(exc))
+
+        self._ctl.run(work, on_done=done, on_error=failed)
 
     def raw_request(self, tx: str, rx: str, request: str, on_done: Callable[[list[tuple[str, str]]], None],
                     on_error: Callable[[str], None]) -> None:
@@ -1133,6 +1222,84 @@ class ObdController(QObject):
         client = UDSClient(self._elm, "manual")
         self._ctl.run(lambda: client.read_raw(tx, rx, request), on_done=on_done,
                       on_error=lambda exc: on_error(str(exc)))
+
+    # ------------------------------------------------------------------ soporte y calibración por VIN
+    def knowledge_for(self, vin: str | None) -> DIDKnowledge | None:
+        if not vin:
+            return None
+        if self.knowledge is not None and self.knowledge.vin == vin:
+            return self.knowledge
+        return DIDKnowledge(self.db, vin)
+
+    def verifications(self, vin: str | None = None) -> dict[str, str]:
+        knowledge = self.knowledge_for(vin) if vin else self.knowledge
+        profiles = [p.spec for p in self.library.loaded if p.spec]
+        return verification_texts(knowledge, profiles)
+
+    def did_location(self, key: str) -> tuple[ModuleSpec, DIDDefinition] | None:
+        """Módulo y definición del DID `key` en el perfil activo."""
+        match = self.extended.match
+        if match is None:
+            return None
+        did = next((d for d in match.spec.dids if d.key == key), None)
+        return (match.spec.module(did.target_module), did) if did else None
+
+    def calibrate_did(self, key: str, app_value: float, reference_value: float, mode: CalibrationMode,
+                      instrument: str | None, note: str | None, on_done: Callable[[SignalCalibration | None], None],
+                      on_error: Callable[[BaseException], None]) -> None:
+        """Guarda la medición del técnico en segundo plano (la base de datos puede estar ocupada con el muestreo) y
+        después, en el hilo de la GUI, recalcula la última lectura. `app_value` es el valor SIN corregir."""
+        knowledge, located = self.knowledge, self.did_location(key)
+        if knowledge is None or located is None:
+            on_done(None)
+            return
+        module, did = located
+        sid = signal_id(module, did)
+
+        def done(cal: SignalCalibration) -> None:
+            self._recorrect(key, sid)
+            on_done(cal)
+
+        self._ctl_free.run(lambda: knowledge.add_calibration(sid, did.name, did.unit, app_value, reference_value,
+                                                             mode, instrument, note), on_done=done, on_error=on_error)
+
+    def remove_did_calibration(self, key: str, on_done: Callable[[], None],
+                               on_error: Callable[[BaseException], None]) -> None:
+        knowledge, located = self.knowledge, self.did_location(key)
+        if knowledge is None or located is None:
+            on_done()
+            return
+        sid = signal_id(*located)
+
+        def done(_result: None) -> None:
+            self._recorrect(key, sid)
+            on_done()
+
+        self._ctl_free.run(lambda: knowledge.remove_calibration(sid), on_done=done, on_error=on_error)
+
+    def _recorrect(self, key: str, sid: str) -> None:
+        """Vuelve a aplicar la corrección vigente a la última lectura mostrada (sin pedirla de nuevo al auto)."""
+        reading, knowledge = self.extended.readings.get(key), self.knowledge
+        if reading is not None and reading.status == "ok" and reading.value is not None and knowledge is not None:
+            raw = reading.uncorrected if reading.uncorrected is not None else reading.value
+            value, calibrated = knowledge.correct(sid, raw)
+            updated = reading.model_copy(update={
+                "value": round(value, 4), "uncorrected": raw if calibrated else None, "calibrated": calibrated})
+            self.extended.readings[key] = updated
+            poller = self._poller
+            if poller is not None and key in poller.last:   # si no, el muestreo la pisaría con la vieja
+                poller.last[key] = updated
+        self.bridge.extended_changed.emit(self.extended)
+
+    def forget_did_support(self) -> int:
+        """Olvida qué DIDs «no existen» en este auto: la próxima lectura vuelve a probarlos todos."""
+        if self.knowledge is None:
+            return 0
+        removed = self.knowledge.forget_support()
+        if self._uds is not None:
+            self._uds.status.clear()
+        self.bridge.extended_changed.emit(self.extended)
+        return removed
 
     def did_specs(self) -> dict[str, DIDDefinition]:
         specs: dict[str, DIDDefinition] = {}
@@ -1231,6 +1398,7 @@ class ObdController(QObject):
         scanned_at = f"{self.last_module_scan_at:%Y-%m-%d %H:%M}" if self.last_module_scan_at else ""
         ext_readings = dict(self.extended.readings)
         specs = self.did_specs()
+        verifications = self.verifications()
         can = self.last_can_summary if extras.attach_can else None
         db, recalls_url, timeout = self.db, self.cfg.nhtsa_recalls_url, self.cfg.http_timeout_s
         offline = self.offline
@@ -1255,7 +1423,8 @@ class ObdController(QObject):
                 if not extras.auto_notes:
                     knowledge = [k for k in knowledge if k.reason in ("seleccionada por el técnico", "fijada")]
             snapshot = build_snapshot(
-                extended=summarize_extended(samples, specs, meta, window_s), extended_unavailable=unavailable,
+                extended=summarize_extended(samples, specs, meta, window_s, verifications),
+                extended_unavailable=unavailable,
                 can=can, knowledge=knowledge,
                 profile=vehicle.profile, vin=vehicle.vin, caps=vehicle.caps, metrics=metrics, source="live",
                 session_id=session_id, duration_s=duration, protocol=protocol,

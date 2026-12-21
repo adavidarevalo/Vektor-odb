@@ -18,6 +18,11 @@ SAFETY_DISCLAIMER = ("Antecedentes públicos de NHTSA para año/marca/modelo: so
                      "físicas y con la telemetría de este auto, no la causa confirmada.")
 
 
+RECALLS_SCOPE_NOTE = (
+    "Los recalls de NHTSA se consultan por año/marca/modelo: no confirman si ESTE VIN está incluido en la campaña "
+    "ni si ya se reparó. Verifícalo con el VIN en nhtsa.gov/recalls o en un concesionario.")
+
+
 class NHTSARecall(BaseModel):
     campaign: str
     component: str
@@ -68,6 +73,7 @@ class VehicleSafetyContext(BaseModel):
     note: str = SAFETY_DISCLAIMER
     vehicle: str = Field(description="'2019 HONDA PILOT'")
     recalls_total: int = 0
+    recalls_scope: str = Field(default=RECALLS_SCOPE_NOTE, description="Alcance de recallsByVehicle (no es por VIN)")
     recalls: list[SafetyItem] = Field(default_factory=list)
     complaints_total: int = 0
     complaints_top_components: list[ComponentCount] = Field(default_factory=list)

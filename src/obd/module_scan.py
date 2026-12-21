@@ -250,6 +250,17 @@ def _describe(payloads: list[bytes]) -> str:
     return text if len(text) <= 60 else text[:57] + "…"
 
 
+def _single_masks(available: int) -> list[int]:
+    """Máscaras para ``19 02`` cuando FF no trae nada: la de disponibilidad del módulo (si no es FF), falla
+    confirmada o actual (09) y cada bit útil por separado, sólo los que el módulo dice soportar."""
+    out: list[int] = []
+    for mask in (available, 0x09, 0x08, 0x01, 0x80, 0x04, 0x20):
+        mask &= available
+        if mask and mask != 0xFF and mask not in out:
+            out.append(mask)
+    return out
+
+
 def _nrc(payload: bytes, service: int) -> int | None:
     return payload[2] if len(payload) >= 3 and payload[0] == 0x7F and payload[1] == service else None
 
@@ -297,6 +308,9 @@ class ModuleDTCScanner:
                 payloads = [m.payload for m in self.elm.request(request, timeout=3.0).messages if m.payload]
         except NoDataError:
             payloads = []
+        # Un 0x78 seguido de la respuesta real llega en la misma lectura: el detalle debe mostrar la real.
+        final = [p for p in payloads if _nrc(p, p[1] if len(p) > 1 else 0) != 0x78]
+        payloads = final or payloads
         if trace is not None:
             trace.append(f"{_spaced(request)} → {_describe(payloads)}")
         return payloads
@@ -320,7 +334,26 @@ class ModuleDTCScanner:
             supported = self._positive(self._ask("190A", entry.trace), b"\x59\x0A")
             if supported is not None and decode_uds_dtcs(supported):
                 positive = supported
+            else:
+                positive = self._uds_by_single_masks(entry, positive)
         return positive, nrc
+
+    def _uds_by_single_masks(self, entry: ModuleScanEntry, empty: bytes) -> bytes:
+        """Último recurso cuando ``19 02 FF`` dice «sin códigos» y ``19 0A`` no existe (como el airbag de
+        Hyundai, que contesta ``59 02 89`` vacío y ``19 0A`` → NRC 0x12): hay módulos que sólo devuelven un
+        código si su estado tiene TODOS los bits de la máscara pedida, así que FF nunca coincide. Cuenta los
+        códigos con ``19 01`` (sólo para el detalle) y pregunta con la máscara de disponibilidad y con cada
+        uno de sus bits por separado; junta todo lo que aparezca. Devuelve ``empty`` si nada aparece."""
+        available = empty[2] if len(empty) > 2 else 0xFF
+        self._ask(f"1901{available:02X}", entry.trace)
+        bodies: list[bytes] = []
+        for mask in _single_masks(available):
+            found = self._positive(self._ask(f"1902{mask:02X}", entry.trace), b"\x59\x02")
+            if found is not None and decode_uds_dtcs(found):
+                bodies.append(found[3:])
+        if not bodies:
+            return empty
+        return bytes([0x59, 0x02, available]) + b"".join(bodies)
 
     def _use_uds(self, entry: ModuleScanEntry, positive: bytes) -> None:
         entry.protocol = "UDS"
@@ -339,10 +372,18 @@ class ModuleDTCScanner:
             positive, _ = self._uds_dtcs(entry, self._ask("1902FF", entry.trace))
             if positive is not None:
                 self._use_uds(entry, positive)
+                if not entry.dtcs:
+                    self._kwp_if_it_finds_more(entry)
                 return True
             return self._read_kwp(entry)
         finally:
             self._ask("1001", entry.trace)
+
+    def _kwp_if_it_finds_more(self, entry: ModuleScanEntry) -> None:
+        """UDS dijo «sin códigos»: prueba KWP 18 en la misma sesión y sólo se queda con él si trae códigos."""
+        protocol, dtcs = entry.protocol, entry.dtcs
+        if not (self._read_kwp(entry) and entry.dtcs):
+            entry.protocol, entry.dtcs = protocol, dtcs
 
     def _read_kwp(self, entry: ModuleScanEntry) -> bool:
         # readDTCByStatus: tipo 02 (todos los identificados) y 00 (guardados), grupo FF00 (todos los sistemas).

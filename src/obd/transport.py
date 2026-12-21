@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 
 import serial
 from serial.tools import list_ports
@@ -187,11 +187,16 @@ def auto_select_port() -> str:
     return candidates[0].device
 
 
+class Recorder(Protocol):
+    def record(self, command: str, response: str) -> None: ...
+
+
 class Transport(ABC):
     """Interfaz común para el transporte real y el simulado."""
 
     def __init__(self) -> None:
         self._lock = threading.RLock()
+        self.recorder: Recorder | None = None     # modo banco: graba cada comando y su respuesta
 
     @property
     @abstractmethod
@@ -287,6 +292,8 @@ class Transport(ABC):
             raw = self._read_until_prompt(timeout)
             text = raw.replace(b"\x00", b"").decode("ascii", errors="replace")
             log.debug("TX %-8s RX %r (%.0f ms)", command, text, (time.monotonic() - started) * 1000)
+            if self.recorder is not None:
+                self.recorder.record(command, text)
             return text
 
     def __enter__(self) -> Transport:

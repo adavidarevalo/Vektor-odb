@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -93,14 +94,29 @@ class CanView(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(12)
-        layout.addWidget(self._build_controls())
-        layout.addLayout(self._build_kpis())
-        splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.sections = QTabWidget()
+        self.sections.setObjectName("SectionTabs")
+        self.sections.setDocumentMode(True)
+        self.sections.tabBar().setDrawBase(False)
+        live = QWidget()
+        live_layout = QVBoxLayout(live)
+        live_layout.setContentsMargins(0, 12, 0, 0)
+        live_layout.setSpacing(12)
+        live_layout.addWidget(self._build_controls())
+        live_layout.addLayout(self._build_kpis())
+        splitter = QSplitter(Qt.Orientation.Vertical)       # una tabla sobre la otra: no suman ancho
+        splitter.setChildrenCollapsible(False)
         splitter.addWidget(self._build_ids())
         splitter.addWidget(self._build_frames())
-        splitter.setSizes([620, 520])
-        layout.addWidget(splitter, 1)
-        layout.addWidget(self._build_saved())
+        splitter.setSizes([360, 300])
+        live_layout.addWidget(splitter, 1)
+        self.sections.addTab(live, "Captura en vivo")
+        saved = QWidget()
+        saved_layout = QVBoxLayout(saved)
+        saved_layout.setContentsMargins(0, 12, 0, 0)
+        saved_layout.addWidget(self._build_saved(), 1)
+        self.sections.addTab(saved, "Capturas guardadas")
+        layout.addWidget(self.sections, 1)
         self._sync_buttons()
 
     # ------------------------------------------------------------------ construcción
@@ -114,40 +130,42 @@ class CanView(QWidget):
         self.filter_edit = QLineEdit()
         self.filter_edit.setFont(mono_font(10))
         self.filter_edit.setPlaceholderText("vacío = todo el bus · 7E8 · 0C9,1A0,3E9 · 700-7FF · 7EX")
-        grid.addWidget(self.filter_edit, 0, 1)
-        grid.addWidget(QLabel("Duración máx."), 0, 2)
+        grid.addWidget(self.filter_edit, 0, 1, 1, 6)
+        grid.addWidget(QLabel("Duración máx."), 1, 0)
         self.duration_spin = QSpinBox()
         self.duration_spin.setRange(1, 120)
         self.duration_spin.setValue(20)
         self.duration_spin.setSuffix(" s")
-        grid.addWidget(self.duration_spin, 0, 3)
-        grid.addWidget(QLabel("Ring buffer"), 0, 4)
+        grid.addWidget(self.duration_spin, 1, 1)
+        grid.addWidget(QLabel("Ring buffer"), 1, 2)
         self.buffer_spin = QSpinBox()
         self.buffer_spin.setRange(500, 100_000)
         self.buffer_spin.setSingleStep(5000)
         self.buffer_spin.setValue(20_000)
         self.buffer_spin.setSuffix(" tramas")
-        grid.addWidget(self.buffer_spin, 0, 5)
+        grid.addWidget(self.buffer_spin, 1, 3)
         self.start_button = QPushButton("▶ Iniciar captura")
         self.start_button.setObjectName("Primary")
         self.start_button.clicked.connect(self._start)
-        grid.addWidget(self.start_button, 0, 6)
+        grid.addWidget(self.start_button, 1, 5)
         self.stop_button = QPushButton("■ Detener")
         self.stop_button.setObjectName("Danger")
         self.stop_button.clicked.connect(self.stop_requested.emit)
-        grid.addWidget(self.stop_button, 0, 7)
-        grid.setColumnStretch(1, 1)
+        grid.addWidget(self.stop_button, 1, 6)
+        grid.setColumnStretch(4, 1)
         card.body.addLayout(grid)
         row = QHBoxLayout()
         self.freeze_check = QCheckBox("Congelar vista de tramas")
         row.addWidget(self.freeze_check)
-        self.attach_check = QCheckBox("Adjuntar el resumen de la última captura al snapshot del copiloto")
+        self.attach_check = QCheckBox("Adjuntar la última captura al snapshot del copiloto")
+        self.attach_check.setToolTip("Adjunta el resumen de la última captura al snapshot que recibe el copiloto")
         row.addWidget(self.attach_check)
         row.addStretch(1)
+        card.body.addLayout(row)
+        row = QHBoxLayout()
         self.note_edit = QLineEdit()
         self.note_edit.setPlaceholderText("Nota de la captura (opcional)")
-        self.note_edit.setMaximumWidth(260)
-        row.addWidget(self.note_edit)
+        row.addWidget(self.note_edit, 1)
         self.save_button = QPushButton("Guardar en SQLite")
         self.save_button.clicked.connect(lambda: self.save_requested.emit(self.note_edit.text().strip()))
         row.addWidget(self.save_button)
@@ -164,8 +182,8 @@ class CanView(QWidget):
         card.body.addWidget(self.message)
         return card
 
-    def _build_kpis(self) -> QHBoxLayout:
-        row = QHBoxLayout()
+    def _build_kpis(self) -> QGridLayout:
+        row = QGridLayout()
         row.setSpacing(10)
         self.kpi_frames = KpiCard("Tramas")
         self.kpi_fps = KpiCard("Tasa", "fps")
@@ -173,9 +191,10 @@ class CanView(QWidget):
         self.kpi_dropped = KpiCard("Descartadas (buffer)")
         self.kpi_full = KpiCard("BUFFER FULL")
         self.kpi_errors = KpiCard("Errores de bus")
-        for kpi in (self.kpi_frames, self.kpi_fps, self.kpi_ids, self.kpi_dropped, self.kpi_full, self.kpi_errors):
+        for i, kpi in enumerate((self.kpi_frames, self.kpi_fps, self.kpi_ids, self.kpi_dropped, self.kpi_full,
+                                 self.kpi_errors)):
             kpi.set_value("—")
-            row.addWidget(kpi)
+            row.addWidget(kpi, i // 3, i % 3)
         return row
 
     def _table(self, columns: tuple[str, ...]) -> QTableWidget:
@@ -210,9 +229,8 @@ class CanView(QWidget):
         refresh.clicked.connect(self.reload_saved)
         card.header.addWidget(refresh)
         self.saved_table = self._table(("ID", "Inicio", "VIN", "Filtro", "Tramas", "Perdidas", "BUFFER FULL", "Nota"))
-        self.saved_table.setMaximumHeight(150)
         self.saved_table.doubleClicked.connect(self._export_saved)
-        card.body.addWidget(self.saved_table)
+        card.body.addWidget(self.saved_table, 1)
         card.body.addWidget(muted("Doble clic en una captura para exportarla a CSV.", dim=True))
         return card
 

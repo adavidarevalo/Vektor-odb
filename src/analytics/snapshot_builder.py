@@ -192,8 +192,12 @@ def summarize_extended(
     specs: Mapping[str, DIDDefinition] | None = None,
     meta: Mapping[str, tuple[str, str]] | None = None,
     window_s: float | None = None,
+    verifications: Mapping[str, str] | None = None,
 ) -> list[ExtendedSummary]:
-    """Resume las lecturas "X:<key>" (DIDs Mode 22) con min/max/prom/último y rango esperado."""
+    """Resume las lecturas "X:<key>" (DIDs Mode 22) con min/max/prom/último y rango esperado.
+
+    `verifications`: key → resumen de la calibración del técnico en este auto. Una señal calibrada cuenta
+    como verificada aunque su definición sea comunitaria (su valor ya viene corregido)."""
     ext = sorted((s for s in samples if s.key.startswith("X:")), key=lambda s: s.timestamp)
     if window_s and ext:
         end = ext[-1].timestamp
@@ -214,7 +218,10 @@ def summarize_extended(
         result.append(ExtendedSummary(
             key=key, name=rows[-1].name, module=module, did=did, unit=rows[-1].unit, n=len(values),
             min=round(min(values), 2), max=round(max(values), 2), avg=round(sum(values) / len(values), 2),
-            last=round(values[-1], 2), expected_min=lo, expected_max=hi, out_of_range=out))
+            last=round(values[-1], 2), expected_min=lo, expected_max=hi, out_of_range=out,
+            source=spec.source if spec else None,
+            verified=(spec.verified if spec else True) or key in (verifications or {}),
+            verification=(verifications or {}).get(key)))
     return sorted(result, key=lambda s: (s.module, s.key))
 
 
@@ -258,6 +265,7 @@ def snapshot_from_session(
     anonymize: bool = True,
     source: str = "session",
     did_specs: Mapping[str, DIDDefinition] | None = None,
+    verifications: Mapping[str, str] | None = None,
 ) -> TelemetrySnapshot:
     session = db.get_session(session_id)
     if session is None:
@@ -283,7 +291,7 @@ def snapshot_from_session(
     end: datetime = session.ended_at or samples[-1].timestamp
     ext_readings = db.get_extended_readings(session_id)
     return build_snapshot(
-        extended=summarize_extended(samples, did_specs, extended_meta(ext_readings), window_s),
+        extended=summarize_extended(samples, did_specs, extended_meta(ext_readings), window_s, verifications),
         extended_unavailable=unavailable_from_readings(ext_readings),
         can=db.latest_can_summary(session_id=session_id),
         profile=profile, vin=session.vin, caps=caps, metrics=metrics, source=source, session_id=session_id,
@@ -300,7 +308,21 @@ def attach_safety(snapshot: TelemetrySnapshot, nhtsa: NHTSAService, profile: Veh
     Los recalls ya vienen en `safety`: se quitan de `knowledge` las notas que son copia de recalls NHTSA
     para no mandar lo mismo dos veces.
     """
-    if profile is None or not (profile.year and profile.make and profile.model):
+    if profile is None:
+        return snapshot
+    spec = nhtsa.vin_spec(profile.vin)
+    if spec:
+        speeds = spec.get("transmission_speeds")
+        transmission = " ".join(str(x) for x in (spec.get("transmission_style"),
+                                                  f"{speeds} vel." if speeds else None) if x)
+        snapshot.vehicle.transmission = transmission or None
+        snapshot.vehicle.drive_type = spec.get("drive_type")
+        detail = ", ".join(str(x) for x in (spec.get("engine_model"),
+                                             f"{spec['engine_hp']:g} hp" if spec.get("engine_hp") else None,
+                                             spec.get("turbo") and f"turbo: {spec['turbo']}") if x)
+        if detail:
+            snapshot.vehicle.engine = f"{snapshot.vehicle.engine} ({detail})" if snapshot.vehicle.engine else detail
+    if not (profile.year and profile.make and profile.model):
         return snapshot
     codes = sorted({d.code for d in snapshot.diagnostics.dtcs})
     titles = {d.code: d.obdex.title for d in snapshot.diagnostics.dtcs if d.obdex is not None}

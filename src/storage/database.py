@@ -25,7 +25,7 @@ from ..models.telemetry import DTCCode, PIDReading, SessionMode, SessionRecord
 from ..models.vehicle import ECUCapabilities, VehicleProfile, utcnow
 from ..models.workshop_case import CaseCheckpoint, ChatAttachment, DiagnosticCase
 
-SCHEMA_VERSION = 13
+SCHEMA_VERSION = 15
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS settings (
@@ -450,6 +450,56 @@ ALTER TABLE diagnostic_checks_v12 RENAME TO diagnostic_checks;
 CREATE INDEX IF NOT EXISTS idx_diagnostic_checks_vin_ts ON diagnostic_checks(vin, ts);
 """
 
+# Lo aprendido de cada auto (por VIN): qué peticiones de DIDs responde cada módulo y qué señales verificó el técnico
+# con un instrumento (manómetro, termómetro…). Nunca modifica los perfiles: es una capa local encima.
+# v15: caché de NHTSA con vencimiento explícito: ficha vPIC completa por VIN y recalls por año/marca/modelo.
+SCHEMA_V15_SQL = """
+CREATE TABLE IF NOT EXISTS nhtsa_vin_cache (
+    vin           TEXT PRIMARY KEY CHECK (length(vin) = 17),
+    payload_json  TEXT NOT NULL,             -- {"decoded": {...campos normalizados}, "raw": {...fila vPIC}}
+    fetched_at    TEXT NOT NULL,
+    expires_at    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS nhtsa_recalls_cache (
+    make_norm     TEXT NOT NULL,
+    model_norm    TEXT NOT NULL,
+    model_year    INTEGER NOT NULL,
+    payload_json  TEXT NOT NULL,             -- lista de campañas normalizadas
+    fetched_at    TEXT NOT NULL,
+    expires_at    TEXT NOT NULL,
+    PRIMARY KEY (make_norm, model_norm, model_year)
+);
+"""
+
+SCHEMA_V14_SQL = """
+CREATE TABLE IF NOT EXISTS did_support (
+    vin          TEXT NOT NULL,
+    tx_header    TEXT NOT NULL,
+    request      TEXT NOT NULL,                 -- '2201A0', '21A0'
+    supported    INTEGER NOT NULL,              -- 1 responde, 0 «no existe» (NRC 0x11/0x12/0x31)
+    nrc          INTEGER,
+    detail       TEXT,
+    profile      TEXT,
+    first_seen   TEXT NOT NULL,
+    last_seen    TEXT NOT NULL,
+    PRIMARY KEY (vin, tx_header, request)
+);
+CREATE TABLE IF NOT EXISTS did_calibrations (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    vin              TEXT NOT NULL,
+    signal_id        TEXT NOT NULL,             -- '<tx>:<petición>:<key>' (sobrevive a recargar el perfil)
+    name             TEXT NOT NULL,
+    unit             TEXT NOT NULL DEFAULT '',
+    app_value        REAL NOT NULL,             -- lo que leyó la app SIN corrección
+    reference_value  REAL NOT NULL,             -- lo que marcó el instrumento
+    mode             TEXT NOT NULL CHECK (mode IN ('auto', 'offset', 'factor')),
+    instrument       TEXT,
+    note             TEXT,
+    created_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_did_calibrations ON did_calibrations(vin, signal_id, id);
+"""
+
 # Casos de taller: cada visita de un auto es un caso; sesiones, chat y cola offline se cuelgan de él.
 SCHEMA_V13_SQL = """
 CREATE TABLE IF NOT EXISTS diagnostic_cases (
@@ -569,6 +619,10 @@ class Database:
                         self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
                 self._conn.execute("CREATE INDEX IF NOT EXISTS idx_sessions_case ON sessions(case_id)")
                 self._conn.execute("CREATE INDEX IF NOT EXISTS idx_ai_conv_case ON ai_conversations(case_id)")
+            if current < 14:
+                self._conn.executescript(SCHEMA_V14_SQL)
+            if current < 15:
+                self._conn.executescript(SCHEMA_V15_SQL)
             if current < SCHEMA_VERSION:
                 self._conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
                 self._conn.commit()
@@ -695,6 +749,63 @@ class Database:
                 "error_code = excluded.error_code, fetched_at = excluded.fetched_at",
                 (vin, json.dumps(decoded), json.dumps(raw), error_code, _iso()),
             )
+
+    def get_vin_cache_raw(self, vin: str) -> dict[str, Any] | None:
+        """Respuesta vPIC completa guardada por el decodificador de identificación (caché sin vencimiento)."""
+        with self._lock:
+            row = self._conn.execute("SELECT raw_json FROM vin_cache WHERE vin = ?", (vin,)).fetchone()
+        if row is None:
+            return None
+        data = json.loads(row["raw_json"])
+        return data if isinstance(data, dict) else None
+
+    # ------------------------------------------------------------------ caché NHTSA con vencimiento
+    def nhtsa_vin_cache_get(self, vin: str) -> tuple[Any, datetime, datetime] | None:
+        with self._lock:
+            row = self._conn.execute("SELECT payload_json, fetched_at, expires_at FROM nhtsa_vin_cache WHERE vin=?",
+                                     (vin,)).fetchone()
+        if row is None:
+            return None
+        return (json.loads(row["payload_json"]), datetime.fromisoformat(row["fetched_at"]),
+                datetime.fromisoformat(row["expires_at"]))
+
+    def nhtsa_vin_cache_put(self, vin: str, payload: Any, fetched_at: datetime, expires_at: datetime) -> None:
+        with self._tx() as c:
+            c.execute("INSERT OR REPLACE INTO nhtsa_vin_cache (vin, payload_json, fetched_at, expires_at) "
+                      "VALUES (?,?,?,?)", (vin, json.dumps(payload, ensure_ascii=False), _iso(fetched_at),
+                                           _iso(expires_at)))
+
+    def nhtsa_recalls_cache_get(self, make: str, model: str, year: int) -> tuple[Any, datetime, datetime] | None:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT payload_json, fetched_at, expires_at FROM nhtsa_recalls_cache "
+                "WHERE make_norm=? AND model_norm=? AND model_year=?", (make, model, year)).fetchone()
+        if row is None:
+            return None
+        return (json.loads(row["payload_json"]), datetime.fromisoformat(row["fetched_at"]),
+                datetime.fromisoformat(row["expires_at"]))
+
+    def nhtsa_recalls_cache_put(self, make: str, model: str, year: int, payload: Any, fetched_at: datetime,
+                                expires_at: datetime) -> None:
+        with self._tx() as c:
+            c.execute("INSERT OR REPLACE INTO nhtsa_recalls_cache (make_norm, model_norm, model_year, payload_json, "
+                      "fetched_at, expires_at) VALUES (?,?,?,?,?,?)",
+                      (make, model, year, json.dumps(payload, ensure_ascii=False), _iso(fetched_at),
+                       _iso(expires_at)))
+
+    def nhtsa_cache_invalidate(self, vin: str | None = None, vehicle: tuple[str, str, int] | None = None) -> int:
+        """Borra entradas de la caché NHTSA (un VIN, un año/marca/modelo o todo si no se indica nada)."""
+        with self._tx() as c:
+            if vin is None and vehicle is None:
+                return (c.execute("DELETE FROM nhtsa_vin_cache").rowcount
+                        + c.execute("DELETE FROM nhtsa_recalls_cache").rowcount)
+            removed = 0
+            if vin is not None:
+                removed += c.execute("DELETE FROM nhtsa_vin_cache WHERE vin=?", (vin,)).rowcount
+            if vehicle is not None:
+                removed += c.execute("DELETE FROM nhtsa_recalls_cache WHERE make_norm=? AND model_norm=? "
+                                     "AND model_year=?", vehicle).rowcount
+            return removed
 
     # ------------------------------------------------------------------ sessions
     def create_session(
@@ -1070,6 +1181,36 @@ class Database:
                 (like, like, like, like, limit)).fetchall()
             return [self._row_to_case(r) for r in rows]
 
+    def merge_case_rows(self, source_id: int, target_id: int) -> None:
+        """Mueve sesiones, conversaciones, fotos y consultas pendientes de `source_id` a `target_id` y borra
+        `source_id`, todo en una transacción. Los archivos de fotos no se mueven: su ruta es relativa."""
+        if source_id == target_id:
+            raise ValueError("Un caso no se puede unir consigo mismo")
+        with self._tx() as c:
+            for table in ("sessions", "ai_conversations", "ai_offline_queue", "chat_attachments"):
+                c.execute(f"UPDATE {table} SET case_id = ? WHERE case_id = ?", (target_id, source_id))
+            c.execute("DELETE FROM diagnostic_cases WHERE id = ?", (source_id,))
+            c.execute("UPDATE diagnostic_cases SET updated_at = ? WHERE id = ?", (_iso(), target_id))
+
+    def case_usage(self, case_id: int) -> dict[str, int]:
+        """Cuántas sesiones, conversaciones, fotos y consultas pendientes cuelgan de un caso."""
+        out: dict[str, int] = {}
+        for table in ("sessions", "ai_conversations", "chat_attachments", "ai_offline_queue"):
+            row = self._conn.execute(f"SELECT COUNT(*) FROM {table} WHERE case_id = ?", (case_id,)).fetchone()
+            out[table] = int(row[0])
+        return out
+
+    def delete_case(self, case_id: int) -> list[str]:
+        """Borra el caso, sus fotos y sus consultas pendientes a la IA. Las sesiones y conversaciones se
+        conservan sin caso. Devuelve las rutas (relativas) de las fotos borradas, para quitar los archivos."""
+        with self._tx() as c:
+            paths = [str(r[0]) for r in c.execute("SELECT file_path FROM chat_attachments WHERE case_id = ?",
+                                                  (case_id,))]
+            c.execute("DELETE FROM ai_offline_queue WHERE case_id = ?", (case_id,))
+            c.execute("DELETE FROM chat_attachments WHERE case_id = ?", (case_id,))
+            c.execute("DELETE FROM diagnostic_cases WHERE id = ?", (case_id,))
+        return paths
+
     def link_session_to_case(self, session_id: int, case_id: int) -> None:
         with self._tx() as c:
             c.execute("UPDATE sessions SET case_id = ? WHERE id = ?", (case_id, session_id))
@@ -1166,6 +1307,49 @@ class Database:
         return cur.rowcount
 
     # ------------------------------------------------------------------ extended_readings (Fase 4)
+    # ------------------------------------------------------------------ did_support / did_calibrations
+    def did_support(self, vin: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM did_support WHERE vin = ? ORDER BY tx_header, request",
+                                      (vin,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def upsert_did_support(self, vin: str, tx_header: str, request: str, supported: bool, nrc: int | None,
+                           detail: str | None, profile: str | None) -> None:
+        now = _iso()
+        with self._tx() as c:
+            c.execute(
+                "INSERT INTO did_support(vin, tx_header, request, supported, nrc, detail, profile, first_seen, "
+                "last_seen) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(vin, tx_header, request) DO UPDATE SET "
+                "supported = excluded.supported, nrc = excluded.nrc, detail = excluded.detail, "
+                "profile = excluded.profile, last_seen = excluded.last_seen",
+                (vin, tx_header, request, int(supported), nrc, detail, profile, now, now))
+
+    def forget_did_support(self, vin: str) -> int:
+        with self._tx() as c:
+            cur = c.execute("DELETE FROM did_support WHERE vin = ?", (vin,))
+        return cur.rowcount
+
+    def add_did_calibration(self, vin: str, signal_id: str, name: str, unit: str, app_value: float,
+                            reference_value: float, mode: str, instrument: str | None, note: str | None) -> int:
+        with self._tx() as c:
+            cur = c.execute(
+                "INSERT INTO did_calibrations(vin, signal_id, name, unit, app_value, reference_value, mode, "
+                "instrument, note, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (vin, signal_id, name, unit, app_value, reference_value, mode, instrument, note, _iso()))
+        return int(cur.lastrowid or 0)
+
+    def did_calibrations(self, vin: str) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._conn.execute("SELECT * FROM did_calibrations WHERE vin = ? ORDER BY signal_id, id",
+                                      (vin,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def delete_did_calibrations(self, vin: str, signal_id: str) -> int:
+        with self._tx() as c:
+            cur = c.execute("DELETE FROM did_calibrations WHERE vin = ? AND signal_id = ?", (vin, signal_id))
+        return cur.rowcount
+
     def insert_extended_readings(
         self, session_id: int | None, vin: str | None, readings: Sequence[ExtendedReading]
     ) -> int:
@@ -1386,6 +1570,9 @@ class Database:
 
     # ------------------------------------------------------------------ NHTSA
     def nhtsa_cache_get(self, kind: str, make: str, model: str, year: int) -> tuple[datetime, list[Any]] | None:
+        if kind == "recalls":          # desde v15 los recalls viven en nhtsa_recalls_cache (con vencimiento)
+            recalls = self.nhtsa_recalls_cache_get(make, model, year)
+            return (recalls[1], list(recalls[0])) if recalls is not None else None
         with self._lock:
             row = self._conn.execute(
                 "SELECT fetched_at, payload_json FROM nhtsa_cache WHERE kind=? AND make=? AND model=? AND year=?",
@@ -1427,6 +1614,8 @@ class Database:
             return {r[0] for r in self._conn.execute("SELECT make FROM nhtsa_tsb_makes")}
 
     def nhtsa_cache_has(self, kind: str, make: str, model: str, year: int) -> bool:
+        if kind == "recalls":
+            return self.nhtsa_recalls_cache_get(make, model, year) is not None
         with self._lock:
             return self._conn.execute("SELECT 1 FROM nhtsa_cache WHERE kind=? AND make=? AND model=? AND year=?",
                                       (kind, make, model, year)).fetchone() is not None

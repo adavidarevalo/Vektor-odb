@@ -52,6 +52,16 @@ def _atf(s: _State) -> float:
     return min(96.0, 30.0 + s.t * 0.55 + (4.0 if s.speed > 60 else 0.0))
 
 
+def _wheel(s: _State, factor: float) -> bytes:
+    # Velocidad de rueda en km/h × 100; la trasera izquierda (baja de presión) gira un poco más rápido.
+    return _u16(s.speed * factor * 100)
+
+
+def _tires() -> bytes:
+    # 4 × (presión psi × 4, temperatura °C + 50): DI, DD, TI, TD. La trasera izquierda está baja (27 psi).
+    return bytes([33 * 4, 30 + 50, 33 * 4 + 1, 30 + 50, 27 * 4, 29 + 50, 33 * 4, 30 + 50])
+
+
 @dataclass
 class MockModule:
     name: str
@@ -74,6 +84,13 @@ class MockModule:
     bus: str = "HS-CAN"
     # Al borrar (14) contesta primero «respuesta pendiente» (7F 14 78) y después 54, como un airbag real.
     clear_pending: bool = False
+    # Como el airbag del Elantra 2016: contesta «59 02 89», sólo entrega un código si su estado tiene TODOS
+    # los bits de la máscara (así 19 02 FF sale vacío) y no tiene 19 0A (NRC 0x12).
+    availability_mask: int = 0xFF
+    mask_needs_all_bits: bool = False
+    # Máscaras de 19 02 a las que contesta «7F 19 78» y la respuesta real en la misma lectura.
+    pending_19_masks: tuple[int, ...] = ()
+    has_19_0a: bool = True
 
 
 def _misfires(cylinders: int, weak: int | None) -> dict[int, DIDFn]:
@@ -94,15 +111,16 @@ MODULES: dict[str, list[MockModule]] = {
                    nrc={0x1230: 0x31}),
         MockModule("TCM", "7E1", "7E9",
                    dids={0x1101: lambda s: _u8(_atf(s) + 40), 0x1102: lambda s: _u8(_gear(s)),
-                         0x1103: lambda s: _s16(25 if s.speed else 0)}),
+                         0x1103: lambda s: _s16(25 if s.speed else 0), 0x1104: lambda s: _u8(_gear(s))}),
         MockModule("IPC", "720", "728",
                    dids={0x0110: lambda s: _u24(4821 + s.distance_km), 0x0111: lambda s: _u8(63)}),
         # Módulos sin DIDs en el perfil: sólo para el escaneo de códigos de todos los módulos.
-        MockModule("ABS", "7D1", "7D9", uds_dtcs=[], supported_dtcs=[("C1290", 0x00, 0x50), ("C1611", 0x00, 0x82)]),
+        MockModule("ABS", "7D1", "7D9", uds_dtcs=[], supported_dtcs=[("C1290", 0x00, 0x50), ("C1611", 0x00, 0x82)],
+                   dids={0xC101: lambda s: _wheel(s, 1.0) + _wheel(s, 1.0) + _wheel(s, 1.025) + _wheel(s, 1.0)}),
         MockModule("SRS", "7D2", "7DA", uds_dtcs=[("B1620", 0x00, 0x89), ("B1404", 0x13, 0x28)],
                    needs_session=True, clear_pending=True),
         MockModule("MDPS", "7D4", "7DC"),     # contesta, pero no entrega códigos con servicios estándar
-        MockModule("TPMS", "7A5", "7AD", kwp_dtcs=[("C1611", 0xE0)]),
+        MockModule("TPMS", "7A5", "7AD", kwp_dtcs=[("C1611", 0xE0)], dids={0xC00B: lambda s: _tires()}),
         MockModule("BCM", "7A0", "7A8", kwp_dtcs=[("B1690", 0x60)], needs_kwp_session=True),
         # Sólo en el MS-CAN del simulador (escaneo con «Incluir MS-CAN»): puerta del conductor, ficticia.
         MockModule("DDM", "740", "748", uds_dtcs=[("B1318", 0x00, 0x28)], bus="MS-CAN"),

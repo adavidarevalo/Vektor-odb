@@ -47,6 +47,10 @@
 "  {0} file(s) with errors: {1}",
 "  {0} arquivo(s) com erros: {1}"
 ],
+"  ·  Avisos de vPIC: {0}": [
+"  ·  vPIC warnings: {0}",
+"  ·  Avisos do vPIC: {0}"
+],
 "  ·  Fuente: {0}": [
 "  ·  Source: {0}",
 "  ·  Fonte: {0}"
@@ -359,9 +363,29 @@
 "<span style='color:{0}'>{1}</span><span style='font-size:9pt'> ({2} readings{3})</span>",
 "<span style='color:{0}'>{1}</span><span style='font-size:9pt'> ({2} leituras{3})</span>"
 ],
+"A más de {0} km/h suele ir bloqueado (<{1} rpm). Si se repite en llano a velocidad constante: embrague del convertidor o nivel de ATF.": [
+"Above {0} km/h it is usually locked (<{1} rpm). If it repeats on flat road at constant speed: converter clutch or ATF level.",
+"Acima de {0} km/h costuma estar travado (<{1} rpm). Se repetir em plano a velocidade constante: embreagem do conversor ou nível do ATF."
+],
+"ABS / control de estabilidad intermitente": [
+"Intermittent ABS / stability control",
+"ABS / controle de estabilidade intermitente"
+],
 "API key": [
 "API key",
 "Chave de API"
+],
+"ATF {0} °C: alta": [
+"ATF {0} °C: high",
+"ATF {0} °C: alta"
+],
+"ATF {0} °C: en frío": [
+"ATF {0} °C: cold",
+"ATF {0} °C: frio"
+],
+"ATF {0} °C: sobrecalentamiento": [
+"ATF {0} °C: overheating",
+"ATF {0} °C: superaquecimento"
 ],
 "Abriendo puerto e inicializando ELM327…": [
 "Opening port and initializing ELM327…",
@@ -407,6 +431,14 @@
 "Refresh",
 "Atualizar"
 ],
+"Actualizar desde NHTSA": [
+"Update from NHTSA",
+"Atualizar pelo NHTSA"
+],
+"Adjunta el resumen de la última captura al snapshot que recibe el copiloto": [
+"Attaches the summary of the last capture to the snapshot the copilot receives",
+"Anexa o resumo da última captura ao snapshot que o copiloto recebe"
+],
 "Adjuntar al próximo análisis con IA": [
 "Attach to the next AI analysis",
 "Anexar à próxima análise com IA"
@@ -426,6 +458,10 @@
 "Adjuntar fotos (JPEG, PNG o WebP). También puedes arrastrarlas aquí o pegarlas con Ctrl+V. Se guardan en el caso del vehículo.": [
 "Attach photos (JPEG, PNG or WebP). You can also drag them here or paste them with Ctrl+V. They are saved to the vehicle's case.",
 "Anexar fotos (JPEG, PNG ou WebP). Você também pode arrastá-las aqui ou colá-las com Ctrl+V. Elas são salvas no caso do veículo."
+],
+"Adjuntar la última captura al snapshot del copiloto": [
+"Attach the last capture to the copilot snapshot",
+"Anexar a última captura ao snapshot do copiloto"
 ],
 "Adjuntar manual / procedimiento": [
 "Attach manual / procedure",
@@ -458,6 +494,10 @@
 "Airbag del conductor (1ª etapa): resistencia del circuito demasiado BAJA (posible corto).": [
 "Driver airbag (stage 1): circuit resistance too LOW (possible short).",
 "Airbag do motorista (1º estágio): resistência do circuito BAIXA demais (possível curto)."
+],
+"Airbag, ABS, presión de llantas, carrocería, tablero…": [
+"Airbag, ABS, tire pressure, body, cluster…",
+"Airbag, ABS, pressão dos pneus, carroceria, painel…"
 ],
 "Airbag: borra sólo después de reparar. Con el código borrado y la falla presente, el airbag podría no funcionar en un choque. Llave en ON, motor apagado y nadie en los asientos.": [
 "Airbag: clear only after repairing. With the code cleared and the fault present, the airbag might not work in a crash. Key ON, engine off and nobody in the seats.",
@@ -495,9 +535,9 @@
 "Air and fuel",
 "Ar e combustível"
 ],
-"Al cambiar se detiene la lectura del vLinker y la grabación, se guarda un punto de control (códigos, snapshot, chat) y la pantalla queda limpia para el otro auto.": [
-"Switching stops the vLinker reading and the recording, saves a checkpoint (codes, snapshot, chat) and clears the screen for the other car.",
-"Ao trocar, a leitura do vLinker e a gravação param, um ponto de controle é salvo (códigos, snapshot, chat) e a tela fica limpa para o outro carro."
+"Al cambiar se detiene la lectura del vLinker y se guarda todo: lecturas de las gráficas (como sesión), métricas, códigos del motor y de módulos, snapshot y chat. La pantalla queda limpia para el otro auto.": [
+"Switching stops the vLinker reading and saves everything: chart readings (as a session), metrics, engine and module codes, snapshot and chat. The screen is cleared for the other car.",
+"Ao trocar, a leitura do vLinker para e tudo é salvo: leituras dos gráficos (como sessão), métricas, códigos do motor e dos módulos, snapshot e chat. A tela fica limpa para o outro carro."
 ],
 "Al guardar y cambiar de carro el caso queda «en pausa» o «resuelto».": [
 "When saving and switching cars the case is left «paused» or «resolved».",
@@ -506,6 +546,10 @@
 "Alcance": [
 "Scope",
 "Escopo"
+],
+"Alerta ATF por encima de": [
+"ATF alert above",
+"Alerta de ATF acima de"
 ],
 "Alerta ECT por encima de": [
 "ECT alert above",
@@ -551,6 +595,10 @@
 "Previous",
 "Anterior"
 ],
+"Análisis con IA": [
+"AI analysis",
+"Análise com IA"
+],
 "Análisis del snapshot adjunto": [
 "Analysis of the attached snapshot",
 "Análise do snapshot anexado"
@@ -571,9 +619,17 @@
 "File: {0}",
 "Arquivo: {0}"
 ],
+"Arranca con dificultad, la batería se descarga o enciende el testigo de carga.": [
+"It cranks with difficulty, the battery drains or the charging light comes on.",
+"Dá partida com dificuldade, a bateria descarrega ou acende a luz de carga."
+],
 "Arranque": [
 "Cranking",
 "Partida"
+],
+"Asistente de diagnóstico": [
+"Diagnostic assistant",
+"Assistente de diagnóstico"
 ],
 "Auto nuevo: precargando OBDex, recalls, quejas y TSBs en segundo plano…": [
 "New car: preloading OBDex, recalls, complaints and TSBs in the background…",
@@ -591,6 +647,14 @@
 "Automatic (best match)",
 "Automático (melhor correspondência)"
 ],
+"Automático al conectar o abrir un caso": [
+"Automatic when connecting or opening a case",
+"Automático ao conectar ou abrir um caso"
+],
+"Automático: desplazamiento para temperaturas, factor para lo demás; con dos o más mediciones distintas, una recta.": [
+"Automatic: offset for temperatures, factor for everything else; with two or more different measurements, a straight line.",
+"Automático: deslocamento para temperaturas, fator para o resto; com duas ou mais medições diferentes, uma reta."
+],
 "Avance de encendido": [
 "Ignition timing advance",
 "Avanço de ignição"
@@ -598,6 +662,10 @@
 "Aviso": [
 "Notice",
 "Aviso"
+],
+"Aviso de temperatura de caja, olor a aceite quemado o la caja entra en modo de protección.": [
+"Gearbox temperature warning, burnt oil smell or the gearbox enters protection mode.",
+"Aviso de temperatura da caixa, cheiro de óleo queimado ou a caixa entra em modo de proteção."
 ],
 "Aviso sonoro breve": [
 "Short beep",
@@ -607,9 +675,17 @@
 "Read warnings: ",
 "Avisos de leitura:"
 ],
+"Año del auto": [
+"Car year",
+"Ano do carro"
+],
 "Baja": [
 "Low",
 "Baixa"
+],
+"Banco (grabación) · {0}": [
+"Bench (recording) · {0}",
+"Bancada (gravação) · {0}"
 ],
 "Banco 1 Sensor 1": [
 "Bank 1 Sensor 1",
@@ -675,6 +751,10 @@
 "Bank 4 Sensor 4",
 "Banco 4 Sensor 4"
 ],
+"Banco: {0} · {1}": [
+"Bench: {0} · {1}",
+"Bancada: {0} · {1}"
+],
 "Baseline (antes)": [
 "Baseline (before)",
 "Baseline (antes)"
@@ -702,6 +782,10 @@
 "Batería en reposo": [
 "Battery at rest",
 "Bateria em repouso"
+],
+"Batería o carga (arranque débil, testigo de batería)": [
+"Battery or charging (weak crank, battery light)",
+"Bateria ou carga (partida fraca, luz da bateria)"
 ],
 "Batería y carga": [
 "Battery and charging",
@@ -787,6 +871,14 @@
 "Spark plugs",
 "Velas de ignição"
 ],
+"Busca fuga: agua jabonosa en válvula, talón y banda de rodamiento de la llanta más baja.": [
+"Look for a leak: soapy water on the valve, bead and tread of the lowest tire.",
+"Procure vazamento: água com sabão na válvula, talão e banda de rodagem do pneu mais baixo."
+],
+"Busca la fuga con humo o con limpiador de carburador alrededor de mangueras y múltiple.": [
+"Find the leak with smoke or carb cleaner around hoses and the intake manifold.",
+"Procure o vazamento com fumaça ou limpa-carburador ao redor das mangueiras e do coletor."
+],
 "Buscar": [
 "Search",
 "Buscar"
@@ -831,6 +923,10 @@
 "Each provider stores its own key in the Ubuntu keyring (Secret Service) or, if there is no keyring, in SQLite with 0600 permissions. If the active provider has no key, the copilot is turned off and everything else keeps working. «Test» queries the model list: it spends no tokens. Empty model and endpoint = config.py defaults.",
 "Cada provedor guarda a própria chave no keyring do Ubuntu (Secret Service) ou, se não houver keyring, no SQLite com permissões 0600. Se o provedor ativo não tiver chave, o copiloto fica desativado e todo o resto continua funcionando. «Testar» consulta a lista de modelos: não gasta tokens. Modelo e endpoint vazios = valores padrão do config.py."
 ],
+"Cada valor sale de la versión del DID que contestó en este auto; pasa el mouse sobre una llanta para ver de dónde viene.": [
+"Each value comes from the DID version that answered on this car; hover a tire to see where it comes from.",
+"Cada valor vem da versão do DID que respondeu neste carro; passe o mouse sobre um pneu para ver a origem."
+],
 "Calefactor sensor O2": [
 "O2 sensor heater",
 "Aquecedor do sensor O2"
@@ -850,6 +946,14 @@
 "Calibrar con el tablero": [
 "Calibrate from the dashboard",
 "Calibrar pelo painel"
+],
+"Calibrar con una medición": [
+"Calibrate with a measurement",
+"Calibrar com uma medição"
+],
+"Calibrar con una medición…": [
+"Calibrate with a measurement…",
+"Calibrar com uma medição…"
 ],
 "Cambia la interfaz, el idioma en que responde el copiloto de IA y el del reporte PDF. Se aplica al reiniciar la app.": [
 "Changes the interface, the language the AI copilot answers in and the PDF report language. It applies when the app restarts.",
@@ -871,6 +975,14 @@
 "Brake fluid change",
 "Troca do fluido de freio"
 ],
+"Cambios algo más firmes son normales hasta ~60 °C; si hay tirón sólo en frío, compáralo con el mismo trayecto en caliente.": [
+"Somewhat firmer shifts are normal up to ~60 °C; if it jerks only when cold, compare with the same route when warm.",
+"Trocas um pouco mais firmes são normais até ~60 °C; se há tranco só a frio, compare com o mesmo trajeto a quente."
+],
+"Campaña": [
+"Campaign",
+"Campanha"
+],
 "Cancelar": [
 "Cancel",
 "Cancelar"
@@ -882,6 +994,10 @@
 "Captura detenida": [
 "Capture stopped",
 "Captura parada"
+],
+"Captura en vivo": [
+"Live capture",
+"Captura ao vivo"
 ],
 "Capturando · {0} · muestreo OBD en pausa": [
 "Capturing · {0} · OBD sampling paused",
@@ -911,9 +1027,17 @@
 "Low charge (< 13.2 V)",
 "Carga baixa (< 13.2 V)"
 ],
+"Carga calculada": [
+"Calculated load",
+"Carga calculada"
+],
 "Carga calculada del motor": [
 "Calculated engine load",
 "Carga calculada do motor"
+],
+"Carga de batería": [
+"Battery charge",
+"Carga da bateria"
 ],
 "Carga {0} %": [
 "Load {0} %",
@@ -943,6 +1067,10 @@
 "Case #{0} active: connect the vLinker to {1}.",
 "Caso #{0} ativo: conecte o vLinker em {1}."
 ],
+"Caso #{0} eliminado": [
+"Case #{0} deleted",
+"Caso #{0} excluído"
+],
 "Caso #{0} guardado ({1}). ": [
 "Case #{0} saved ({1}). ",
 "Caso #{0} salvo ({1}). "
@@ -967,9 +1095,21 @@
 "Active workshop case: save and switch cars, open a recent case",
 "Caso de oficina ativo: salvar e trocar de carro, abrir um caso recente"
 ],
+"Caso nuevo #{0} para este auto (el caso #{1} queda guardado).": [
+"New case #{0} for this car (case #{1} stays saved).",
+"Caso novo #{0} para este carro (o caso #{1} fica salvo)."
+],
+"Caso nuevo para este auto ({0} queda guardado).": [
+"New case for this car ({0} stays saved).",
+"Caso novo para este carro ({0} fica salvo)."
+],
 "Caso restaurado.": [
 "Case restored.",
 "Caso restaurado."
+],
+"Caso {0} eliminado": [
+"Case {0} deleted",
+"Caso {0} excluído"
 ],
 "Casos recientes": [
 "Recent cases",
@@ -1091,9 +1231,21 @@
 "Offline queue empty",
 "Fila offline vazia"
 ],
+"Combustible": [
+"Fuel",
+"Combustível"
+],
 "Combustible / sobrealimentación": [
 "Fuel / boost",
 "Combustível / sobrealimentação"
+],
+"Compara la fila elegida con un instrumento (manómetro, termómetro…) y corrige la lectura sólo para este auto.": [
+"Compare the selected row with an instrument (pressure gauge, thermometer…) and correct the reading for this car only.",
+"Compare a linha escolhida com um instrumento (manômetro, termômetro…) e corrija a leitura só para este carro."
+],
+"Compara la temperatura de ATF de la app con un termómetro IR en el cárter de la caja.": [
+"Compare the app's ATF temperature with an IR thermometer on the transmission pan.",
+"Compare a temperatura do ATF do app com um termômetro IR no cárter da caixa."
 ],
 "Compara total fuel trim (STFT+LTFT) por banco en ralentí y con carga, LTFT, ECT máxima, voltajes, DIDs extendidos comunes (misfires por cilindro, ATF) y DTCs resueltos/nuevos. Si alguna sesión es corta o no llegó a temperatura, el veredicto queda como no concluyente.": [
 "Compares total fuel trim (STFT+LTFT) per bank at idle and under load, LTFT, max ECT, voltages, common extended DIDs (misfires per cylinder, ATF) and resolved/new DTCs. If a session is short or did not reach temperature, the verdict is inconclusive.",
@@ -1123,13 +1275,29 @@
 "Compare sessions · before vs. after",
 "Comparar sessões · antes vs. depois"
 ],
+"Componente": [
+"Component",
+"Componente"
+],
 "Componentes integrales": [
 "Comprehensive components",
 "Componentes abrangentes"
 ],
+"Comprueba soportes de motor y caja: un soporte roto se siente como tirón en los cambios.": [
+"Check engine and gearbox mounts: a broken mount feels like a jerk on shifts.",
+"Verifique os coxins do motor e da caixa: um coxim quebrado parece tranco nas trocas."
+],
+"Comprueba voltaje de batería y caída de tensión en la masa del módulo ABS.": [
+"Check battery voltage and voltage drop on the ABS module ground.",
+"Verifique a tensão da bateria e a queda de tensão no terra do módulo ABS."
+],
 "Con 4 viajes o más se compara el último contra los anteriores.": [
 "With 4 trips or more the last one is compared with the previous ones.",
 "Com 4 viagens ou mais, a última é comparada com as anteriores."
+],
+"Con motor en marcha y consumos encendidos: 13.5–14.7 V; menos = alternador o correa.": [
+"With the engine running and loads on: 13.5–14.7 V; less = alternator or belt.",
+"Com motor ligado e consumidores acesos: 13.5–14.7 V; menos = alternador ou correia."
 ],
 "Conducir con precaución": [
 "Drive with caution",
@@ -1138,6 +1306,14 @@
 "Conecta el auto una vez para que la app lo conozca.": [
 "Connect the car once so the app gets to know it.",
 "Conecte o carro uma vez para que o app o reconheça."
+],
+"Conecta el auto una vez para ver su ficha técnica.": [
+"Connect the car once to see its spec sheet.",
+"Conecte o carro uma vez para ver a ficha técnica."
+],
+"Conecta el auto y lee el DID primero (botón «Leer ahora»).": [
+"Connect the car and read the DID first (\"Read now\" button).",
+"Conecte o carro e leia o DID primeiro (botão «Ler agora»)."
 ],
 "Conecta el vLinker FS (o el simulador) para capturar telemetría en vivo.": [
 "Connect the vLinker FS (or the simulator) to capture live telemetry.",
@@ -1199,6 +1375,10 @@
 "Connect",
 "Conectar"
 ],
+"Conexión a internet requerida": [
+"Internet connection required",
+"Conexão à internet necessária"
+],
 "Conexión vLinker FS": [
 "vLinker FS connection",
 "Conexão vLinker FS"
@@ -1223,9 +1403,17 @@
 "Vehicle knowledge",
 "Conhecimento do veículo"
 ],
-"Consola de lectura (sólo servicios 01, 09, 18, 19, 21, 22)": [
-"Read console (services 01, 09, 18, 19, 21, 22 only)",
-"Console de leitura (só serviços 01, 09, 18, 19, 21, 22)"
+"Consecuencia: {0}": [
+"Consequence: {0}",
+"Consequência: {0}"
+],
+"Consola de lectura": [
+"Read console",
+"Console de leitura"
+],
+"Consola de lectura (sólo servicios de lectura)": [
+"Read console (read services only)",
+"Console de leitura (só serviços de leitura)"
 ],
 "Construyendo snapshot de la sesión #{0} con la comparación #{1}→#{2}…": [
 "Building snapshot of session #{0} with comparison #{1}→#{2}…",
@@ -1255,6 +1443,14 @@
 "Driver frontal airbag deployment control - stage 1",
 "Controle de acionamento do airbag frontal do motorista - estágio 1"
 ],
+"Convertidor desliza {0} rpm en crucero": [
+"Converter slips {0} rpm at cruise",
+"Conversor desliza {0} rpm em cruzeiro"
+],
+"Conéctate a una red y vuelve a intentarlo. Mientras tanto la app sigue funcionando sin internet: diagnóstico, grabación, sesiones, módulos, conocimiento y todo lo guardado.": [
+"Connect to a network and try again. Meanwhile the app keeps working without internet: diagnostics, recording, sessions, modules, knowledge and everything saved.",
+"Conecte-se a uma rede e tente de novo. Enquanto isso o app continua funcionando sem internet: diagnóstico, gravação, sessões, módulos, conhecimento e tudo o que foi salvo."
+],
 "Copia qué se le pidió a cada módulo y qué contestó (para depurar o compartir)": [
 "Copies what each module was asked and what it answered (for debugging or sharing)",
 "Copia o que foi perguntado a cada módulo e o que respondeu (para depurar ou compartilhar)"
@@ -1263,6 +1459,10 @@
 "Copy technical detail",
 "Copiar detalhe técnico"
 ],
+"Copiloto": [
+"Copilot",
+"Copiloto"
+],
 "Copiloto IA": [
 "AI copilot",
 "Copiloto IA"
@@ -1270,6 +1470,10 @@
 "Copiloto IA · proveedor y API keys": [
 "AI copilot · provider and API keys",
 "Copiloto IA · provedor e chaves de API"
+],
+"Corrección": [
+"Correction",
+"Correção"
 ],
 "Créala en {0}": [
 "Create it at {0}",
@@ -1282,6 +1486,10 @@
 "Ctrl+1…9 y Ctrl+0 cambian de vista": [
 "Ctrl+1…9 and Ctrl+0 switch views",
 "Ctrl+1…9 e Ctrl+0 trocam de tela"
+],
+"Ctrl+1…9 y Ctrl+0 cambian de vista · Ctrl+B esconde el menú": [
+"Ctrl+1…9 and Ctrl+0 switch views · Ctrl+B hides the menu",
+"Ctrl+1…9 e Ctrl+0 trocam de tela · Ctrl+B esconde o menu"
 ],
 "Código": [
 "Code",
@@ -1323,9 +1531,17 @@
 "Trouble codes",
 "Códigos de falha"
 ],
+"Códigos de módulos": [
+"Module codes",
+"Códigos dos módulos"
+],
 "Códigos de todos los módulos · airbag, ABS, presión de llantas, carrocería": [
 "Codes from every module · airbag, ABS, tire pressure, body",
 "Códigos de todos os módulos · airbag, ABS, pressão dos pneus, carroceria"
+],
+"Códigos relacionados": [
+"Related codes",
+"Códigos relacionados"
 ],
 "Códigos: {0}": [
 "Codes: {0}",
@@ -1342,6 +1558,10 @@
 "DIDs del perfil": [
 "Profile DIDs",
 "DIDs do perfil"
+],
+"DIDs del vehículo": [
+"Vehicle DIDs",
+"DIDs do veículo"
 ],
 "DIDs leídos: {0}/{1} con respuesta": [
 "DIDs read: {0}/{1} answered",
@@ -1363,9 +1583,13 @@
 "Item",
 "Dado"
 ],
-"Datos en vivo que no están en el OBD-II estándar (temperatura de la transmisión, fallas por cilindro, nivel de combustible del tablero…). Cada marca los guarda en direcciones distintas, así que hace falta un perfil (archivo YAML) para tu modelo: sin perfil esta tabla queda vacía. Esto NO es para los testigos: para eso usa «Códigos de todos los módulos» arriba.": [
-"Live data that is not in standard OBD-II (transmission temperature, misfires per cylinder, dashboard fuel level…). Each make stores it at different addresses, so a profile (YAML file) for your model is needed: without a profile this table stays empty. This is NOT for warning lights: for that use «Codes from every module» above.",
-"Dados ao vivo que não estão no OBD-II padrão (temperatura da transmissão, falhas por cilindro, nível de combustível do painel…). Cada marca os guarda em endereços diferentes, então é preciso um perfil (arquivo YAML) para o seu modelo: sem perfil esta tabela fica vazia. Isto NÃO é para as luzes de aviso: para isso use «Códigos de todos os módulos» acima."
+"Datos de <a href='https://github.com/OBDb'>OBDb</a> · licencia <a href='https://creativecommons.org/licenses/by-sa/4.0/deed.es'>CC BY-SA 4.0</a>. Son definiciones <b>comunitarias, sin verificar</b> en tu auto. Si vas a distribuir o vender un producto con estos datos, escribe antes a <a href='mailto:obdb@clutch.engineering'>obdb@clutch.engineering</a>.": [
+"Data from <a href='https://github.com/OBDb'>OBDb</a> · license <a href='https://creativecommons.org/licenses/by-sa/4.0/deed.es'>CC BY-SA 4.0</a>. These are <b>community definitions, not verified</b> on your car. If you will distribute or sell a product with this data, write first to <a href='mailto:obdb@clutch.engineering'>obdb@clutch.engineering</a>.",
+"Dados do <a href='https://github.com/OBDb'>OBDb</a> · licença <a href='https://creativecommons.org/licenses/by-sa/4.0/deed.es'>CC BY-SA 4.0</a>. São definições <b>comunitárias, não verificadas</b> no seu carro. Se você for distribuir ou vender um produto com estes dados, escreva antes para <a href='mailto:obdb@clutch.engineering'>obdb@clutch.engineering</a>."
+],
+"Datos en vivo fuera del OBD-II estándar (transmisión, fallas por cilindro, tablero…). Hace falta un perfil para tu modelo, tuyo o descargado de OBDb. No sirve para los testigos: para eso usa «Códigos de todos los módulos».": [
+"Live data outside standard OBD-II (transmission, per-cylinder misfires, cluster…). It needs a profile for your model, your own or downloaded from OBDb. Not for warning lights: for that use «Codes from every module».",
+"Dados ao vivo fora do OBD-II padrão (transmissão, falhas por cilindro, painel…). É preciso um perfil para o seu modelo, seu ou baixado do OBDb. Não serve para as luzes de aviso: para isso use «Códigos de todos os módulos»."
 ],
 "Datos faltantes (no disponibles en este auto/captura)": [
 "Missing data (not available in this car/capture)",
@@ -1375,9 +1599,33 @@
 "Leave the current case:",
 "Deixar o caso atual:"
 ],
+"Delantera derecha": [
+"Front right",
+"Dianteira direita"
+],
+"Delantera izquierda": [
+"Front left",
+"Dianteira esquerda"
+],
+"Descarga desde OBDb las señales extra (Mode 21/22) de tu modelo —presión de cada llanta, velocidad de cada rueda, temperatura de la transmisión…— y las convierte en un perfil de DIDs. Se guarda en tu carpeta de datos; no viene dentro de la app.": [
+"Downloads your model's extra signals (Mode 21/22) from OBDb —each tire's pressure, each wheel's speed, transmission temperature…— and converts them into a DID profile. It is saved in your data folder; it does not ship inside the app.",
+"Baixa do OBDb os sinais extras (Mode 21/22) do seu modelo —pressão de cada pneu, velocidade de cada roda, temperatura da transmissão…— e os converte em um perfil de DIDs. Fica salvo na sua pasta de dados; não vem dentro do app."
+],
 "Descarga los recalls públicos de api.nhtsa.gov por año/marca/modelo": [
 "Downloads the public recalls from api.nhtsa.gov by year/make/model",
 "Baixa os recalls públicos de api.nhtsa.gov por ano/marca/modelo"
+],
+"Descargar": [
+"Download",
+"Baixar"
+],
+"Descargar perfil de OBDb": [
+"Download OBDb profile",
+"Baixar perfil do OBDb"
+],
+"Descargar perfil de OBDb para este modelo…": [
+"Download OBDb profile for this model…",
+"Baixar perfil do OBDb para este modelo…"
 ],
 "Descartadas (buffer)": [
 "Dropped (buffer)",
@@ -1399,6 +1647,18 @@
 "Description not available",
 "Descrição não disponível"
 ],
+"Desde que se borraron los códigos (o se desconectó la batería): {0}.": [
+"Since codes were cleared (or the battery was disconnected): {0}.",
+"Desde que os códigos foram apagados (ou a bateria foi desconectada): {0}."
+],
+"Deslizamiento convertidor": [
+"Converter slip",
+"Deslizamento do conversor"
+],
+"Deslizamiento del convertidor": [
+"Torque converter slip",
+"Deslizamento do conversor"
+],
 "Después se vuelven a leer para comprobar el resultado. No se puede deshacer.": [
 "Then they are read again to check the result. It cannot be undone.",
 "Depois são lidos de novo para conferir o resultado. Não pode ser desfeito."
@@ -1419,6 +1679,10 @@
 "Detect",
 "Detectar"
 ],
+"Detén la carga (subida, remolque). Revisa nivel y estado del aceite, enfriador y si el convertidor patina.": [
+"Reduce the load (climb, towing). Check fluid level and condition, the cooler and whether the converter slips.",
+"Reduza a carga (subida, reboque). Verifique nível e estado do óleo, o radiador e se o conversor patina."
+],
 "Detén la grabación antes de reiniciar la app.": [
 "Stop the recording before restarting the app.",
 "Pare a gravação antes de reiniciar o app."
@@ -1430,6 +1694,10 @@
 "Diagnóstico · {0} · {1} · conversación #{2}": [
 "Diagnosis · {0} · {1} · conversation #{2}",
 "Diagnóstico · {0} · {1} · conversa #{2}"
+],
+"Diferencia de {0} psi entre llantas": [
+"{0} psi difference between tires",
+"Diferença de {0} psi entre pneus"
 ],
 "Dirección": [
 "Steering",
@@ -1575,9 +1843,9 @@
 "The VIN must have 17 characters (it has {0}).",
 "O VIN deve ter 17 caracteres (tem {0})."
 ],
-"El VIN se lee solo al conectar el vLinker en el otro auto.": [
-"The VIN is read automatically when you connect the vLinker to the other car.",
-"O VIN é lido sozinho ao conectar o vLinker no outro carro."
+"El VIN se lee solo al conectar el vLinker. Si esa placa o ese VIN ya tienen un caso abierto o en pausa, se retoma ese en vez de duplicarlo.": [
+"The VIN is read automatically when the vLinker connects. If that plate or VIN already has an open or paused case, that case is resumed instead of duplicating it.",
+"O VIN é lido sozinho ao conectar o vLinker. Se essa placa ou esse VIN já têm um caso aberto ou em pausa, ele é retomado em vez de duplicar."
 ],
 "El adaptador no acepta {0} ({1} → {2})": [
 "The adapter does not accept {0} ({1} → {2})",
@@ -1631,6 +1899,18 @@
 "The engine was off: start it and repeat this step",
 "O motor estava desligado: ligue e repita este passo"
 ],
+"El motor vibra en ralentí, se siente falla o hay misfires acumulados.": [
+"The engine shakes at idle, feels like it misses, or has accumulated misfires.",
+"O motor vibra em marcha lenta, sente-se falha ou há misfires acumulados."
+],
+"El perfil activo no tiene señales de la transmisión. Descarga el perfil de OBDb de tu modelo en «Módulos / DIDs».": [
+"The active profile has no transmission signals. Download your model's OBDb profile in «Modules / DIDs».",
+"O perfil ativo não tem sinais da transmissão. Baixe o perfil OBDb do seu modelo em «Módulos / DIDs»."
+],
+"El perfil activo no tiene señales de llantas ni de velocidad de rueda. Descarga el perfil de OBDb de tu modelo en «Módulos / DIDs» o agrégalas a tu perfil.": [
+"The active profile has no tire or wheel-speed signals. Download your model's OBDb profile in «Modules / DIDs» or add them to your profile.",
+"O perfil ativo não tem sinais de pneus nem de velocidade de roda. Baixe o perfil OBDb do seu modelo em «Módulos / DIDs» ou adicione-os ao seu perfil."
+],
 "El portapapeles no tiene una imagen.": [
 "The clipboard has no image.",
 "A área de transferência não tem imagem."
@@ -1639,9 +1919,17 @@
 "The report puts in one PDF the engine and module codes, monitors, key readings, battery test, fuel economy, maintenance and the latest AI conclusion: for the mechanic or when buying/selling the car.",
 "O relatório reúne num PDF os códigos do motor e dos módulos, os monitores, as leituras principais, o teste de bateria, o consumo, a manutenção e a última conclusão da IA: para o mecânico ou para comprar/vender o carro."
 ],
+"El testigo de presión enciende o parpadea y el escaneo del motor no muestra nada.": [
+"The pressure light is on or flashing and the engine scan shows nothing.",
+"A luz de pressão acende ou pisca e a varredura do motor não mostra nada."
+],
 "El último viaje rindió {0} km/L, {1} peor que la mediana de {2} ({3} km/L). Si se repite, revisa presión de llantas, termostato (temperatura del motor), sensores de oxígeno y que los frenos no se queden pegados.": [
 "The last trip did {0} km/L, {1} worse than the median of {2} ({3} km/L). If it repeats, check tire pressure, thermostat (engine temperature), oxygen sensors and that the brakes are not dragging.",
 "A última viagem fez {0} km/L, {1} pior que a mediana de {2} ({3} km/L). Se repetir, verifique a pressão dos pneus, o termostato (temperatura do motor), os sensores de oxigênio e se os freios não estão prendendo."
+],
+"Elegir qué lecturas grandes se muestran (hasta 9)": [
+"Choose which big readings are shown (up to 9)",
+"Escolher quais leituras grandes aparecem (até 9)"
 ],
 "Elegir qué sensores se grafican (O2, MAF, avance, temperaturas…)": [
 "Choose which sensors are plotted (O2, MAF, timing, temperatures…)",
@@ -1650,6 +1938,10 @@
 "Elige dos sesiones del mismo vehículo y pulsa «Comparar».": [
 "Choose two sessions of the same vehicle and press «Compare».",
 "Escolha duas sessões do mesmo veículo e clique em «Comparar»."
+],
+"Elige las lecturas grandes de la pantalla de manejo (hasta 9). Se recuerdan para la próxima vez.": [
+"Choose the big readings of the driving screen (up to 9). They are remembered for next time.",
+"Escolha as leituras grandes da tela de direção (até 9). Ficam salvas para a próxima vez."
 ],
 "Elige primero un servicio de la tabla.": [
 "Choose a service from the table first.",
@@ -1671,6 +1963,10 @@
 "Delete",
 "Excluir"
 ],
+"Eliminar caso": [
+"Delete case",
+"Excluir caso"
+],
 "Eliminar nota": [
 "Delete note",
 "Excluir nota"
@@ -1683,9 +1979,21 @@
 "Electrical",
 "Elétrico"
 ],
+"Empezar un caso nuevo": [
+"Start a new case",
+"Começar um caso novo"
+],
 "Empezar una conversación nueva": [
 "Start a new conversation",
 "Começar uma conversa nova"
+],
+"En crucero, el convertidor debería ir bloqueado (deslizamiento cercano a 0): si no, revisa el embrague del convertidor.": [
+"At cruise the converter should be locked (slip close to 0): if not, check the converter clutch.",
+"Em cruzeiro o conversor deveria estar travado (deslizamento perto de 0): se não, verifique a embreagem do conversor."
+],
+"Entiendo que son datos comunitarios sin verificar": [
+"I understand this is unverified community data",
+"Entendo que são dados comunitários não verificados"
 ],
 "Enviar": [
 "Send",
@@ -1719,6 +2027,10 @@
 "This is the engine or the transmission: the emission monitors are also reset (it would not pass an inspection until a drive cycle is completed).",
 "É o motor ou a transmissão: os monitores de emissões também são reiniciados (não passaria numa inspeção até completar um ciclo de condução)."
 ],
+"Es poco: es normal que los monitores sigan «Incomplete»; maneja unos días y vuelve a leer.": [
+"That's not much: it's normal for monitors to still be «Incomplete»; drive for a few days and read again.",
+"É pouco: é normal os monitores continuarem «Incomplete»; dirija alguns dias e leia de novo."
+],
 "Escanea los módulos para ver la red.": [
 "Scan the modules to see the network.",
 "Varra os módulos para ver a rede."
@@ -1747,9 +2059,17 @@
 "{0} scan: {1} modules responded",
 "Varredura {0}: {1} módulos responderam"
 ],
+"Esconder / mostrar el menú (Ctrl+B)": [
+"Hide / show the menu (Ctrl+B)",
+"Esconder / mostrar o menu (Ctrl+B)"
+],
 "Escribe la lectura del tablero (km o millas)": [
 "Type the dashboard reading (km or miles)",
 "Digite a leitura do painel (km ou milhas)"
+],
+"Escribe la medición para ver la corrección.": [
+"Type the measurement to see the correction.",
+"Digite a medição para ver a correção."
 ],
 "Espera a la IA": [
 "Wait for the AI",
@@ -1779,6 +2099,10 @@
 "Status 0x{0} · {1}",
 "Status 0x{0} · {1}"
 ],
+"Estado de la transmisión": [
+"Transmission status",
+"Estado da transmissão"
+],
 "Estado del sistema de combustible": [
 "Fuel system status",
 "Estado do sistema de combustível"
@@ -1786,6 +2110,14 @@
 "Estado: {0} · {1} sesión(es) · {2} conversación(es)": [
 "Status: {0} · {1} session(s) · {2} conversation(s)",
 "Estado: {0} · {1} sessão(ões) · {2} conversa(s)"
+],
+"Este auto ya tiene el caso #{0}: {1}.": [
+"This car already has case #{0}: {1}.",
+"Este carro já tem o caso #{0}: {1}."
+],
+"Este auto ya tiene un caso guardado: {0}.": [
+"This car already has a saved case: {0}.",
+"Este carro já tem um caso salvo: {0}."
 ],
 "Este caso todavía no tiene chat con la IA.": [
 "This case has no AI chat yet.",
@@ -1818,6 +2150,10 @@
 "Evidencia medida": [
 "Measured evidence",
 "Evidências medidas"
+],
+"Expandir el copiloto a toda la ventana (Ctrl+Shift+E). También puedes arrastrar su borde izquierdo.": [
+"Expand the copilot to the whole window (Ctrl+Shift+E). You can also drag its left edge.",
+"Expandir o copiloto para a janela inteira (Ctrl+Shift+E). Você também pode arrastar a borda esquerda."
 ],
 "Explain Freeze Frame": [
 "Explain Freeze Frame",
@@ -1858,6 +2194,10 @@
 "Exportar {0}": [
 "Export {0}",
 "Exportar {0}"
+],
+"Fabricante": [
+"Manufacturer",
+"Fabricante"
 ],
 "Falla de encendido aleatoria/múltiple": [
 "Random/multiple misfire",
@@ -1915,9 +2255,21 @@
 "The {0} API key is missing ({1}). Set it in Settings or with `vektor config --set-{2}-key`, or choose another provider that already has a key.",
 "Falta a chave de API de {0} ({1}). Configure-a em Configurações ou com `vektor config --set-{2}-key`, ou escolha outro provedor que já tenha chave."
 ],
+"Faltan año, marca o modelo para consultar recalls.": [
+"Year, make or model is missing to look up recalls.",
+"Faltam ano, marca ou modelo para consultar recalls."
+],
 "Fecha": [
 "Date",
 "Data"
+],
+"Ficha no disponible: {0}": [
+"Spec sheet not available: {0}",
+"Ficha não disponível: {0}"
+],
+"Ficha técnica y recalls (NHTSA)": [
+"Spec sheet and recalls (NHTSA)",
+"Ficha técnica e recalls (NHTSA)"
 ],
 "Fijar (siempre se adjunta al análisis)": [
 "Pin (always attached to the analysis)",
@@ -1983,9 +2335,29 @@
 "Source",
 "Fonte"
 ],
+"Fíjate en el ajuste de combustible (STFT/LTFT): muy positivo en ralentí y normal en crucero apunta a fuga de vacío.": [
+"Look at fuel trims (STFT/LTFT): very positive at idle and normal at cruise points to a vacuum leak.",
+"Observe o ajuste de combustível (STFT/LTFT): muito positivo em marcha lenta e normal em cruzeiro indica vazamento de vácuo."
+],
+"Graba el mismo trayecto en frío y en caliente y compara: marcha comandada vs actual y deslizamiento.": [
+"Record the same route cold and warm and compare: commanded vs current gear and slip.",
+"Grave o mesmo trajeto a frio e a quente e compare: marcha comandada vs atual e deslizamento."
+],
+"Grabación de banco guardada: {0} ({1} intercambios)": [
+"Bench recording saved: {0} ({1} exchanges)",
+"Gravação de bancada salva: {0} ({1} trocas)"
+],
 "Grabando sesión #{0} en SQLite ({1})": [
 "Recording session #{0} to SQLite ({1})",
 "Gravando a sessão #{0} no SQLite ({1})"
+],
+"Grabar las respuestas del auto para el modo banco": [
+"Record the car's responses for bench mode",
+"Gravar as respostas do carro para o modo bancada"
+],
+"Guarda cada comando y su respuesta al desconectar, en la carpeta de datos local. Luego elige «Banco: …» en Puerto para usar la app con esos datos sin el auto. Contiene el VIN y los códigos: no se envía a ningún lado.": [
+"Saves every command and its response on disconnect, in the local data folder. Then choose «Bench: …» in Port to use the app with that data without the car. It contains the VIN and the codes: it is never sent anywhere.",
+"Salva cada comando e sua resposta ao desconectar, na pasta de dados local. Depois escolha «Bancada: …» em Porta para usar o app com esses dados sem o carro. Contém o VIN e os códigos: não é enviado a lugar nenhum."
 ],
 "Guarda y cambia de carro aquí": [
 "Save and switch cars here",
@@ -2006,6 +2378,14 @@
 "Guardar": [
 "Save",
 "Salvar"
+],
+"Guardar calibración": [
+"Save calibration",
+"Salvar calibração"
+],
+"Guardar de todos modos": [
+"Save anyway",
+"Salvar mesmo assim"
 ],
 "Guardar en SQLite": [
 "Save to SQLite",
@@ -2034,6 +2414,10 @@
 "Guardar y empezar caso nuevo": [
 "Save and start a new case",
 "Salvar e começar caso novo"
+],
+"Hallazgos": [
+"Findings",
+"Achados"
 ],
 "Haz el borrado con el motor apagado y la llave en ON (muchos módulos lo rechazan en marcha).": [
 "Clear with the engine off and the key ON (many modules reject it while running).",
@@ -2107,9 +2491,21 @@
 "Start",
 "Início"
 ],
+"Inspecciona sensor, tono/anillo magnético y rodamiento de esa rueda (suciedad, juego, óxido).": [
+"Inspect that wheel's sensor, tone/magnetic ring and bearing (dirt, play, rust).",
+"Inspecione sensor, anel magnético e rolamento dessa roda (sujeira, folga, ferrugem)."
+],
+"Instrumento": [
+"Instrument",
+"Instrumento"
+],
 "Intentos": [
 "Attempts",
 "Tentativas"
+],
+"Intercambia bobina/bujía del cilindro sospechoso y mira si el misfire se mueve.": [
+"Swap the coil/spark plug of the suspect cylinder and see if the misfire moves.",
+"Troque bobina/vela do cilindro suspeito e veja se o misfire muda de cilindro."
 ],
 "Intervalo: {0}": [
 "Interval: {0}",
@@ -2159,6 +2555,10 @@
 "The AI wants to read the car",
 "A IA quer ler o carro"
 ],
+"La caja golpea o tironea en los primeros minutos y mejora al calentar.": [
+"The gearbox bangs or jerks in the first minutes and improves when warm.",
+"A caixa bate ou dá tranco nos primeiros minutos e melhora ao aquecer."
+],
 "La captura #{0} no existe": [
 "Capture #{0} does not exist",
 "A captura #{0} não existe"
@@ -2179,6 +2579,10 @@
 "The image is {0} MB; the maximum is {1} MB.",
 "A imagem tem {0} MB; o máximo é {1} MB."
 ],
+"La más baja es la {0} ({1} psi). Revisa fugas o válvula.": [
+"The lowest is the {0} ({1} psi). Check for leaks or the valve.",
+"A mais baixa é a {0} ({1} psi). Verifique vazamentos ou a válvula."
+],
 "La nota necesita un título": [
 "The note needs a title",
 "A nota precisa de um título"
@@ -2190,6 +2594,10 @@
 "Las fotos no están disponibles en esta ventana.": [
 "Photos are not available in this window.",
 "As fotos não estão disponíveis nesta janela."
+],
+"Las presiones de OBDb son comunitarias: confirma con manómetro y calibra la señal en «Módulos / DIDs» (doble clic en la fila) para que pase a «verificada en este auto».": [
+"OBDb pressures are community data: confirm with a gauge and calibrate the signal in «Modules / DIDs» (double-click the row) so it becomes «verified on this car».",
+"As pressões do OBDb são comunitárias: confirme com manômetro e calibre o sinal em «Módulos / DIDs» (duplo clique na linha) para que passe a «verificada neste carro»."
 ],
 "Las ~50 direcciones donde suelen estar airbag, ABS, TPMS, carrocería y tablero (unos 10–20 s)": [
 "The ~50 addresses where airbag, ABS, TPMS, body and cluster usually are (about 10–20 s)",
@@ -2231,6 +2639,10 @@
 "DID read failed",
 "Falha na leitura de DIDs"
 ],
+"Lectura de la app": [
+"App reading",
+"Leitura do app"
+],
 "Lectura del tablero": [
 "Dashboard reading",
 "Leitura do painel"
@@ -2247,6 +2659,10 @@
 "Extended readings",
 "Leituras estendidas"
 ],
+"Lee los DIDs (Mode 22) entre ciclos Mode 01 mientras hay sesión": [
+"Reads the DIDs (Mode 22) between Mode 01 cycles while a session runs",
+"Lê os DIDs (Mode 22) entre ciclos Mode 01 enquanto há sessão"
+],
 "Leer ahora": [
 "Read now",
 "Ler agora"
@@ -2254,6 +2670,10 @@
 "Leer pruebas": [
 "Read tests",
 "Ler testes"
+],
+"Leer transmisión y ruedas cada segundo": [
+"Read transmission and wheels every second",
+"Ler transmissão e rodas a cada segundo"
 ],
 "Leyendo…": [
 "Reading…",
@@ -2274,6 +2694,10 @@
 "Leído {0}: {1} pruebas de {2} monitores{3}.": [
 "Read {0}: {1} tests from {2} monitors{3}.",
 "Lido {0}: {1} testes de {2} monitores{3}."
+],
+"Limpiar": [
+"Clear",
+"Limpar"
 ],
 "Listas de códigos Hyundai/Kia de sitios de refacciones": [
 "Hyundai/Kia code lists from parts websites",
@@ -2307,6 +2731,10 @@
 "Permanent codes ({0}) are not cleared: the ECU removes them by itself.\n\n",
 "Os permanentes ({0}) não são apagados: a ECU os remove sozinha.\n\n"
 ],
+"Los recalls de NHTSA se consultan por año/marca/modelo: no confirman si ESTE VIN está incluido en la campaña ni si ya se reparó. Verifícalo con el VIN en nhtsa.gov/recalls o en un concesionario.": [
+"NHTSA recalls are looked up by year/make/model: they do not confirm whether THIS VIN is included in the campaign or whether it was already repaired. Check it with the VIN at nhtsa.gov/recalls or at a dealer.",
+"Os recalls do NHTSA são consultados por ano/marca/modelo: não confirmam se ESTE VIN está incluído na campanha nem se já foi reparado. Verifique com o VIN em nhtsa.gov/recalls ou numa concessionária."
+],
 "Los resultados se enviarán a la IA como tu siguiente mensaje. El VIN nunca se envía.": [
 "The results will be sent to the AI as your next message. The VIN is never sent.",
 "Os resultados serão enviados à IA como sua próxima mensagem. O VIN nunca é enviado."
@@ -2331,6 +2759,10 @@
 "MS-CAN was not scanned: this car uses 29-bit addresses on the main bus",
 "O MS-CAN não foi varrido: este carro usa endereços de 29 bits no barramento principal"
 ],
+"Maneja en recta a velocidad constante y compara las 4 velocidades de rueda: la que difiere o cae a 0 es la del sensor sospechoso.": [
+"Drive straight at constant speed and compare the 4 wheel speeds: the one that differs or drops to 0 is the suspect sensor.",
+"Dirija em reta a velocidade constante e compare as 4 velocidades das rodas: a que difere ou cai a 0 é a do sensor suspeito."
+],
 "Mantenimiento": [
 "Maintenance",
 "Manutenção"
@@ -2347,6 +2779,26 @@
 "Route markers",
 "Marcadores de rota"
 ],
+"Marcar la grabación automáticamente en cada alerta y DTC nuevo": [
+"Mark the recording automatically on each alert and new DTC",
+"Marcar a gravação automaticamente em cada alerta e DTC novo"
+],
+"Marcha actual": [
+"Current gear",
+"Marcha atual"
+],
+"Marcha actual / comandada": [
+"Current / commanded gear",
+"Marcha atual / comandada"
+],
+"Marcha comandada": [
+"Commanded gear",
+"Marcha comandada"
+],
+"Marcha comandada {0}, actual {1}": [
+"Commanded gear {0}, current {1}",
+"Marcha comandada {0}, atual {1}"
+],
 "Margen": [
 "Margin",
 "Margem"
@@ -2359,9 +2811,17 @@
 "Measurement",
 "Medição"
 ],
+"Medición real": [
+"Real measurement",
+"Medição real"
+],
 "Medir": [
 "Measure",
 "Medir"
+],
+"Menú": [
+"Menu",
+"Menu"
 ],
 "Mezcla de combustible": [
 "Fuel mixture",
@@ -2370,6 +2830,26 @@
 "Mi auto": [
 "My car",
 "Meu carro"
+],
+"Mide caída de tensión en positivo y masa durante el arranque (<0.5 V cada uno).": [
+"Measure voltage drop on positive and ground while cranking (<0.5 V each).",
+"Meça a queda de tensão no positivo e no terra durante a partida (<0.5 V cada um)."
+],
+"Mide con manómetro en frío y compara con la etiqueta de la puerta.": [
+"Measure cold with a gauge and compare with the door label.",
+"Meça a frio com manômetro e compare com a etiqueta da porta."
+],
+"Mide con un instrumento en el mismo momento y en las mismas condiciones que la lectura (motor, temperatura, auto detenido…). La corrección se aplica sólo a este auto (VIN): el perfil no cambia y la señal pasa a «verificada en este auto». Con dos mediciones a valores distintos se ajusta también la pendiente.": [
+"Measure with an instrument at the same moment and in the same conditions as the reading (engine, temperature, car stopped…). The correction applies to this car (VIN) only: the profile does not change and the signal becomes \"verified on this car\". With two measurements at different values the slope is fitted too.",
+"Meça com um instrumento no mesmo momento e nas mesmas condições da leitura (motor, temperatura, carro parado…). A correção vale só para este carro (VIN): o perfil não muda e o sinal passa a «verificada neste carro». Com duas medições em valores diferentes, a inclinação também é ajustada."
+],
+"Mide las 4 llantas y la de refacción con manómetro, en frío, contra la etiqueta de la puerta.": [
+"Measure all 4 tires and the spare with a gauge, cold, against the door label.",
+"Meça os 4 pneus e o estepe com manômetro, a frio, contra a etiqueta da porta."
+],
+"Mide presión de combustible si el ajuste es positivo en todos los regímenes.": [
+"Measure fuel pressure if the trim is positive at all RPMs.",
+"Meça a pressão de combustível se o ajuste for positivo em todos os regimes."
 ],
 "Midiendo…": [
 "Measuring…",
@@ -2386,6 +2866,14 @@
 "Modo": [
 "Mode",
 "Modo"
+],
+"Modo sin conexión (--offline): sólo se muestra la copia guardada": [
+"Offline mode (--offline): only the saved copy is shown",
+"Modo sem conexão (--offline): só a cópia salva é mostrada"
+],
+"Modo sin conexión y sin recalls guardados para este modelo.": [
+"Offline mode and no recalls saved for this model.",
+"Modo sem conexão e sem recalls salvos para este modelo."
 ],
 "Monitor": [
 "Monitor",
@@ -2443,9 +2931,17 @@
 "Engine cold / warming up",
 "Motor frio / aquecendo"
 ],
+"Muestra sólo esta tabla, a toda la altura de la vista (Esc para volver)": [
+"Shows only this table, using the full height of the view (Esc to go back)",
+"Mostra só esta tabela, com toda a altura da tela (Esc para voltar)"
+],
 "Muestras": [
 "Samples",
 "Amostras"
+],
+"Muestrear con la sesión": [
+"Sample with the session",
+"Amostrar com a sessão"
 ],
 "Muestrear con la sesión (Mode 22 entre ciclos Mode 01)": [
 "Sample with the session (Mode 22 between Mode 01 cycles)",
@@ -2527,6 +3023,18 @@
 "N/A — the vehicle does not support these PIDs",
 "N/A — o veículo não suporta estes PIDs"
 ],
+"NHTSA, consultado {0}": [
+"NHTSA, queried {0}",
+"NHTSA, consultado {0}"
+],
+"NHTSA: ficha actualizada, {0} recall(s)": [
+"NHTSA: spec sheet updated, {0} recall(s)",
+"NHTSA: ficha atualizada, {0} recall(s)"
+],
+"NHTSA: ficha no disponible, {0} recall(s)": [
+"NHTSA: spec sheet not available, {0} recall(s)",
+"NHTSA: ficha não disponível, {0} recall(s)"
+],
 "NHTSA: {0} recalls, {1} nuevos guardados como boletines": [
 "NHTSA: {0} recalls, {1} new saved as bulletins",
 "NHTSA: {0} recalls, {1} novos salvos como boletins"
@@ -2570,6 +3078,10 @@
 "Ninguno (sólo OBD-II genérico)": [
 "None (generic OBD-II only)",
 "Nenhum (só OBD-II genérico)"
+],
+"Ningún código relacionado ({0}).": [
+"No related codes ({0}).",
+"Nenhum código relacionado ({0})."
 ],
 "Ningún módulo contestó en este bus.": [
 "No module answered on this bus.",
@@ -2707,6 +3219,10 @@
 "Could not create the PDF",
 "Não foi possível criar o PDF"
 ],
+"No se pudo eliminar": [
+"Could not delete",
+"Não foi possível excluir"
+],
 "No se pudo escanear: {0}": [
 "Could not scan: {0}",
 "Não foi possível varrer: {0}"
@@ -2718,6 +3234,14 @@
 "No se pudo guardar": [
 "Could not save",
 "Não foi possível salvar"
+],
+"No se pudo guardar la calibración": [
+"Could not save the calibration",
+"Não foi possível salvar a calibração"
+],
+"No se pudo guardar la grabación de banco: {0}": [
+"Could not save the bench recording: {0}",
+"Não foi possível salvar a gravação de bancada: {0}"
 ],
 "No se pudo guardar la key: {0}": [
 "Could not save the key: {0}",
@@ -2739,9 +3263,17 @@
 "Could not restart",
 "Não foi possível reiniciar"
 ],
+"No se puede calibrar": [
+"Cannot calibrate",
+"Não é possível calibrar"
+],
 "No soportado por la ECU": [
 "Not supported by the ECU",
 "Não suportado pela ECU"
+],
+"Normal durante un cambio. Si persiste, la caja no está entrando en la marcha pedida (patina o falla un solenoide).": [
+"Normal during a shift. If it persists, the gearbox is not engaging the requested gear (slipping or a failing solenoid).",
+"Normal durante uma troca. Se persistir, a caixa não está engatando a marcha pedida (patina ou falha um solenoide)."
 ],
 "Nota": [
 "Note",
@@ -2754,6 +3286,10 @@
 "Nota de la captura (opcional)": [
 "Capture note (optional)",
 "Nota da captura (opcional)"
+],
+"Nota eliminada": [
+"Note deleted",
+"Nota excluída"
 ],
 "Nota rápida (ej. subida con carga)": [
 "Quick note (e.g. uphill under load)",
@@ -2787,6 +3323,14 @@
 "New case",
 "Novo caso"
 ],
+"OBD-II estándar": [
+"Standard OBD-II",
+"OBD-II padrão"
+],
+"OBDb comunitaria, sin verificar": [
+"OBDb community, unverified",
+"OBDb comunitária, sem verificar"
+],
 "ODÓMETRO": [
 "ODOMETER",
 "HODÔMETRO"
@@ -2815,6 +3359,10 @@
 "Odometer: {0}",
 "Hodômetro: {0}"
 ],
+"Olvida qué peticiones «no existen» en este auto (NRC 0x11/0x12/0x31): la próxima lectura vuelve a probarlas todas.": [
+"Forgets which requests \"do not exist\" on this car (NRC 0x11/0x12/0x31): the next read tries them all again.",
+"Esquece quais pedidos «não existem» neste carro (NRC 0x11/0x12/0x31): a próxima leitura tenta todos de novo."
+],
 "Opcional: aceite 5W-30, taller, costo…": [
 "Optional: 5W-30 oil, shop, cost…",
 "Opcional: óleo 5W-30, oficina, custo…"
@@ -2839,6 +3387,10 @@
 "Other modules…",
 "Outros módulos…"
 ],
+"PIDs 0131 (distancia), 0130 (calentamientos) y 014E (tiempo) desde el último borrado de códigos. Un corte de batería también los reinicia.": [
+"PIDs 0131 (distance), 0130 (warm-ups) and 014E (time) since codes were last cleared. A battery disconnect also resets them.",
+"PIDs 0131 (distância), 0130 (aquecimentos) e 014E (tempo) desde o último apagamento de códigos. Um corte de bateria também os reinicia."
+],
 "Para cada testigo: qué módulo lo controla, si su código se pudo leer y qué significa, qué revisar primero (con pruebas físicas) y si es seguro manejar. Si el módulo de un testigo no se pudo leer, dilo claramente y explica cómo leerlo. Menciona recalls de `safety` relacionados.": [
 "For each warning light: which module controls it, whether its code could be read and what it means, what to check first (with physical tests) and whether it is safe to drive. If a light's module could not be read, say so clearly and explain how to read it. Mention related `safety` recalls.",
 "Para cada luz de aviso: qual módulo a controla, se o código pôde ser lido e o que significa, o que verificar primeiro (com testes físicos) e se é seguro dirigir. Se o módulo de uma luz não pôde ser lido, diga isso claramente e explique como lê-lo. Mencione recalls de `safety` relacionados."
@@ -2858,6 +3410,10 @@
 "Parámetro": [
 "Parameter",
 "Parâmetro"
+],
+"Parámetros de Driving": [
+"Driving parameters",
+"Parâmetros de Driving"
 ],
 "Paso": [
 "Step",
@@ -2886,6 +3442,10 @@
 "Perfil desactivado.": [
 "Profile disabled.",
 "Perfil desativado."
+],
+"Perfil: {0}": [
+"Profile: {0}",
+"Perfil: {0}"
 ],
 "Periodo del sensor": [
 "Sensor period",
@@ -2927,9 +3487,21 @@
 "Plate, customer and case notes…",
 "Placa, cliente e notas do caso…"
 ],
+"Planta": [
+"Plant",
+"Fábrica"
+],
 "Por defecto {0}": [
 "Default {0}",
 "Padrão {0}"
+],
+"Por encima de {0} °C el aceite se degrada rápido.": [
+"Above {0} °C the fluid degrades quickly.",
+"Acima de {0} °C o óleo se degrada rápido."
+],
+"Por síntoma": [
+"By symptom",
+"Por sintoma"
 ],
 "Porcentaje de etanol": [
 "Ethanol percentage",
@@ -2971,6 +3543,10 @@
 "Question",
 "Pergunta"
 ],
+"Pregunta por actualizaciones o reinicio de adaptaciones del fabricante (TSB) para ese modelo.": [
+"Ask about manufacturer updates or adaptation resets (TSB) for that model.",
+"Pergunte por atualizações ou reinício de adaptações do fabricante (TSB) para esse modelo."
+],
 "Pregunta sobre el snapshot… (Ctrl+Enter envía · Ctrl+V pega una foto)": [
 "Ask about the snapshot… (Ctrl+Enter sends · Ctrl+V pastes a photo)",
 "Pergunte sobre o snapshot… (Ctrl+Enter envia · Ctrl+V cola uma foto)"
@@ -2978,6 +3554,10 @@
 "Pregunta sobre el snapshot… (Ctrl+Enter para enviar)": [
 "Ask about the snapshot… (Ctrl+Enter to send)",
 "Pergunte sobre o snapshot… (Ctrl+Enter para enviar)"
+],
+"Pregunta sobre el snapshot… (Enter envía · Shift+Enter nueva línea · Ctrl+V pega una foto)": [
+"Ask about the snapshot… (Enter sends · Shift+Enter new line · Ctrl+V pastes a photo)",
+"Pergunte sobre o snapshot… (Enter envia · Shift+Enter nova linha · Ctrl+V cola uma foto)"
 ],
 "Preguntando a los módulos…": [
 "Asking the modules…",
@@ -2990,6 +3570,14 @@
 "Preparando el reporte…": [
 "Preparing the report…",
 "Preparando o relatório…"
+],
+"Presiones parejas": [
+"Even pressures",
+"Pressões equilibradas"
+],
+"Presión 0: el sensor TPMS no transmite (batería agotada, sensor dañado o sin aprender). Un testigo de llantas sin código suele ser esto.": [
+"Pressure 0: the TPMS sensor is not transmitting (dead battery, damaged or not learned). A tire light with no code is usually this.",
+"Pressão 0: o sensor TPMS não transmite (bateria esgotada, sensor danificado ou não aprendido). Uma luz de pneus sem código costuma ser isso."
 ],
 "Presión absoluta del colector (MAP)": [
 "Manifold absolute pressure (MAP)",
@@ -3015,6 +3603,14 @@
 "Boost pressure · Bank 2",
 "Pressão de sobrealimentação · Banco 2"
 ],
+"Presión y temperatura de llantas": [
+"Tire pressure and temperature",
+"Pressão e temperatura dos pneus"
+],
+"Presión {0}": [
+"Pressure {0}",
+"Pressão {0}"
+],
 "Privacidad y alertas": [
 "Privacy and alerts",
 "Privacidade e alertas"
@@ -3026,6 +3622,10 @@
 "Probar": [
 "Test",
 "Testar"
+],
+"Probar la API key": [
+"Test the API key",
+"Testar a API key"
 ],
 "Procedimiento": [
 "Procedure",
@@ -3087,6 +3687,10 @@
 "Battery and charging test",
 "Teste de bateria e carga"
 ],
+"Prueba de consumo parásito con el auto dormido (<50 mA típico).": [
+"Parasitic draw test with the car asleep (<50 mA typical).",
+"Teste de consumo parasita com o carro dormindo (<50 mA típico)."
+],
 "Prueba del fabricante 0x{0}": [
 "Manufacturer test 0x{0}",
 "Teste do fabricante 0x{0}"
@@ -3103,6 +3707,10 @@
 "Recommended physical tests",
 "Testes físicos recomendados"
 ],
+"Pruebas físicas sugeridas": [
+"Suggested physical checks",
+"Testes físicos sugeridos"
+],
 "Puerto": [
 "Port",
 "Porta"
@@ -3114,6 +3722,14 @@
 "Pulsa «Capture Snapshot & Ask AI» o un chip para analizar la telemetría actual. Después puedes hacer preguntas de seguimiento.": [
 "Press «Capture Snapshot & Ask AI» or a chip to analyze the current telemetry. Then you can ask follow-up questions.",
 "Clique em «Capture Snapshot & Ask AI» ou num chip para analisar a telemetria atual. Depois você pode fazer perguntas de acompanhamento."
+],
+"Pulsa «Leer ahora» o espera el muestreo (~10 s).": [
+"Press «Read now» or wait for sampling (~10 s).",
+"Clique em «Ler agora» ou aguarde a amostragem (~10 s)."
+],
+"Pulsa «Leer ahora» o espera el muestreo.": [
+"Press «Read now» or wait for sampling.",
+"Clique em «Ler agora» ou aguarde a amostragem."
 ],
 "Pulsa «Medir» y ENCIENDE el motor en los siguientes 10 segundos.": [
 "Press «Measure» and START the engine within the next 10 seconds.",
@@ -3134,6 +3750,10 @@
 "Quitar": [
 "Remove",
 "Remover"
+],
+"Quitar calibración": [
+"Remove calibration",
+"Remover calibração"
 ],
 "Qué se reparó entre ambas sesiones (p.ej. «reemplacé manguera PCV y limpié el MAF»): se envía a la IA con la comparación": [
 "What was repaired between both sessions (e.g. «replaced the PCV hose and cleaned the MAF»): sent to the AI with the comparison",
@@ -3159,6 +3779,10 @@
 "Idle",
 "Marcha lenta"
 ],
+"Ralentí inestable o falla de encendido": [
+"Rough idle or misfire",
+"Marcha lenta instável ou falha de ignição"
+],
 "Rango esperado": [
 "Expected range",
 "Faixa esperada"
@@ -3167,9 +3791,17 @@
 "Ready",
 "Pronto"
 ],
+"Recalls": [
+"Recalls",
+"Recalls"
+],
 "Recalls NHTSA": [
 "NHTSA recalls",
 "Recalls NHTSA"
+],
+"Recalls de {0}: {1}": [
+"Recalls for {0}: {1}",
+"Recalls de {0}: {1}"
 ],
 "Recargar perfiles": [
 "Reload profiles",
@@ -3243,6 +3875,10 @@
 "Re-reading {0}…",
 "Relendo {0}…"
 ],
+"Remedio: {0}": [
+"Remedy: {0}",
+"Solução: {0}"
+],
 "Reparación": [
 "Repair",
 "Reparo"
@@ -3267,6 +3903,10 @@
 "Report for the mechanic with engine and module codes, monitors, readings, battery, fuel economy, maintenance and the AI conclusion",
 "Relatório para a oficina com códigos do motor e dos módulos, monitores, leituras, bateria, consumo, manutenção e a conclusão da IA"
 ],
+"Repositorio (Marca-Modelo)": [
+"Repository (Make-Model)",
+"Repositório (Marca-Modelo)"
+],
 "Reposo": [
 "Rest",
 "Repouso"
@@ -3278,6 +3918,10 @@
 "Reproducción": [
 "Playback",
 "Reprodução"
+],
+"Requiere conexión a internet": [
+"Requires an internet connection",
+"Requer conexão à internet"
 ],
 "Respuesta KWP 18 inválida: {0}": [
 "Invalid KWP 18 response: {0}",
@@ -3295,6 +3939,26 @@
 "Results",
 "Resultados"
 ],
+"Resumen": [
+"Summary",
+"Resumo"
+],
+"Retomado el caso #{0} de este auto.": [
+"Resumed case #{0} for this car.",
+"Retomado o caso #{0} deste carro."
+],
+"Retomado el caso {0}.": [
+"Resumed case {0}.",
+"Retomado o caso {0}."
+],
+"Revisa el cableado del sensor en la zona de la suspensión (roces, conector con agua).": [
+"Check the sensor wiring around the suspension (chafing, water in the connector).",
+"Verifique a fiação do sensor na região da suspensão (atrito, conector com água)."
+],
+"Revisa el enfriador de caja (radiador/intercambiador) y sus mangueras: obstrucción o fuga.": [
+"Check the transmission cooler (radiator/heat exchanger) and its hoses: blockage or leak.",
+"Verifique o radiador da caixa (trocador de calor) e suas mangueiras: obstrução ou vazamento."
+],
 "Revisa el resultado": [
 "Check the result",
 "Confira o resultado"
@@ -3303,6 +3967,10 @@
 "Review the attached photo(s) and relate them to the car's data.",
 "Analise a(s) foto(s) anexada(s) e relacione-as com os dados do carro."
 ],
+"Revisa nivel y estado del ATF a temperatura de operación (color, olor a quemado, limalla).": [
+"Check ATF level and condition at operating temperature (color, burnt smell, metal particles).",
+"Verifique nível e estado do ATF na temperatura de operação (cor, cheiro de queimado, limalha)."
+],
 "Revisión de frenos (balatas y discos)": [
 "Brake inspection (pads and rotors)",
 "Revisão dos freios (pastilhas e discos)"
@@ -3310,6 +3978,18 @@
 "Rotación y presión de llantas": [
 "Tire rotation and pressure",
 "Rodízio e calibragem dos pneus"
+],
+"Rueda {0}": [
+"Wheel {0}",
+"Roda {0}"
+],
+"Rueda —": [
+"Wheel —",
+"Roda —"
+],
+"Ruedas y TPMS": [
+"Wheels & TPMS",
+"Rodas e TPMS"
 ],
 "Ruta de imagen inválida.": [
 "Invalid image path.",
@@ -3323,6 +4003,10 @@
 "SQLite · session #{0} · {1} · {2} samples",
 "SQLite · sessão #{0} · {1} · {2} amostras"
 ],
+"STFT + LTFT": [
+"STFT + LTFT",
+"STFT + LTFT"
+],
 "STFT Banco 1": [
 "STFT Bank 1",
 "STFT Banco 1"
@@ -3335,6 +4019,10 @@
 "One opens when you connect a car",
 "Um é aberto ao conectar um carro"
 ],
+"Se borran sus datos (placa, cliente, notas y punto de control), {0} foto(s) y {1} consulta(s) pendiente(s) a la IA. No se puede deshacer.": [
+"Its data (plate, customer, notes and checkpoint), {0} photo(s) and {1} pending AI question(s) are deleted. This cannot be undone.",
+"São apagados os dados (placa, cliente, notas e ponto de controle), {0} foto(s) e {1} consulta(s) pendente(s) à IA. Não pode ser desfeito."
+],
 "Se borrarán:\n{0}\n\nEsto también:\n  • apaga la luz de check engine (MIL);\n  • borra el freeze frame (los datos de cuando apareció la falla);\n  • reinicia los monitores de emisiones: quedarán «Incomplete» y el auto no pasará una verificación hasta completar ciclos de manejo;\n  • reinicia la distancia desde el borrado (el odómetro estimado se ajusta solo).\n\n": [
 "This will clear:\n{0}\n\nIt also:\n  • turns off the check engine light (MIL);\n  • erases the freeze frame (the data from when the fault appeared);\n  • resets the emission monitors: they will be «Incomplete» and the car will not pass an inspection until it completes drive cycles;\n  • resets the distance since clear (the estimated odometer adjusts itself).\n\n",
 "Serão apagados:\n{0}\n\nIsso também:\n  • apaga a luz de injeção (MIL);\n  • apaga o freeze frame (os dados de quando a falha apareceu);\n  • reinicia os monitores de emissões: ficarão «Incomplete» e o carro não passará numa inspeção até completar ciclos de condução;\n  • reinicia a distância desde a limpeza (o hodômetro estimado se ajusta sozinho).\n\n"
@@ -3342,6 +4030,10 @@
 "Se calcula con las sesiones grabadas (● Grabar) de al menos 1 km.": [
 "Calculated from recorded sessions (● Record) of at least 1 km.",
 "Calculado com as sessões gravadas (● Gravar) de pelo menos 1 km."
+],
+"Se conservan, ya sin caso, {0} sesión(es) grabada(s) y {1} conversación(es) con la IA.": [
+"{0} recorded session(s) and {1} AI conversation(s) are kept, no longer linked to a case.",
+"São mantidas, sem caso, {0} sessão(ões) gravada(s) e {1} conversa(s) com a IA."
 ],
 "Se desconectó el vLinker FS.": [
 "The vLinker FS was disconnected.",
@@ -3370,6 +4062,10 @@
 "Se puede conducir": [
 "Safe to drive",
 "Pode dirigir"
+],
+"Se repara con actualización remota (OTA).": [
+"Fixed with an over-the-air (OTA) update.",
+"Corrigido com atualização remota (OTA)."
 ],
 "Seguimiento de códigos": [
 "Code tracking",
@@ -3507,6 +4203,10 @@
 "Signal",
 "Sinal"
 ],
+"Señales comunitarias de github.com/OBDb (CC BY-SA 4.0), sin verificar en tu auto": [
+"Community signals from github.com/OBDb (CC BY-SA 4.0), not verified on your car",
+"Sinais comunitários de github.com/OBDb (CC BY-SA 4.0), não verificados no seu carro"
+],
 "Señales de la gráfica": [
 "Chart signals",
 "Sinais do gráfico"
@@ -3515,9 +4215,17 @@
 "Signals · separate axes (dotted line = compared session)",
 "Sinais · eixos separados (linha pontilhada = sessão comparada)"
 ],
+"Si el perfil de OBDb de ese auto todavía no está guardado, se descarga solo en segundo plano (necesita internet). Comunitario, sin verificar.": [
+"If that car's OBDb profile is not saved yet, it is downloaded in the background (needs internet). Community data, unverified.",
+"Se o perfil do OBDb desse carro ainda não estiver salvo, ele é baixado em segundo plano (precisa de internet). Comunitário, não verificado."
+],
 "Si el puerto no aparece: `sudo usermod -aG dialout $USER` (y volver a iniciar sesión) y desactivar ModemManager si captura /dev/ttyUSB0. Los perfiles «Simulador» funcionan sin el auto.": [
 "If the port does not show up: `sudo usermod -aG dialout $USER` (and log in again) and disable ModemManager if it grabs /dev/ttyUSB0. The «Simulator» profiles work without the car.",
 "Se a porta não aparecer: `sudo usermod -aG dialout $USER` (e entre de novo na sessão) e desative o ModemManager se ele capturar /dev/ttyUSB0. Os perfis «Simulador» funcionam sem o carro."
+],
+"Si hay códigos de solenoide o de relación de marcha en el TCM, revisa conector y resistencia del solenoide antes de cambiar piezas.": [
+"If the TCM has solenoid or gear-ratio codes, check the connector and solenoid resistance before replacing parts.",
+"Se há códigos de solenoide ou de relação de marcha no TCM, verifique conector e resistência do solenoide antes de trocar peças."
 ],
 "Si la ECU no expone 01A6, Vektor estima: odómetro = base + distancia desde borrado (0131). Escribe la lectura actual del tablero; la base se recalcula sola si alguien borra los códigos.": [
 "If the ECU does not expose 01A6, Vektor estimates: odometer = base + distance since clear (0131). Type the current dashboard reading; the base recalculates itself if someone clears the codes.",
@@ -3526,6 +4234,10 @@
 "Si la falla sigue presente, el código volverá. Hazlo con el motor APAGADO y el contacto en ON. No se puede deshacer; queda registrado como nota del vehículo.": [
 "If the fault is still there, the code will come back. Do it with the engine OFF and the ignition ON. It cannot be undone; it is logged as a vehicle note.",
 "Se a falha continuar, o código volta. Faça com o motor DESLIGADO e a ignição LIGADA. Não pode ser desfeito; fica registrado como nota do veículo."
+],
+"Si una presión sale 0 o no cambia: ese sensor no transmite (batería del sensor, ~7–10 años).": [
+"If a pressure reads 0 or never changes: that sensor is not transmitting (sensor battery, ~7–10 years).",
+"Se uma pressão marca 0 ou não muda: esse sensor não transmite (bateria do sensor, ~7–10 anos)."
 ],
 "Sigue sin conexión": [
 "Still offline",
@@ -3571,6 +4283,18 @@
 "Not connected",
 "Sem conexão"
 ],
+"Sin conexión a internet: la app funciona igual con el auto y lo guardado. Los análisis con IA, NHTSA, OBDb y probar API keys esperan a que vuelva la red.": [
+"No internet connection: the app works the same with the car and saved data. AI analysis, NHTSA, OBDb and testing API keys wait for the network.",
+"Sem conexão à internet: o app funciona igual com o carro e o que está salvo. As análises com IA, NHTSA, OBDb e testar API keys esperam a rede voltar."
+],
+"Sin conexión a internet: la app funciona igual con el auto y lo guardado. NHTSA, OBDb y probar API keys esperan a que vuelva la red; las preguntas al copiloto se guardan en la cola.": [
+"No internet connection: the app works the same with the car and saved data. NHTSA, OBDb and testing API keys wait for the network; copilot questions are saved in the queue.",
+"Sem conexão à internet: o app funciona igual com o carro e o que está salvo. NHTSA, OBDb e testar API keys esperam a rede voltar; as perguntas ao copiloto ficam na fila."
+],
+"Sin conexión a internet: las funciones en línea quedan en pausa": [
+"No internet connection: online features are paused",
+"Sem conexão à internet: as funções online ficam em pausa"
+],
 "Sin conexión — consulta en cola offline": [
 "Offline — query queued",
 "Sem conexão — consulta na fila offline"
@@ -3579,9 +4303,25 @@
 "Not connected: connect the vLinker FS to send requests.",
 "Sem conexão: conecte o vLinker FS para enviar requisições."
 ],
+"Sin código: suele ser llanta baja o de otra medida (gira más rápido), o sensor/tono de ABS sucio si salta. Compara en recta a velocidad constante.": [
+"No code: usually a low or different-size tire (spins faster), or a dirty ABS sensor/tone ring if it jumps. Compare on a straight road at constant speed.",
+"Sem código: costuma ser pneu baixo ou de outra medida (gira mais rápido), ou sensor/anel do ABS sujo se oscila. Compare em reta a velocidade constante."
+],
+"Sin datos de la transmisión todavía": [
+"No transmission data yet",
+"Sem dados da transmissão ainda"
+],
 "Sin datos: conecta el vLinker FS.": [
 "No data: connect the vLinker FS.",
 "Sem dados: conecte o vLinker FS."
+],
+"Sin diferencias importantes entre llantas.": [
+"No significant differences between tires.",
+"Sem diferenças importantes entre pneus."
+],
+"Sin escaneo de módulos en esta conexión: usa «Escanear módulos» en «Módulos / DIDs» para ver los códigos de {0}.": [
+"No module scan in this connection: use «Scan modules» in «Modules / DIDs» to see the codes of {0}.",
+"Sem varredura de módulos nesta conexão: use «Escanear módulos» em «Módulos / DIDs» para ver os códigos de {0}."
 ],
 "Sin freeze frame": [
 "No freeze frame",
@@ -3595,9 +4335,17 @@
 "No active recording",
 "Nenhuma gravação ativa"
 ],
+"Sin internet": [
+"No internet",
+"Sem internet"
+],
 "Sin perfil de DIDs": [
 "No DID profile",
 "Sem perfil de DIDs"
+],
+"Sin presiones todavía": [
+"No pressures yet",
+"Sem pressões ainda"
 ],
 "Sin vehículo": [
 "No vehicle",
@@ -3618,6 +4366,10 @@
 "Sincronizar cola": [
 "Sync queue",
 "Sincronizar fila"
+],
+"Sincronizar la cola del copiloto": [
+"Sync the copilot queue",
+"Sincronizar a fila do copiloto"
 ],
 "Sistema": [
 "System",
@@ -3695,6 +4447,10 @@
 "System: {0}",
 "Sistema: {0}"
 ],
+"Snapshot + IA": [
+"Snapshot + AI",
+"Snapshot + IA"
+],
 "Snapshot adjunto": [
 "Snapshot attached",
 "Snapshot anexado"
@@ -3711,13 +4467,29 @@
 "Overcharge (> 15.0 V)",
 "Sobrecarga (> 15.0 V)"
 ],
+"Síntoma": [
+"Symptom",
+"Sintoma"
+],
+"Síntoma y señales relacionadas": [
+"Symptom and related signals",
+"Sintoma e sinais relacionados"
+],
 "Sólo alertas (fallas y cerca del límite)": [
 "Alerts only (failures and near the limit)",
 "Só alertas (falhas e perto do limite)"
 ],
+"Sólo estas señales; el resto del perfil sigue cada ~10 s. Usa más el bus: desactívalo si la telemetría se pone lenta.": [
+"Only these signals; the rest of the profile stays at ~10 s. Uses more bus time: turn it off if telemetry gets slow.",
+"Só estes sinais; o resto do perfil continua a cada ~10 s. Usa mais o barramento: desative se a telemetria ficar lenta."
+],
 "Sólo este VIN": [
 "This VIN only",
 "Só este VIN"
+],
+"Sólo se importan los comandos que OBDb no excluye para ese año. Lista de repositorios: github.com/OBDb.": [
+"Only commands that OBDb does not exclude for that year are imported. Repository list: github.com/OBDb.",
+"Só são importados os comandos que o OBDb não exclui para esse ano. Lista de repositórios: github.com/OBDb."
 ],
 "Sólo {0} rpm: mantén el motor cerca de 2000 rpm y repite": [
 "Only {0} rpm: hold the engine near 2000 rpm and repeat",
@@ -3771,6 +4543,10 @@
 "Temperature",
 "Temperatura"
 ],
+"Temperatura ATF": [
+"ATF temperature",
+"Temperatura do ATF"
+],
 "Temperatura aire admisión (IAT)": [
 "Intake air temperature (IAT)",
 "Temperatura do ar de admissão (IAT)"
@@ -3783,6 +4559,18 @@
 "Oil temperature",
 "Temperatura do óleo"
 ],
+"Temperatura de aceite de motor": [
+"Engine oil temperature",
+"Temperatura do óleo do motor"
+],
+"Temperatura de la transmisión (ATF), si el perfil de DIDs la lee": [
+"Transmission temperature (ATF), if the DID profile reads it",
+"Temperatura da transmissão (ATF), se o perfil de DIDs a lê"
+],
+"Temperatura llanta {0}": [
+"Tire temperature {0}",
+"Temperatura do pneu {0}"
+],
 "Temperatura operativa": [
 "Operating temperature",
 "Temperatura de trabalho"
@@ -3790,6 +4578,18 @@
 "Temperatura refrigerante (ECT)": [
 "Coolant temperature (ECT)",
 "Temperatura do arrefecimento (ECT)"
+],
+"Temperatura y marchas dentro de lo esperado.": [
+"Temperature and gears as expected.",
+"Temperatura e marchas dentro do esperado."
+],
+"Temperatura {0}": [
+"Temperature {0}",
+"Temperatura {0}"
+],
+"Temperatura —": [
+"Temperature —",
+"Temperatura —"
 ],
 "Temperaturas": [
 "Temperatures",
@@ -3806,6 +4606,22 @@
 "Testigo": [
 "Light",
 "Luz"
+],
+"Testigo de ABS o ESC que aparece y desaparece, a veces en baches o con lluvia.": [
+"ABS or ESC light that comes and goes, sometimes over bumps or in the rain.",
+"Luz do ABS ou ESC que aparece e some, às vezes em buracos ou com chuva."
+],
+"Testigo de llantas (TPMS) encendido sin código": [
+"Tire light (TPMS) on with no code",
+"Luz dos pneus (TPMS) acesa sem código"
+],
+"Testigo que parpadea ~1 min y queda fijo = falla de sensor; fijo sin parpadeo = presión baja.": [
+"Light that flashes ~1 min then stays on = sensor fault; steady without flashing = low pressure.",
+"Luz que pisca ~1 min e fica acesa = falha de sensor; acesa sem piscar = pressão baixa."
+],
+"Testigos encendidos (márcalos para el análisis):": [
+"Warning lights on (mark them for the analysis):",
+"Luzes de aviso acesas (marque-as para a análise):"
 ],
 "Testigos encendidos:": [
 "Warning lights on:",
@@ -3839,6 +4655,14 @@
 "Type",
 "Tipo"
 ],
+"Tipo de corrección": [
+"Correction type",
+"Tipo de correção"
+],
+"Tirón o cambio brusco en frío": [
+"Jerk or harsh shift when cold",
+"Tranco ou troca brusca a frio"
+],
 "Toda la familia (año + marca + modelo)": [
 "Whole family (year + make + model)",
 "Toda a família (ano + marca + modelo)"
@@ -3867,6 +4691,10 @@
 "{0} jobs waiting",
 "Trabalhos de {0} em espera"
 ],
+"Tracción": [
+"Drive",
+"Tração"
+],
 "Tracción / ESC": [
 "Traction / ESC",
 "Tração / ESC"
@@ -3875,9 +4703,37 @@
 "Frames",
 "Quadros"
 ],
+"Transmisión": [
+"Transmission",
+"Transmissão"
+],
 "Transmisión (TCM)": [
 "Transmission (TCM)",
 "Transmissão (TCM)"
+],
+"Transmisión se calienta (subidas, remolque, tráfico)": [
+"Transmission overheats (climbs, towing, traffic)",
+"Transmissão esquenta (subidas, reboque, trânsito)"
+],
+"Transmisión sin alertas": [
+"Transmission without alerts",
+"Transmissão sem alertas"
+],
+"Transmisión: ATF {0} °C > {1} °C (subida, remolque o convertidor patinando)": [
+"Transmission: ATF {0} °C > {1} °C (climb, towing or slipping converter)",
+"Transmissão: ATF {0} °C > {1} °C (subida, reboque ou conversor patinando)"
+],
+"Tras cambiar o rotar llantas: reaprendizaje de los sensores con la herramienta o el procedimiento del fabricante.": [
+"After replacing or rotating tires: relearn the sensors with the tool or the manufacturer's procedure.",
+"Após trocar ou rodiziar pneus: reaprendizado dos sensores com a ferramenta ou o procedimento do fabricante."
+],
+"Trasera derecha": [
+"Rear right",
+"Traseira direita"
+],
+"Trasera izquierda": [
+"Rear left",
+"Traseira esquerda"
 ],
 "Tren motriz": [
 "Powertrain",
@@ -3886,6 +4742,10 @@
 "Tu archivo {0}": [
 "Your file {0}",
 "Seu arquivo {0}"
+],
+"Turbo / electrificación": [
+"Turbo / electrification",
+"Turbo / eletrificação"
 ],
 "Título": [
 "Title",
@@ -3903,9 +4763,21 @@
 "Rich → lean voltage threshold",
 "Limite de tensão rico → pobre"
 ],
+"Umbrales: ATF alta ≥ {0} °C, crítica ≥ {1} °C (Configuración › Alertas); convertidor en crucero ≥ {2} km/h debería deslizar < {3} rpm.": [
+"Thresholds: ATF high ≥ {0} °C, critical ≥ {1} °C (Settings › Alerts); at cruise ≥ {2} km/h the converter should slip < {3} rpm.",
+"Limites: ATF alta ≥ {0} °C, crítica ≥ {1} °C (Configurações › Alertas); em cruzeiro ≥ {2} km/h o conversor deveria deslizar < {3} rpm."
+],
 "Umbrales: ECT > {0} °C · voltaje en marcha < {1} V o > {2} V · nuevo DTC · sonido {3}": [
 "Thresholds: ECT > {0} °C · running voltage < {1} V or > {2} V · new DTC · sound {3}",
 "Limites: ECT > {0} °C · tensão rodando < {1} V ou > {2} V · novo DTC · som {3}"
+],
+"Un DID que no exista en tu motor sólo devuelve «no existe» (NRC 0x31) y la app deja de pedirlo. Lo peligroso es una escala equivocada: compara las lecturas importantes con una medición real (p. ej. la presión de las llantas con un manómetro).": [
+"A DID that does not exist on your engine only returns “does not exist” (NRC 0x31) and the app stops requesting it. The dangerous part is a wrong scale: compare important readings with a real measurement (e.g. tire pressure with a gauge).",
+"Um DID que não exista no seu motor só devolve “não existe” (NRC 0x31) e o app para de pedi-lo. O perigoso é uma escala errada: compare as leituras importantes com uma medição real (p. ex. a pressão dos pneus com um manômetro)."
+],
+"Una llanta de otra medida o muy baja también genera diferencia de giro.": [
+"A tire of a different size or very low also causes a speed difference.",
+"Um pneu de outra medida ou muito baixo também gera diferença de giro."
 ],
 "Unidad": [
 "Unit",
@@ -3934,6 +4806,10 @@
 "Vaciar cola offline": [
 "Empty offline queue",
 "Esvaziar a fila offline"
+],
+"Vacía la lista de alertas de esta pantalla (no cambia los umbrales)": [
+"Empties this screen's alert list (thresholds are not changed)",
+"Esvazia a lista de alertas desta tela (não muda os limites)"
 ],
 "Valida key y modelo con la lista de modelos (sin gastar tokens)": [
 "Checks key and model against the model list (spends no tokens)",
@@ -3983,6 +4859,10 @@
 "Speed",
 "Velocidade"
 ],
+"Velocidad de rueda {0}": [
+"Wheel speed {0}",
+"Velocidade da roda {0}"
+],
 "Velocidad del vehículo": [
 "Vehicle speed",
 "Velocidade do veículo"
@@ -3991,6 +4871,14 @@
 "Speed km/h",
 "Velocidade km/h"
 ],
+"Velocidad · RPM": [
+"Speed · RPM",
+"Velocidade · RPM"
+],
+"Velocidades de rueda: maneja en recta a más de {0} km/h para compararlas": [
+"Wheel speeds: drive straight above {0} km/h to compare them",
+"Velocidades das rodas: dirija em reta acima de {0} km/h para compará-las"
+],
 "Ventana del snapshot en vivo": [
 "Live snapshot window",
 "Janela do snapshot ao vivo"
@@ -3998,6 +4886,14 @@
 "Veredicto": [
 "Verdict",
 "Veredito"
+],
+"Verifica nivel de ATF y que no esté quemado.": [
+"Check the ATF level and that it is not burnt.",
+"Verifique o nível do ATF e que não esteja queimado."
+],
+"Versión": [
+"Trim",
+"Versão"
 ],
 "Viaje": [
 "Trip",
@@ -4027,6 +4923,14 @@
 "Battery voltage (pin 16)",
 "Tensão da bateria (pino 16)"
 ],
+"Voltaje de batería (adaptador)": [
+"Battery voltage (adapter)",
+"Tensão da bateria (adaptador)"
+],
+"Voltaje de batería (módulo)": [
+"Battery voltage (module)",
+"Tensão da bateria (módulo)"
+],
 "Voltaje de batería en el conector": [
 "Battery voltage at the connector",
 "Tensão da bateria no conector"
@@ -4039,6 +4943,10 @@
 "System voltage low",
 "Tensão do sistema baixa"
 ],
+"Voltaje en reposo (motor apagado, 1 h): ~12.6 V cargada; <12.2 V descargada.": [
+"Resting voltage (engine off, 1 h): ~12.6 V charged; <12.2 V discharged.",
+"Tensão em repouso (motor desligado, 1 h): ~12.6 V carregada; <12.2 V descarregada."
+],
 "Voltaje máximo del sensor": [
 "Maximum sensor voltage",
 "Tensão máxima do sensor"
@@ -4046,6 +4954,10 @@
 "Voltaje mínimo del sensor": [
 "Minimum sensor voltage",
 "Tensão mínima do sensor"
+],
+"Voltaje módulo": [
+"Module voltage",
+"Tensão do módulo"
 ],
 "Voltaje {0} V > {1} V: sobrecarga del regulador": [
 "Voltage {0} V > {1} V: regulator overcharging",
@@ -4055,6 +4967,26 @@
 "Voltage {0} V with engine running (< {1} V): the alternator is not charging",
 "Tensão {0} V com o motor ligado (< {1} V): o alternador não está carregando"
 ],
+"Volver a probar todo": [
+"Retry everything",
+"Tentar tudo de novo"
+],
+"Volver a {0}": [
+"Go back to {0}",
+"Voltar a {0}"
+],
+"Volver al caso #{0}": [
+"Go back to case #{0}",
+"Voltar ao caso #{0}"
+],
+"Volver al caso anterior": [
+"Go back to the previous case",
+"Voltar ao caso anterior"
+],
+"Volver al tamaño de barra lateral (Ctrl+Shift+E)": [
+"Back to sidebar size (Ctrl+Shift+E)",
+"Voltar ao tamanho de barra lateral (Ctrl+Shift+E)"
+],
 "Volvió después de borrarlo {0}: {1}. La falla no está resuelta: borrar el código sólo apagó el aviso.": [
 "Came back after clearing it {0}: {1}. The fault is not fixed: clearing the code only turned off the warning.",
 "Voltou depois de apagado {0}: {1}. A falha não foi resolvida: apagar o código só desligou o aviso."
@@ -4063,6 +4995,14 @@
 "Came back after clearing it: {0}. The fault is not fixed: clearing the code only turned off the warning.",
 "Voltou depois de apagado: {0}. A falha não foi resolvida: apagar o código só desligou o aviso."
 ],
+"Volvió la conexión a internet": [
+"Internet connection is back",
+"A conexão à internet voltou"
+],
+"Vuelve a consultar vPIC y los recalls aunque la copia guardada esté vigente": [
+"Queries vPIC and recalls again even if the saved copy is still valid",
+"Consulta o vPIC e os recalls de novo mesmo que a cópia salva esteja vigente"
+],
 "Vuelve a leer 03/07/0A, readiness (0101) y freeze frame (02)": [
 "Reads 03/07/0A, readiness (0101) and freeze frame (02) again",
 "Lê de novo 03/07/0A, readiness (0101) e freeze frame (02)"
@@ -4070,6 +5010,14 @@
 "Vuelve a leer sólo los códigos de este módulo": [
 "Reads only this module's codes again",
 "Lê de novo só os códigos deste módulo"
+],
+"Vuelve a pedir a la ECU el estado de los monitores (y los códigos). Las pruebas las hace la propia ECU mientras manejas: la app no puede forzarlas. Maneja un ciclo completo (arranque en frío, ciudad y carretera) y vuelve a leer para ver cuáles pasaron a «Ready».": [
+"Asks the ECU again for the monitor status (and the codes). The ECU runs the tests itself while you drive: the app cannot force them. Drive a full cycle (cold start, city and highway) and read again to see which ones turned «Ready».",
+"Pede de novo à ECU o estado dos monitores (e os códigos). Os testes são feitos pela própria ECU enquanto você dirige: o app não pode forçá-los. Faça um ciclo completo (partida a frio, cidade e estrada) e leia de novo para ver quais passaram a «Ready»."
+],
+"Ya es bastante manejo: si alguno sigue «Incomplete», algo impide esa prueba (un código pendiente, el termostato, el nivel de combustible para EVAP o la batería).": [
+"That's plenty of driving: if any is still «Incomplete», something is preventing that test (a pending code, the thermostat, the fuel level for EVAP or the battery).",
+"Já é bastante uso: se algum continua «Incomplete», algo impede esse teste (um código pendente, o termostato, o nível de combustível para EVAP ou a bateria)."
 ],
 "Ya no aparece {0}: {1}": [
 "No longer present {0}: {1}",
@@ -4111,6 +5059,10 @@
 "access denied by the ECU",
 "acesso negado pela ECU"
 ],
+"activo": [
+"active",
+"ativo"
+],
 "analizando…": [
 "analyzing…",
 "analisando…"
@@ -4119,9 +5071,17 @@
 "attention",
 "atenção"
 ],
+"auto sin identificar": [
+"unidentified car",
+"carro não identificado"
+],
 "auto sin identificar (se lee al conectar)": [
 "unidentified car (read on connect)",
 "carro não identificado (lido ao conectar)"
+],
+"automático": [
+"automatic",
+"automático"
 ],
 "bien": [
 "good",
@@ -4155,6 +5115,10 @@
 "charging to be checked",
 "carga a verificar"
 ],
+"cargando…": [
+"loading…",
+"carregando…"
+],
 "carretera": [
 "highway",
 "estrada"
@@ -4183,6 +5147,10 @@
 "compression, vacuum, maf",
 "compressao, vacuo, maf"
 ],
+"comunitaria, sin verificar": [
+"community, unverified",
+"comunitário, não verificado"
+],
 "condiciones incorrectas: apaga el motor y deja el contacto en ON": [
 "conditions not correct: turn off the engine and leave the ignition ON",
 "condições incorretas: desligue o motor e deixe a ignição LIGADA"
@@ -4207,6 +5175,10 @@
 "connection",
 "conexão"
 ],
+"consultando…": [
+"querying…",
+"consultando…"
+],
 "consumo de la ECU (015E)": [
 "ECU fuel rate (015E)",
 "consumo da ECU (015E)"
@@ -4214,6 +5186,18 @@
 "contestó, pero no entregó sus códigos": [
 "answered, but did not return its codes",
 "respondeu, mas não entregou os códigos"
+],
+"copia guardada del {0}": [
+"saved copy from {0}",
+"cópia salva de {0}"
+],
+"copia guardada del {0}, vencida": [
+"saved copy from {0}, expired",
+"cópia salva de {0}, vencida"
+],
+"copia guardada del {0}, vencida ({1})": [
+"saved copy from {0}, expired ({1})",
+"cópia salva de {0}, vencida ({1})"
 ],
 "códigos no leídos: no se puede borrar": [
 "codes not read: cannot be cleared",
@@ -4227,6 +5211,14 @@
 "live data",
 "dado ao vivo"
 ],
+"delantera derecha": [
+"front right",
+"dianteira direita"
+],
+"delantera izquierda": [
+"front left",
+"dianteira esquerda"
+],
 "demasiados intentos de acceso": [
 "too many access attempts",
 "tentativas de acesso demais"
@@ -4238,6 +5230,10 @@
 "desconocido (calíbralo en el encabezado o escribe los km al registrar)": [
 "unknown (calibrate it in the header or type the km when logging)",
 "desconhecido (calibre no cabeçalho ou digite os km ao registrar)"
+],
+"desplazamiento (±)": [
+"offset (±)",
+"deslocamento (±)"
 ],
 "el VIN no se le envía a la IA (ya tiene año, marca y modelo)": [
 "the VIN is not sent to the AI (it already has year, make and model)",
@@ -4351,6 +5347,10 @@
 "estimated from MAP pressure",
 "estimado pela pressão MAP"
 ],
+"factor (×)": [
+"factor (×)",
+"fator (×)"
+],
 "falla al ejecutar la acción pedida": [
 "failure while running the requested action",
 "falha ao executar a ação pedida"
@@ -4371,6 +5371,10 @@
 "failed to write the ECU memory",
 "falha ao gravar a memória da ECU"
 ],
+"fecha desconocida": [
+"unknown date",
+"data desconhecida"
+],
 "flujo de aire MAF": [
 "MAF air flow",
 "fluxo de ar MAF"
@@ -4382,6 +5386,10 @@
 "grabando #{0}": [
 "recording #{0}",
 "gravando #{0}"
+],
+"guardado el {0}": [
+"saved on {0}",
+"salvo em {0}"
 ],
 "hay que esperar antes de reintentar el acceso": [
 "must wait before retrying access",
@@ -4419,6 +5427,10 @@
 "read, {0} code(s)",
 "lido, {0} código(s)"
 ],
+"lo que marcó el instrumento": [
+"what the instrument showed",
+"o que o instrumento marcou"
+],
 "longitud de mensaje incorrecta": [
 "incorrect message length",
 "comprimento de mensagem incorreto"
@@ -4439,9 +5451,17 @@
 "bad",
 "ruim"
 ],
+"manómetro, termómetro IR, multímetro…": [
+"pressure gauge, IR thermometer, multimeter…",
+"manômetro, termômetro IR, multímetro…"
+],
 "mixto": [
 "mixed",
 "misto"
+],
+"modo sin conexión": [
+"offline mode",
+"modo sem conexão"
 ],
 "máximo {0}: quita algunas": [
 "maximum {0}: remove some",
@@ -4503,6 +5523,10 @@
 "ok",
 "ok"
 ],
+"opcional: condiciones, llanta, etc.": [
+"optional: conditions, tire, etc.",
+"opcional: condições, pneu, etc."
+],
 "orden de peticiones incorrecto": [
 "wrong request sequence",
 "ordem de pedidos incorreta"
@@ -4518,6 +5542,10 @@
 "p.ej. Compresión cilindros 1-6": [
 "e.g. Compression cylinders 1-6",
 "ex.: Compressão cilindros 1-6"
+],
+"perfil propio": [
+"own profile",
+"perfil próprio"
 ],
 "petición fuera de rango": [
 "request out of range",
@@ -4542,6 +5570,10 @@
 "ralentí con A/C": [
 "idle with A/C",
 "marcha lenta com A/C"
+],
+"recallsByVehicle: {0}. Pasa el mouse sobre una campaña para ver la consecuencia y el remedio.": [
+"recallsByVehicle: {0}. Hover over a campaign to see the consequence and the remedy.",
+"recallsByVehicle: {0}. Passe o mouse sobre uma campanha para ver a consequência e a solução."
 ],
 "rechazo general del módulo": [
 "general reject from the module",
@@ -4587,6 +5619,10 @@
 "quick",
 "rápida"
 ],
+"se mostrará como": [
+"will be shown as",
+"será mostrado como"
+],
 "segundos": [
 "seconds",
 "segundos"
@@ -4611,9 +5647,17 @@
 "no VIN",
 "sem VIN"
 ],
+"sin auto": [
+"no car",
+"sem carro"
+],
 "sin conexión": [
 "not connected",
 "sem conexão"
+],
+"sin consultar todavía": [
+"not queried yet",
+"ainda não consultada"
 ],
 "sin códigos": [
 "no codes",
@@ -4623,6 +5667,10 @@
 "no data",
 "sem dado"
 ],
+"sin datos": [
+"no data",
+"sem dados"
+],
 "sin escanear": [
 "not scanned",
 "não varrido"
@@ -4631,9 +5679,25 @@
 "unidentified",
 "não identificado"
 ],
+"sin internet": [
+"no internet",
+"sem internet"
+],
+"sin internet · se guarda en la cola": [
+"no internet · saved to the queue",
+"sem internet · fica na fila"
+],
 "sin key": [
 "no key",
 "sem chave"
+],
+"sin lectura": [
+"no reading",
+"sem leitura"
+],
+"sin leer": [
+"not read",
+"não lido"
 ],
 "sin muestreo": [
 "not sampling",
@@ -4691,6 +5755,14 @@
 "due in {0} km",
 "vence em {0} km"
 ],
+"trasera derecha": [
+"rear right",
+"traseira direita"
+],
+"trasera izquierda": [
+"rear left",
+"traseira esquerda"
+],
 "tren motriz": [
 "powertrain",
 "trem de força"
@@ -4715,6 +5787,10 @@
 "vLinker FS · OBD connector",
 "vLinker FS · conector OBD"
 ],
+"vPIC: {0}": [
+"vPIC: {0}",
+"vPIC: {0}"
+],
 "vacío = todo el bus · 7E8 · 0C9,1A0,3E9 · 700-7FF · 7EX": [
 "empty = whole bus · 7E8 · 0C9,1A0,3E9 · 700-7FF · 7EX",
 "vazio = barramento todo · 7E8 · 0C9,1A0,3E9 · 700-7FF · 7EX"
@@ -4734,6 +5810,10 @@
 "venció hace {0} días": [
 "overdue by {0} days",
 "venceu há {0} dias"
+],
+"verificada en este auto": [
+"verified on this car",
+"verificada neste carro"
 ],
 "verificando…": [
 "checking…",
@@ -4839,6 +5919,10 @@
 "{0} cleared the codes; it now reports {1}.",
 "{0} apagou os códigos; agora informa {1}."
 ],
+"{0} calentamientos": [
+"{0} warm-ups",
+"{0} aquecimentos"
+],
 "{0} cil.": [
 "{0} cyl.",
 "{0} cil."
@@ -4867,9 +5951,21 @@
 "{0} stored",
 "{0} armazenado(s)"
 ],
+"{0} h {1} min de motor": [
+"{0} h {1} min of engine time",
+"{0} h {1} min de motor"
+],
 "{0} historial": [
 "{0} history",
 "{0} histórico"
+],
+"{0} km": [
+"{0} km",
+"{0} km"
+],
+"{0} lectura(s) · «Parámetros…» para cambiarlas": [
+"{0} reading(s) · «Parameters…» to change them",
+"{0} leitura(s) · «Parâmetros…» para trocá-las"
 ],
 "{0} listos · {1} incompletos · encendido {2}": [
 "{0} ready · {1} incomplete · ignition {2}",
@@ -4903,6 +5999,18 @@
 "{0} pending",
 "{0} pendente(s)"
 ],
+"{0} puertas": [
+"{0} doors",
+"{0} portas"
+],
+"{0} recall(s)": [
+"{0} recall(s)",
+"{0} recall(s)"
+],
+"{0} recall(s) · copia vencida": [
+"{0} recall(s) · expired copy",
+"{0} recall(s) · cópia vencida"
+],
 "{0} rechazó el borrado: {1}.": [
 "{0} rejected the clear: {1}.",
 "{0} recusou o apagamento: {1}."
@@ -4922,6 +6030,10 @@
 "{0} trabajo(s) continúan pendientes.": [
 "{0} job(s) still pending.",
 "{0} trabalho(s) continuam pendentes."
+],
+"{0} velocidades": [
+"{0} speeds",
+"{0} velocidades"
 ],
 "{0} · SIMULADO (--mock-ai)": [
 "{0} · SIMULATED (--mock-ai)",
@@ -4987,9 +6099,29 @@
 "{0}: codes cleared ({1}) and the re-read shows none.",
 "{0}: códigos apagados ({1}) e a releitura não mostra nenhum."
 ],
+"{0}: el módulo no entrega la presión": [
+"{0}: the module does not report the pressure",
+"{0}: o módulo não entrega a pressão"
+],
+"{0}: gira {1} % menos rápido": [
+"{0}: spins {1} % slower",
+"{0}: gira {1} % mais devagar"
+],
+"{0}: gira {1} % más rápido": [
+"{0}: spins {1} % faster",
+"{0}: gira {1} % mais rápido"
+],
 "{0}: no tenía códigos; la relectura sigue sin ninguno.": [
 "{0}: it had no codes; the re-read still shows none.",
 "{0}: não tinha códigos; a releitura continua sem nenhum."
+],
+"{0}: presión baja ({1} psi)": [
+"{0}: low pressure ({1} psi)",
+"{0}: pressão baixa ({1} psi)"
+],
+"{0}: sensor sin señal": [
+"{0}: sensor without signal",
+"{0}: sensor sem sinal"
 ],
 "{0}: sin API key": [
 "{0}: no API key",
@@ -5011,6 +6143,10 @@
 "«{0}» matches several cars: {1}. Use the case number.",
 "«{0}» corresponde a vários carros: {1}. Use o número do caso."
 ],
+"«{0}» necesita conexión a internet.": [
+"«{0}» needs an internet connection.",
+"«{0}» precisa de conexão à internet."
+],
 "· Completa TX, RX y la petición hex": [
 "· Fill in TX, RX and the hex request",
 "· Preencha TX, RX e a requisição hex"
@@ -5031,6 +6167,14 @@
 "Delete {0} session(s) with their samples, markers and DIDs?\n\n{1}{2}\n\nIt cannot be undone. AI conversations are kept.",
 "Excluir {0} sessão(ões) com suas amostras, marcadores e DIDs?\n\n{1}{2}\n\nNão pode ser desfeito. As conversas com a IA são mantidas."
 ],
+"¿Eliminar el caso #{0} ({1})?": [
+"Delete case #{0} ({1})?",
+"Excluir o caso #{0} ({1})?"
+],
+"¿Eliminar el caso {0}?": [
+"Delete case {0}?",
+"Excluir o caso {0}?"
+],
 "¿Eliminar todos los trabajos de la cola (pendientes, fallidos y procesados)? Las consultas pendientes no se enviarán. Las conversaciones ya guardadas no se borran.": [
 "Delete every job in the queue (pending, failed and processed)? Pending queries will not be sent. Conversations already saved are not deleted.",
 "Excluir todos os trabalhos da fila (pendentes, com falha e processados)? As consultas pendentes não serão enviadas. As conversas já salvas não são apagadas."
@@ -5038,6 +6182,10 @@
 "¿Eliminar «{0}»? No se puede deshacer.": [
 "Delete «{0}»? It cannot be undone.",
 "Excluir «{0}»? Não pode ser desfeito."
+],
+"¿Quieres volver a ese caso? Se recupera su chat con la IA, sus fotos, notas y sesiones. Si empiezas uno nuevo, el anterior queda guardado.": [
+"Do you want to go back to that case? Its AI chat, photos, notes and sessions are restored. If you start a new one, the previous case stays saved.",
+"Quer voltar a esse caso? O chat com a IA, as fotos, notas e sessões são recuperados. Se começar um novo, o anterior fica salvo."
 ],
 "Árbol de levas 'A' - avance excesivo (Banco 1)": [
 "Camshaft 'A' - timing over-advanced (Bank 1)",
@@ -5099,6 +6247,10 @@
 "… Not completed",
 "… Não concluído"
 ],
+"↻ Volver a leer": [
+"↻ Read again",
+"↻ Ler de novo"
+],
 "⇄  Comparar": [
 "⇄  Compare",
 "⇄  Comparar"
@@ -5110,6 +6262,18 @@
 "≡  Sesiones": [
 "≡  Sessions",
 "≡  Sessões"
+],
+"⏳ Abriendo…": [
+"⏳ Opening…",
+"⏳ Abrindo…"
+],
+"⏳ Guardando…": [
+"⏳ Saving…",
+"⏳ Salvando…"
+],
+"⏳ Quitando…": [
+"⏳ Removing…",
+"⏳ Removendo…"
 ],
 "⏳ {0} consulta(s) en cola offline": [
 "⏳ {0} query(ies) in the offline queue",
@@ -5126,6 +6290,10 @@
 "▲ Cerca del límite": [
 "▲ Near the limit",
 "▲ Perto do limite"
+],
+"▲ frente": [
+"▲ front",
+"▲ frente"
 ],
 "▲ mejora": [
 "▲ better",
@@ -5175,6 +6343,14 @@
 "⚙  Settings",
 "⚙  Configurações"
 ],
+"⚠ NO CONDUCIR / estacionar afuera según NHTSA. {0}": [
+"⚠ DO NOT DRIVE / park outside according to NHTSA. {0}",
+"⚠ NÃO DIRIJA / estacione fora segundo o NHTSA. {0}"
+],
+"⚠ NO CONDUCIR según NHTSA. {0}": [
+"⚠ DO NOT DRIVE according to NHTSA. {0}",
+"⚠ NÃO DIRIJA segundo o NHTSA. {0}"
+],
 "⚠ {0}": [
 "⚠ {0}",
 "⚠ {0}"
@@ -5198,6 +6374,10 @@
 "⚡ Analizar sesión con IA": [
 "⚡ Analyze session with AI",
 "⚡ Analisar sessão com IA"
+],
+"⚡ Preguntar al copiloto con este contexto": [
+"⚡ Ask the copilot with this context",
+"⚡ Perguntar ao copiloto com este contexto"
 ],
 "⚡ Validar reparación con IA": [
 "⚡ Validate repair with AI",
@@ -5239,9 +6419,21 @@
 "✗ Fail",
 "✗ Falha"
 ],
+"✚  Asistente": [
+"✚  Assistant",
+"✚  Assistente"
+],
 "❚❚ Pausa": [
 "❚❚ Pause",
 "❚❚ Pausar"
+],
+"⤡ Contraer": [
+"⤡ Collapse",
+"⤡ Recolher"
+],
+"⤢ Expandir": [
+"⤢ Expand",
+"⤢ Expandir"
 ],
 "⬡  Módulos / DIDs": [
 "⬡  Modules / DIDs",
@@ -5262,6 +6454,10 @@
 "📈 Señales…": [
 "📈 Signals…",
 "📈 Sinais…"
+],
+"📊 Parámetros…": [
+"📊 Parameters…",
+"📊 Parâmetros…"
 ],
 "📎 Foto": [
 "📎 Photo",

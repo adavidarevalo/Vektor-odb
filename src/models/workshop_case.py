@@ -39,6 +39,8 @@ class CaseCheckpoint(BaseModel):
     saved_at: datetime = Field(default_factory=utcnow)
     snapshot_json: str | None = None          # último TelemetrySnapshot compacto (si se capturó)
     dtcs: list[str] = Field(default_factory=list)
+    module_dtcs: list[str] = Field(default_factory=list)   # «ABS (7D1): C1234 · Activo» del último escaneo
+    sample_count: int | None = None           # lecturas guardadas en la sesión del punto de control
     mil_on: bool | None = None
     odometer_km: float | None = None
     session_id: int | None = None             # última sesión grabada del caso
@@ -63,10 +65,15 @@ class DiagnosticCase(BaseModel):
     updated_at: datetime = Field(default_factory=utcnow)
 
     @property
+    def short_label(self) -> str:
+        """Cómo se nombra el caso de un vistazo: la placa; sin placa, «Caso #N»."""
+        return self.plate or f"Caso #{self.id}"
+
+    @property
     def label(self) -> str:
-        """Nombre corto para la barra superior y las listas: vehículo · placa · cliente."""
-        parts = [self.vehicle_name or self.title or (f"VIN …{self.vin[-6:]}" if self.vin else f"Caso #{self.id}")]
-        parts += [p for p in (self.plate, self.customer) if p]
+        """Nombre en listas y mensajes: placa (o «Caso #N» si no tiene) · vehículo · cliente."""
+        vehicle = self.vehicle_name or self.title or (f"VIN …{self.vin[-6:]}" if self.vin else None)
+        parts = [self.short_label, *(p for p in (vehicle, self.customer) if p)]
         return " · ".join(parts)
 
 

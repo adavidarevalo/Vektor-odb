@@ -30,18 +30,21 @@ class SignalPickerDialog(QDialog):
     """Lista agrupada con casillas. Sin conexión muestra todos los PIDs conocidos (el auto dirá cuáles tiene)."""
 
     def __init__(self, signals: Sequence[SignalInfo], selected: Sequence[str], connected: bool,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, *, title: str = "Señales de la gráfica",
+                 intro: str | None = None, max_count: int = MAX_SIGNALS,
+                 presets: Sequence[tuple[str, Sequence[str]]] | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(tr("Señales de la gráfica"))
+        self.max_count = max_count
+        self.setWindowTitle(tr(title))
         self.resize(520, 640)
         self._signals = list(signals)
         self._items: dict[str, QTreeWidgetItem] = {}
         layout = QVBoxLayout(self)
 
-        intro = QLabel(tr("Elige qué sensores ver en la telemetría en vivo. Cada magnitud se dibuja en su propia "
-                          "escala; los sensores de oxígeno van juntos en un panel de 0 a 1.1 V."))
-        intro.setWordWrap(True)
-        layout.addWidget(intro)
+        intro_label = QLabel(tr(intro or "Elige qué sensores ver en la telemetría en vivo. Cada magnitud se dibuja en su "
+                                   "propia escala; los sensores de oxígeno van juntos en un panel de 0 a 1.1 V."))
+        intro_label.setWordWrap(True)
+        layout.addWidget(intro_label)
         if not connected:
             note = QLabel(tr("Sin auto conectado: se listan todos los PIDs conocidos. Los que el auto no soporte "
                              "aparecerán como N/A."))
@@ -80,14 +83,15 @@ class SignalPickerDialog(QDialog):
         self.tree.itemChanged.connect(self._changed)
         layout.addWidget(self.tree, 1)
 
-        presets = QHBoxLayout()
-        for label, keys in (("Predeterminadas", DEFAULT_SIGNALS), ("Sensores O2 y trims", O2_PRESET),
-                            ("Ninguna", ())):
+        preset_row = QHBoxLayout()
+        choices: Sequence[tuple[str, Sequence[str]]] = presets if presets is not None else (
+            ("Predeterminadas", DEFAULT_SIGNALS), ("Sensores O2 y trims", O2_PRESET), ("Ninguna", ()))
+        for label, keys in choices:
             button = QPushButton(tr(label))
             button.clicked.connect(lambda _=False, k=keys: self.set_selection(k))
-            presets.addWidget(button)
-        presets.addStretch(1)
-        layout.addLayout(presets)
+            preset_row.addWidget(button)
+        preset_row.addStretch(1)
+        layout.addLayout(preset_row)
 
         self.count = QLabel()
         self.count.setObjectName("Dim")
@@ -117,9 +121,9 @@ class SignalPickerDialog(QDialog):
 
     def _changed(self, *_: object) -> None:
         visible = [k for k in self.selection() if k in self._items]
-        too_many = len(visible) > MAX_SIGNALS
+        too_many = len(visible) > self.max_count
         self.count.setText(tr("{0} señal(es) elegida(s)").format(len(visible)) + (
-            " — " + tr("máximo {0}: quita algunas").format(MAX_SIGNALS) if too_many else ""))
+            " — " + tr("máximo {0}: quita algunas").format(self.max_count) if too_many else ""))
         ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
         if ok is not None:
             ok.setEnabled(not too_many)

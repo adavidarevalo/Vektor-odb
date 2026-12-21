@@ -115,6 +115,11 @@ class DIDDefinition(BaseModel):
                                                              "soporta, el DID es redundante")
     category: str = "general"
     description: str | None = None
+    source: str | None = Field(default=None, description="Origen de la definición: None = perfil propio, 'obdb'…")
+    verified: bool = Field(default=True, description="False = definición comunitaria sin verificar en este auto")
+    metric: str | None = Field(default=None, max_length=60,
+                               description="Etiqueta estándar de la magnitud (OBDb suggestedMetric: "
+                                           "'frontLeftTirePressure', 'transmissionFluidTemperature', 'gear'…)")
 
     @field_validator("did")
     @classmethod
@@ -148,6 +153,12 @@ class DIDDefinition(BaseModel):
         return f"{self.mode}{self.did}"
 
 
+def signal_id(module: ModuleSpec, did: DIDDefinition) -> str:
+    """Identidad estable de una señal en un auto: header + petición + key (no cambia al recargar el perfil)."""
+    tx = (did.tx_header or module.tx_header).upper()
+    return f"{tx}:{did.request_hex}:{did.key}"
+
+
 class VehicleProfileSpec(BaseModel):
     """Archivo de perfil (YAML/JSON) con módulos y DIDs para un vehículo o familia."""
 
@@ -156,6 +167,8 @@ class VehicleProfileSpec(BaseModel):
     description: str | None = None
     author: str | None = None
     source: str | None = Field(default=None, description="Origen de los DIDs (documentación propia, medición…)")
+    revision: str | None = Field(default=None, max_length=200,
+                                 description="Versión exacta de los datos, p. ej. «OBDb commit 1a2b3c4 · 2026-10-02»")
     vehicle_match: VehicleMatch = Field(default_factory=VehicleMatch)
     modules: list[ModuleSpec]
     dids: list[DIDDefinition]
@@ -194,6 +207,8 @@ class ExtendedReading(BaseModel):
     status: DIDStatusKind = "ok"
     detail: str | None = None
     timestamp: datetime = Field(default_factory=utcnow)
+    uncorrected: float | None = None          # valor antes de la calibración local de este VIN
+    calibrated: bool = False                  # se aplicó una corrección medida por el técnico en este auto
 
     @property
     def sample_key(self) -> str:
@@ -217,6 +232,9 @@ class ExtendedSummary(BaseModel):
     expected_min: float | None = None
     expected_max: float | None = None
     out_of_range: bool = False
+    source: str | None = None                 # 'obdb' = definición comunitaria
+    verified: bool = True                     # False: la escala no está confirmada en este auto
+    verification: str | None = None           # «verificada el … con manómetro: leía 30, real 32 → × 1.067»
 
 
 # ============================================================================ CAN

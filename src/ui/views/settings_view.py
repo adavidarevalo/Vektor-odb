@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
@@ -36,6 +38,7 @@ from ...config import (
 )
 from ...i18n import LANGUAGE_SETTING, LANGUAGES, current_language, normalize
 from ...models.diagnostics import OfflinePromptJob
+from ...obd.bench import list_recordings
 from ...obd.mock_transport import PROFILES
 from ...obd.transport import PortCandidate, detect_ports
 from ...services.settings_service import AIStatus, SettingsService, key_warning, validate_api_key
@@ -68,8 +71,10 @@ class SettingsView(QScrollArea):
         runner: TaskRunner,
         default_mock: str | None,
         parent: QWidget | None = None,
+        bench_dir: Path | None = None,
     ) -> None:
         super().__init__(parent)
+        self._bench_dir = bench_dir or Path("/nonexistent")
         self._db = db
         self._settings = settings
         self._prefs = prefs
@@ -144,6 +149,12 @@ class SettingsView(QScrollArea):
         form.addRow("Velocidad", self.baud_combo)
         self.offline_check = QCheckBox("No consultar NHTSA (sin internet)")
         form.addRow("", self.offline_check)
+        self.record_bench_check = QCheckBox("Grabar las respuestas del auto para el modo banco")
+        self.record_bench_check.setToolTip(
+            "Guarda cada comando y su respuesta al desconectar, en la carpeta de datos local. Luego elige "
+            "«Banco: …» en Puerto para usar la app con esos datos sin el auto. Contiene el VIN y los códigos: "
+            "no se envía a ningún lado.")
+        form.addRow("", self.record_bench_check)
         card.body.addLayout(form)
         self._default_mock = default_mock
         buttons = QHBoxLayout()
@@ -170,6 +181,10 @@ class SettingsView(QScrollArea):
             self.port_combo.addItem(f"{p.device} — {p.description}", p.device)
         for key, profile in PROFILES.items():
             self.port_combo.addItem(f"Simulador: {profile.label}", f"mock:{key}")
+        for path, meta in list_recordings(self._bench_dir)[:20]:
+            when = str(meta.get("created", ""))[:16].replace("T", " ")
+            self.port_combo.addItem(f"Banco: {meta.get('vehicle') or 'auto sin identificar'} · {when}",
+                                    f"bench:{path}")
         preferred = current or (f"mock:{self._default_mock}" if self._default_mock else self._prefs.port)
         index = self.port_combo.findData(preferred) if preferred else -1
         self.port_combo.setCurrentIndex(max(index, 0))
@@ -179,15 +194,18 @@ class SettingsView(QScrollArea):
         offline = self.offline_check.isChecked()
         if data.startswith("mock:"):
             return ConnectionRequest(mock_profile=data[5:], offline=offline)
+        if data.startswith("bench:"):
+            return ConnectionRequest(bench_file=data[6:], offline=offline)
         port = None if data == AUTO_PORT else data
-        return ConnectionRequest(port=port, baudrate=int(self.baud_combo.currentData()), offline=offline)
+        return ConnectionRequest(port=port, baudrate=int(self.baud_combo.currentData()), offline=offline,
+                                 record_bench=self.record_bench_check.isChecked())
 
     def _connect_clicked(self) -> None:
         if self._connected:
             self.disconnect_requested.emit()
             return
         request = self.connection_request()
-        if request.mock_profile is None:
+        if request.mock_profile is None and request.bench_file is None:
             self._prefs.port = request.port
         self.connect_requested.emit(request)
 
@@ -272,6 +290,13 @@ class SettingsView(QScrollArea):
         form.addRow("Alerta ECT por encima de", self.ect_spin)
         form.addRow("Alerta voltaje en marcha bajo", self.vmin_spin)
         form.addRow("Alerta voltaje por encima de", self.vmax_spin)
+        self.atf_spin = self._spin(80, 140, t.atf_max_c, " °C")
+        self.atf_spin.setToolTip("Temperatura de la transmisión (ATF), si el perfil de DIDs la lee")
+        form.addRow("Alerta ATF por encima de", self.atf_spin)
+        self.auto_markers_check = QCheckBox("Marcar la grabación automáticamente en cada alerta y DTC nuevo")
+        self.auto_markers_check.setChecked(t.auto_markers)
+        self.auto_markers_check.toggled.connect(self._save_prefs)
+        form.addRow("", self.auto_markers_check)
         self.sound_check = QCheckBox("Aviso sonoro breve")
         self.sound_check.setChecked(t.sound)
         self.sound_check.toggled.connect(self._save_prefs)
@@ -295,6 +320,7 @@ class SettingsView(QScrollArea):
         self._prefs.thresholds = AlertThresholds(
             ect_max_c=self.ect_spin.value(), volt_min_running_v=self.vmin_spin.value(),
             volt_max_v=self.vmax_spin.value(), sound=self.sound_check.isChecked(),
+            atf_max_c=self.atf_spin.value(), auto_markers=self.auto_markers_check.isChecked(),
         )
         self.preferences_changed.emit()
 
@@ -442,6 +468,7 @@ class SettingsView(QScrollArea):
         refresh.clicked.connect(self.refresh_queue)
         card.header.addWidget(refresh)
         flush = QPushButton("Sincronizar ahora")
+        self.queue_flush_button = flush
         flush.setObjectName("Primary")
         flush.clicked.connect(self.queue_flush_requested)
         card.header.addWidget(flush)

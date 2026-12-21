@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QPainter, QPaintEvent
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from collections.abc import Callable
+
+from PySide6.QtCore import QEvent, QSize, Qt, QTimer
+from PySide6.QtGui import QPainter, QPaintEvent, QResizeEvent
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ...i18n import tr
 from ..theme import COLORS, STATE_FG, State, badge_css, mono_font
@@ -49,6 +51,36 @@ class ElidedLabel(QLabel):
         elided = self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideRight, rect.width())
         painter.drawText(rect, int(self.alignment() | Qt.AlignmentFlag.AlignVCenter), elided)
         painter.end()
+
+
+class WrappingStatusLabel(QLabel):
+    """Etiqueta de la barra de estado que nunca corta el texto: parte en varias líneas según su ancho real.
+    QStatusBar no hace «height for width», así que el alto se fija aquí cada vez que cambia el ancho o el texto."""
+
+    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.setWordWrap(True)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._fit()
+
+    def setText(self, text: str) -> None:
+        super().setText(text)
+        self._fit()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            self._fit()
+
+    def _fit(self) -> None:
+        width = self.width() if self.width() > 50 else 800
+        height = max(self.fontMetrics().height() + 4, self.heightForWidth(width))
+        if height != self.height():
+            self.setFixedHeight(height)
 
 
 class Badge(QLabel):
@@ -139,6 +171,60 @@ def hline() -> QFrame:
     line.setFrameShape(QFrame.Shape.HLine)
     line.setStyleSheet(f"color:{COLORS.border}; background:{COLORS.border}; max-height:1px;")
     return line
+
+
+class ButtonSpinner:
+    """Animación de carga dentro de un botón: «⠋ Leyendo…» girando mientras la tarea trabaja. El botón queda
+    desactivado (no se puede pedir dos veces) y al terminar vuelve su texto y el estado que diga ``idle_enabled``."""
+
+    FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+    def __init__(self, button: QPushButton, idle_enabled: Callable[[], bool], text: str = "Leyendo…") -> None:
+        self._button, self._idle_enabled, self._text = button, idle_enabled, text
+        self._label = button.text()
+        self._frame = 0
+        self._timer = QTimer(button)
+        self._timer.setInterval(90)
+        self._timer.timeout.connect(self._tick)
+
+    @property
+    def active(self) -> bool:
+        return self._timer.isActive()
+
+    def start(self) -> None:
+        if self.active:
+            return
+        self._label = self._button.text()
+        self._button.setMinimumWidth(self._button.sizeHint().width())   # que no salte de ancho al cambiar
+        self._button.setEnabled(False)
+        self._frame = 0
+        self._tick()
+        self._timer.start()
+
+    def stop(self) -> None:
+        if not self.active:
+            return
+        self._timer.stop()
+        self._button.setText(self._label)
+        self._button.setEnabled(self._idle_enabled())
+
+    def _tick(self) -> None:
+        self._button.setText(f"{self.FRAMES[self._frame % len(self.FRAMES)]} {tr(self._text)}")
+        self._frame += 1
+
+
+class NoteLabel(QLabel):
+    """Nota de estado que se oculta mientras está vacía: así no deja un hueco en la tarjeta."""
+
+    def __init__(self, dim: bool = True, parent: QWidget | None = None) -> None:
+        super().__init__("", parent)
+        self.setObjectName("Dim" if dim else "Muted")
+        self.setWordWrap(True)
+        self.hide()
+
+    def setText(self, text: str) -> None:
+        super().setText(text)
+        self.setVisible(bool(text))
 
 
 def muted(text: str, dim: bool = False) -> QLabel:

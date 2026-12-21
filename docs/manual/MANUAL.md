@@ -111,7 +111,7 @@ Sin `--port`, la app busca el adaptador sola: `/dev/vlinker`, después `/dev/tty
 
 **Menú izquierdo**: las vistas de la app. Atajos de teclado **Ctrl+1 … Ctrl+9** y **Ctrl+0** (Configuración).
 
-**Barra lateral derecha**: el copiloto de IA ([sección 14](#14-copiloto-de-ia)). Se oculta con la **✕** del panel, con el botón **◨ Copiloto** del encabezado o con **Ctrl+Shift+A**, y se abre sola cuando le pides un análisis. La app recuerda si la dejaste oculta.
+**Barra lateral derecha**: el copiloto de IA ([sección 14](#14-copiloto-de-ia)). Se oculta con la **✕** del panel, con el botón **◨ Copiloto** del encabezado o con **Ctrl+Shift+A**, y se abre sola cuando le pides un análisis. La app recuerda si la dejaste oculta. Para hacerla más ancha, arrastra su borde izquierdo (la app recuerda el ancho); para leer cómodo, el botón **⇔** del panel (o **Ctrl+Shift+E**) la expande a toda la ventana, y **⇥** la devuelve a barra lateral. El chat tiene el formato de Claude Desktop: tus mensajes en burbujas a la derecha, las respuestas como texto corrido en letra serif de 16 px, en una columna centrada.
 
 **Barra de estado (abajo)**: mensajes de la app (conexión, grabación, precarga de datos) y la base de datos en uso.
 
@@ -157,6 +157,7 @@ Pulsa **Driving / Blackbox Recorder** arriba (o **Ctrl+2**). El muestreo se vuel
 - **● Grabar** empieza a guardar. La banda roja **REC** muestra la sesión, la duración y las muestras. **Detener grabación** la cierra.
 - **⚑ Drop Marker** guarda una marca con hora en ese instante. Usa los chips (*subida con carga*, *ralentí con A/C*, *fallo al acelerar*, *ruido / vibración*, *tirón*) o escribe tu propia nota. Las marcas aparecen después en la sesión.
 - **Alertas**: refrigerante alto, voltaje fuera de rango con el motor encendido o un código nuevo. Aparecen como una banda breve con un pitido; nunca abren ventanas que te distraigan.
+- **Marcadores automáticos**: mientras grabas, cada alerta (refrigerante, voltaje, temperatura de la transmisión) y cada código nuevo deja una marca **⚑ auto** en la sesión, para encontrar el momento exacto al revisarla. Se desactiva en Configuración › Privacidad y alertas.
 - Si se desconecta el USB o se apaga el motor, la sesión se cierra sola y queda guardada con el motivo.
 
 > **Seguridad:** no manipules la computadora mientras manejas. Pide a un acompañante que marque los eventos, o revísalos después.
@@ -267,9 +268,41 @@ Cada marca guarda esos datos en direcciones y formatos distintos, así que hacen
 - **Muestrear con la sesión**: lee estos datos en los huecos de la telemetría normal.
 - **Leer ahora**: lectura única.
 - La tabla muestra valor, unidad, rango esperado y estado. **NO DISPONIBLE** indica que el módulo rechazó la petición o no respondió.
-- **Consola de lectura**: envía una petición manual a un módulo. Sólo permite lecturas (servicios 01, 09, 18, 19, 21 y 22).
+- **Consola de lectura**: envía una petición manual a un módulo. Sólo acepta servicios de lectura (01, 02, 03, 06, 07, 09, 0A, 18, 19, 21, 22); cualquier otro se rechaza, aunque no esté en ninguna lista, para que nada pueda escribir ni mover actuadores.
+
+**Perfil comunitario de OBDb (opcional).** Si no tienes perfil, pulsa **Descargar perfil de OBDb para este modelo…**. La app propone el repositorio (por ejemplo `Hyundai-Elantra`) y el año de tu auto. Descarga de [github.com/OBDb](https://github.com/OBDb) las señales de ese modelo (presión de cada llanta, velocidad de cada rueda, temperatura de la transmisión, odómetro del tablero…), se queda sólo con las que OBDb no excluye para ese año y las guarda como perfil en tu carpeta de datos (`~/.local/share/vektor-obd/obdb/`). No vienen dentro del instalador.
+
+- Son **definiciones comunitarias, sin verificar** en tu auto: en la tabla aparecen en ámbar con «comunitaria, sin verificar», y el copiloto las trata como indicio, no como medición confirmada.
+- OBDb filtra por año pero no por motor: puede traer turbo, wastegate o batería de 48 V en un motor que no los tiene. Esos DIDs contestan «no existe» (NRC 0x31) y la app **deja de pedirlos** durante esa conexión, también en «Leer ahora».
+- Lo peligroso es una **escala equivocada**: compara las lecturas importantes con una medición real (la presión de las llantas con un manómetro, la temperatura con un termómetro infrarrojo).
+- **Automático al conectar o abrir un caso** (activado por defecto): cuando conectas un auto, o abres el caso guardado de otro, la app descarga sola en segundo plano el perfil de OBDb de ese modelo y año si todavía no lo tiene. Así queda listo aunque después trabajes sin internet. Si OBDb no tiene ese modelo, sólo lo dice en la barra de estado. Desmarca la casilla para hacerlo sólo a mano; con `--offline` o el simulador nunca descarga.
+- Un perfil tuyo que coincida por VIN gana al de OBDb en *Automático*.
+- Licencia **CC BY-SA 4.0** (se muestra en la vista). Si vas a distribuir o vender un producto con estos datos, OBDb pide escribir antes a `obdb@clutch.engineering`.
+- **Versión exacta**: cada descarga queda fijada al commit de OBDb que la produjo y se comprueba su checksum contra el que publica GitHub; un archivo alterado se descarta. La línea del perfil muestra «OBDb commit 1a2b3c4 · fecha · checksum verificado», y al volver a descargar la app te dice si cambió o no. Si la API de GitHub no contesta (límite de 60 consultas por hora), baja la versión actual de `main` y lo avisa.
+
+**⤢ Expandir** (en «Códigos de todos los módulos» y en «Lecturas extendidas») deja sólo esa tabla a toda la altura de la vista; **⤡ Contraer** o **Esc** vuelven a la vista normal.
+
+#### Lo que la app aprende de cada auto
+
+- **DIDs que no existen.** Cuando un módulo contesta que una petición no existe (NRC 0x11, 0x12 o 0x31), la app lo guarda para ese VIN y en las próximas conexiones ya no la pide, ni en «Leer ahora». Un NO DATA o un timeout no se guarda: el módulo puede estar dormido. Debajo de «Coincide por…» verás el resumen (pasa el mouse para el detalle por módulo). **Volver a probar todo** olvida esa lista, por ejemplo después de cambiar un módulo.
+- **Calibrar con una medición.** Elige una fila con lectura OK (o haz doble clic) y pulsa **Calibrar con una medición…**. Escribe lo que marcó tu instrumento en ese mismo momento (manómetro, termómetro IR, multímetro) y qué instrumento fue. La app calcula una corrección y te la muestra antes de guardar:
+  - una medición: **desplazamiento** (± grados) para temperaturas y **factor** (×) para lo demás; puedes forzar uno u otro;
+  - dos o más mediciones a valores distintos: una **recta** (factor y desplazamiento).
+- Si la medición parece de otra unidad (psi ↔ kPa, bar, mph) o difiere más del doble, la app avisa y el botón dice **Guardar de todos modos**.
+- La corrección vale **sólo para ese VIN**: el perfil (tuyo o de OBDb) no cambia. La señal pasa de «comunitaria, sin verificar» a **«verificada en este auto»** (en verde), el detalle muestra el valor sin corregir y el copiloto la trata como confiable en el rango medido. **Quitar calibración** está en el mismo diálogo.
+- Las sesiones grabadas antes de calibrar conservan sus valores originales.
 
 Para crear un perfil, copia `profiles/templates/plantilla-uds.yaml` y sigue la sección *«Perfil de DIDs: ejemplo completo»* del README.
+
+### 8.3 Asistente: ruedas, transmisión y por síntoma
+
+Es el último botón de la barra lateral (**✚ Asistente**). Usa las señales del perfil de DIDs que la app reconoce por su etiqueta estándar de OBDb (o por el nombre, en tus perfiles): presión y temperatura de cada llanta, velocidad de cada rueda, temperatura de la transmisión (ATF), marcha actual y comandada, deslizamiento del convertidor. Cuando OBDb trae varias versiones del mismo dato (por año o por módulo), usa la que contestó en tu auto, y la calibrada gana a todas.
+
+- **Ruedas y TPMS**: las cuatro llantas en su posición, con presión, temperatura y velocidad de rueda. Avisa de un sensor sin señal (presión 0), una llanta baja, diferencias de presión de 4 psi o más, y una rueda que gira 2 % distinto que las otras tres en recta a más de 20 km/h (llanta baja o de otra medida, o sensor de ABS sucio). Pasa el mouse sobre una llanta para ver de qué DID sale cada valor.
+- **Transmisión**: ATF, marchas, deslizamiento y velocidad/RPM. Avisa de ATF alta (umbral en Configuración, 110 °C por defecto) o crítica, de una marcha comandada distinta de la actual y del convertidor que desliza en crucero.
+- **Por síntoma**: elige la queja (testigo de llantas sin código, tirón en frío, ABS intermitente, caja que se calienta, ralentí inestable, batería o carga). Junta las lecturas que importan, con su origen (estándar, OBDb sin verificar o verificada en este auto), los códigos relacionados del último escaneo de módulos y las pruebas físicas, en orden. **Preguntar al copiloto con este contexto** le manda todo eso al chat.
+- **Leer transmisión y ruedas cada segundo** sube sólo esas señales a lectura rápida mientras lo necesites; el resto del perfil sigue cada ~10 s.
+- Es una ayuda para ordenar la información, no un diagnóstico: las señales comunitarias pueden tener la escala equivocada hasta que las calibres (sección 8.2).
 
 ---
 
@@ -360,6 +393,15 @@ Si un paso se mide en condiciones equivocadas (por ejemplo, «reposo» con el mo
 
 Cada viaje se clasifica como ciudad, carretera o mixto. Con 4 viajes o más, la app compara el último con la mediana de los anteriores del mismo tipo y avisa si rindió un 15 % menos o peor: suele anunciar llantas bajas, termostato, sensores de oxígeno o frenos que arrastran.
 
+**Ficha técnica y recalls (NHTSA)**. Con el VIN, la app consulta la base pública vPIC de NHTSA y muestra la ficha: año, marca, modelo y versión, carrocería, motor (cilindrada, cilindros, código de motor, potencia), combustible e inyección, turbo o electrificación, **transmisión** y **tracción**, planta y fabricante. Debajo están los **recalls** (campañas de seguridad) de ese año, marca y modelo, del más reciente al más antiguo; los que NHTSA marca como «no conducir» o «estacionar afuera» salen en rojo. Pasa el mouse sobre una campaña para ver la consecuencia y el remedio.
+
+- ⚠ **Los recalls se consultan por año/marca/modelo, no por VIN**: no confirman si TU auto está incluido en la campaña ni si ya se reparó. Compruébalo con el VIN en [nhtsa.gov/recalls](https://www.nhtsa.gov/recalls) o en un concesionario. El copiloto recibe la misma aclaración y no dirá que tu auto tiene un recall pendiente.
+- Se guarda una copia local: la ficha vale 90 días y los recalls 7. Al abrir la vista se usa la copia; sólo se consulta la red si venció. **Actualizar desde NHTSA** fuerza la consulta.
+- Sin red, se muestra la última copia marcada como «vencida». Si NHTSA tarda o responde «demasiadas consultas», la app reintenta unas veces, esperando cada vez más.
+- Con `--offline`, con **No consultar NHTSA** o con el simulador no se consulta la red automáticamente (con el simulador, «Actualizar» sí consulta).
+- vPIC puede avisar de problemas del VIN (por ejemplo, un dígito verificador que no coincide, normal fuera de Norteamérica): se muestran debajo de la ficha.
+- El copiloto recibe la transmisión y la tracción de la ficha guardada junto con los datos del motor.
+
 ---
 
 ## 13. Configuración
@@ -373,6 +415,8 @@ Cada viaje se clasifica como ciudad, carretera o mixto. Con 4 viajes o más, la 
 - **Copiloto IA**: proveedor activo (Claude, DeepSeek o Kimi) y su API key. Las keys se guardan en el llavero seguro de Ubuntu, nunca en archivos. **Probar** verifica la key sin gastar tokens.
 - **Odómetro base**: si tu auto no reporta el odómetro, escribe la lectura del tablero y **Calibrar con el tablero**; la app lo estima desde ahí.
 - **Privacidad y alertas**: **Anonimizar VIN** (activado por defecto, oculta los últimos 6 dígitos ante la IA), la ventana del snapshot y los umbrales de alerta.
+- **Alerta ATF por encima de**: temperatura de la transmisión que dispara la alerta (si el perfil la lee). **Marcar la grabación automáticamente** pone una marca en cada alerta y código nuevo.
+- **Grabar las respuestas del auto para el modo banco**: con el adaptador real, guarda cada pregunta y su respuesta al desconectar. Después aparece en **Puerto** como **Banco: auto · fecha**: conéctate a eso y la app entera funciona con los datos de ESE auto, sin el auto (útil para probar un perfil o preparar un reporte). Lo que no se grabó contesta «NO DATA», y el Monitor CAN no funciona en banco. Las grabaciones contienen el VIN y los códigos, y se quedan en `~/.local/share/vektor-obd/bench/`.
 - **Cola offline**: consultas a la IA que quedaron pendientes por falta de red. **Sincronizar ahora** las envía.
 
 ---
@@ -388,7 +432,7 @@ El copiloto es un ingeniero de diagnóstico virtual. Responde en el idioma elegi
 
    ![Snapshot adjunto](img/10-copilot-snapshot.png)
 
-3. Escribe una pregunta (opcional) y pulsa **Enviar** (o Ctrl+Enter).
+3. Escribe una pregunta (opcional) y pulsa **Enter** o **Enviar**. Para escribir en varias líneas usa **Shift+Enter**.
 
 La respuesta es una **tarjeta de diagnóstico**:
 
@@ -447,7 +491,9 @@ Puedes mostrarle a la IA lo que ves: una bujía, una fuga, un conector, el table
 
 Cada auto que atiendes es un **caso**: agrupa sus sesiones grabadas, el chat con la IA y sus fotos, las notas del taller y un punto de control con sus códigos. El caso activo aparece en la barra superior (**Caso #N**).
 
-- Al conectar un auto, la app abre su caso sola (o retoma el último caso abierto de ese VIN). Si conectas **otro** VIN, el caso anterior queda en pausa.
+- Al conectar un auto, la app abre su caso sola. Si conectas **otro** VIN, el caso anterior queda en pausa.
+- **Volver al caso anterior.** Si el auto que conectas ya tiene un caso guardado (en pausa o, si no hay otro, resuelto), la app pregunta: **Volver al caso #N** recupera su chat, fotos, notas y sesiones; **Empezar un caso nuevo** deja el anterior guardado tal como estaba. Al guardar un caso con el auto conectado se guarda también su VIN, aunque lo hayas abierto antes de conectar, para reconocerlo la próxima vez.
+- **Un auto, un caso.** Si empiezas un caso **nuevo** con la placa de un auto que ya tiene un caso abierto o en pausa, la app retoma ese caso en vez de crear otro. Si abriste un caso sin VIN y al conectar resulta ser un auto que ya tenía caso, los dos se **unen** (chat, fotos, sesiones y notas). Los casos **resueltos** no se reabren: si el auto vuelve, empieza un caso nuevo. Para unir dos casos que ya están duplicados: `vektor case merge <de> <en>`.
 - **Caso #N ▾ → Guardar y cambiar carro…**:
 
 ![Guardar y cambiar carro](img/18-case-switch.png)
@@ -456,7 +502,12 @@ Cada auto que atiendes es un **caso**: agrupa sus sesiones grabadas, el chat con
   2. Elige cómo dejarlo: **en pausa** o **resuelto**.
   3. Abre otro caso de la lista (busca por número, VIN, placa o cliente) o empieza uno **nuevo**.
   
-  Al cambiar, la app detiene la lectura del vLinker y la grabación, guarda el punto de control (códigos, snapshot y conversación) y deja la pantalla limpia: nada de un auto se mezcla con el otro. Ya puedes desconectar el adaptador.
+  Al cambiar, la app detiene la lectura del vLinker y la grabación, guarda **todo** lo del auto en ese momento y deja la pantalla limpia: nada de un auto se mezcla con el otro. Ya puedes desconectar el adaptador. Se guarda:
+  - un **snapshot nuevo** con las métricas de hasta los últimos 15 minutos, los códigos, la preparación (readiness), el freeze frame y los DIDs;
+  - las **lecturas de las gráficas** como una sesión del caso (si estabas grabando, esa misma sesión), para verlas o analizarlas después en *Sesiones*;
+  - los **códigos del motor** y los **de otros módulos** (último escaneo), el odómetro y la conversación con la IA.
+
+  Al volver al caso, el chat muestra qué quedó guardado: códigos, códigos de módulos y la sesión con sus lecturas.
 - Al volver a un caso, el chat aparece tal como estaba, con sus fotos, y puedes seguir preguntando.
 - **Caso #N ▾ → Casos recientes** cambia en un clic. **Placa, cliente y notas del caso…** edita los datos sin cambiar.
 - Al abrir la app sigue el caso que estaba activo.
@@ -495,6 +546,7 @@ Todo lo de la app también se puede hacer desde la terminal. Algunos comandos ú
 | `vektor scan` | Identificar el auto y descubrir sus sensores |
 | `vektor dtcs` | Leer códigos, readiness y freeze frame (`--clear` para borrar, con confirmación) |
 | `vektor dtcs --modules` | Además, códigos de airbag, ABS, presión de llantas y demás módulos (`--full` prueba todas las direcciones; `--ms-can` también el MS-CAN) |
+| `vektor ui --bench ~/.local/share/vektor-obd/bench/banco-….json` | Abrir la app con una grabación de banco en vez del adaptador (también sirve con `scan`, `dtcs`, `monitor`…) |
 | `vektor dtcs --clear-module 7D2` | Escanea y borra los códigos de UN módulo, con confirmación, y lo vuelve a leer (`740@MS-CAN` para uno del MS-CAN) |
 | `vektor monitors --alerts` | Pruebas Mode 06 con problemas |
 | `vektor monitor --mode driving` | Grabar una sesión |
@@ -524,14 +576,17 @@ Cualquier comando acepta `--help`, por ejemplo `vektor chat --help`. En todos, `
 
 | Destino | Qué se envía | Cuándo |
 |---|---|---|
-| vPIC (NHTSA) | El VIN | Sólo para decodificar un auto nuevo |
+| vPIC (NHTSA) | El VIN | Para decodificar un auto nuevo y para la ficha técnica de «Mi auto» (cada 90 días o con «Actualizar») |
 | Recalls y quejas (NHTSA) | Año, marca y modelo (**nunca el VIN**) | La primera vez por modelo y luego cada 7 días |
 | Proveedor de IA | El snapshot: datos medidos, códigos y VIN **anonimizado** | Sólo cuando pides un análisis o haces una pregunta |
 | Proveedor de IA | Las fotos que adjuntas (sin EXIF ni GPS) | Sólo con la pregunta que las lleva, y sólo si ese modelo ve imágenes |
 
 - Las API keys viven en el llavero de Ubuntu.
 - Con `--offline` (o **No consultar NHTSA**) no se consulta NHTSA.
+- **Sin internet la app funciona igual** con el auto y con todo lo guardado. Sólo pausan lo que sí necesita red: los **análisis con IA** (enviar, chips, «Snapshot + IA» y los botones «Analizar… con IA»), actualizar desde NHTSA, recalls NHTSA, descargar perfiles de OBDb, probar API keys y sincronizar la cola del copiloto. Esos botones se ven desactivados (borde punteado) y, si los pulsas, avisan «Conexión a internet requerida». La barra de estado muestra **● Sin internet**; lo que escribiste en el chat se queda en la caja. Al volver la red todo se habilita solo (se revisa cada 2 s) y la ficha de NHTSA y el perfil de OBDb se reanudan. Si una pregunta ya enviada se queda sin red a mitad de camino, va a la cola y se envía con **Sincronizar** (nunca sola, para que decidas cuándo gastar tokens). La IA simulada (`--mock-ai`) no se bloquea. La app lo sabe por NetworkManager, sin hacer ninguna petición.
 - La base de datos (sesiones, notas, conversaciones, casos) está en `~/.local/share/vektor-obd/vektor.db` y las fotos de los casos en `~/.local/share/vektor-obd/cases_media/`; no se suben a ningún lado.
+- Las **grabaciones del modo banco** (`~/.local/share/vektor-obd/bench/`) tienen el VIN y los códigos del auto; tampoco se suben.
+- Al descargar un perfil de OBDb, la app pregunta a la API de GitHub el último commit y el checksum del archivo. No se envía nada del auto: sólo el nombre del repositorio (por ejemplo `Hyundai-Elantra`).
 
 ---
 

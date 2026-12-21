@@ -105,9 +105,9 @@ class CaseDialog(QDialog):
                 leave.addWidget(radio)
             leave.addStretch(1)
             root.addLayout(leave)
-            root.addWidget(muted(tr("Al cambiar se detiene la lectura del vLinker y la grabación, se guarda un punto "
-                                    "de control (códigos, snapshot, chat) y la pantalla queda limpia para el otro "
-                                    "auto."), dim=True))
+            root.addWidget(muted(tr("Al cambiar se detiene la lectura del vLinker y se guarda todo: lecturas de las "
+                                    "gráficas (como sesión), métricas, códigos del motor y de módulos, snapshot y "
+                                    "chat. La pantalla queda limpia para el otro auto."), dim=True))
 
         target = Card(tr("Cambiar a"))
         self.search = QLineEdit()
@@ -147,7 +147,8 @@ class CaseDialog(QDialog):
         new_row.addWidget(self.new_customer)
         new_row.addWidget(new_button)
         new.body.addLayout(new_row)
-        new.body.addWidget(muted(tr("El VIN se lee solo al conectar el vLinker en el otro auto."), dim=True))
+        new.body.addWidget(muted(tr("El VIN se lee solo al conectar el vLinker. Si esa placa o ese VIN ya tienen un caso abierto o en "
+                                    "pausa, se retoma ese en vez de duplicarlo."), dim=True))
         root.addWidget(new)
 
         cancel = QPushButton(tr("Cancelar"))

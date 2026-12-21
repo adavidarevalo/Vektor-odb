@@ -97,6 +97,7 @@ from .models.obdex import OEM_WARNING, EnrichedDTCReport, OBDexDTCInfo
 from .models.telemetry import PIDReading
 from .models.vehicle import ECUCapabilities, OdometerReading, ProtocolInfo, VehicleProfile
 from .models.workshop_case import ChatAttachment
+from .obd.bench import BenchTransport
 from .obd.brand_dtcs import lookup_brand_dtc
 from .obd.bus_manager import default_buses
 from .obd.can_sniffer import CanFilter, CANSniffer, export_candump, export_csv
@@ -165,6 +166,8 @@ class ObdContext:
 
 
 def make_transport(args: argparse.Namespace, cfg: AppConfig) -> Transport:
+    if getattr(args, "bench", None):
+        return BenchTransport(Path(args.bench).expanduser())
     if args.mock:
         return MockTransport(profile=args.mock, fault=args.mock_fault, fault_after_s=args.mock_fault_after)
     return SerialTransport(args.port, cfg.serial)
@@ -1738,7 +1741,7 @@ def cmd_desktop(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 # ============================================================================ parser
 # ============================================================================ Fase 4
 def profile_library(cfg: AppConfig) -> ProfileLibrary:
-    library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir)
+    library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir, obdb_dir=cfg.obdb_profiles_dir)
     library.reload()
     return library
 
@@ -1819,7 +1822,7 @@ def render_profile(spec: VehicleProfileSpec, path: Path | None = None) -> Group:
 
 
 def cmd_profiles(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir)
+    library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir, obdb_dir=cfg.obdb_profiles_dir)
     if args.validate:
         spec = load_profile_file(Path(args.validate))
         console.print(render_profile(spec, Path(args.validate)))
@@ -2172,7 +2175,12 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--mock-fault", choices=("none", "usb", "engine-off"), default="none",
                    help="Falla simulada para probar el cierre de sesión")
     g.add_argument("--mock-fault-after", type=float, default=20.0, metavar="S", help="Segundos hasta la falla simulada")
+    g.add_argument("--bench", metavar="ARCHIVO",
+                   help="Modo banco: reproducir una grabación de respuestas reales (se graba desde la app, "
+                        "Configuración › Conexión) en vez de hablar con un adaptador")
     g.add_argument("--offline", action="store_true", help="No consultar NHTSA (sólo caché)")
+    g.add_argument("--no-internet", action="store_true",
+                   help="Interfaz como si no hubiera internet (prueba el bloqueo de funciones en línea)")
     g.add_argument("-v", "--verbose", action="store_true", help="Log detallado (incluye tráfico serie TX/RX)")
 
     parser = argparse.ArgumentParser(prog="vektor-obd", description="Vektor OBD — núcleo OBD-II para vLinker FS")

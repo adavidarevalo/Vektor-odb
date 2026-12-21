@@ -637,11 +637,22 @@ class MockTransport(Transport):
                     replies.append((module.rx, bytes([0x7F, mode, 0x80])))
                 elif mode == 0x19 and module.needs_session and self._sessions.get(module.tx, 1) != 0x03:
                     replies.append((module.rx, bytes([0x7F, 0x19, 0x7F])))
-                elif mode == 0x19 and module.uds_dtcs is not None and request[1:2] == b"\x02" and len(request) >= 3:
+                elif mode == 0x19 and module.uds_dtcs is not None and request[1:2] in (b"\x01", b"\x02") \
+                        and len(request) >= 3:
                     mask = request[2]
-                    body = b"".join(dtc_to_bytes(code) + bytes([ftb, status])
-                                    for code, ftb, status in self._uds_left(module) if status & mask)
-                    replies.append((module.rx, bytes([0x59, 0x02, 0xFF]) + body))
+                    hits = [(code, ftb, status) for code, ftb, status in self._uds_left(module)
+                            if ((status & mask) == mask if module.mask_needs_all_bits else status & mask)]
+                    avail = module.availability_mask
+                    if request[1] == 0x01:          # 19 01: sólo cuántos (formato 01 = ISO 14229-1)
+                        replies.append((module.rx, bytes([0x59, 0x01, avail, 0x01]) + len(hits).to_bytes(2, "big")))
+                    else:
+                        body = b"".join(dtc_to_bytes(code) + bytes([ftb, status]) for code, ftb, status in hits)
+                        if mask in module.pending_19_masks:
+                            replies.append((module.rx, bytes([0x7F, 0x19, 0x78])))
+                        replies.append((module.rx, bytes([0x59, 0x02, avail]) + body))
+                elif mode == 0x19 and module.uds_dtcs is not None and request[1:2] == b"\x0a" \
+                        and not module.has_19_0a:
+                    replies.append((module.rx, bytes([0x7F, 0x19, 0x12])))
                 elif mode == 0x19 and module.uds_dtcs is not None and request[1:2] == b"\x0a":
                     body = b"".join(dtc_to_bytes(code) + bytes([ftb, status])
                                     for code, ftb, status in self._uds_left(module, module.supported_dtcs))

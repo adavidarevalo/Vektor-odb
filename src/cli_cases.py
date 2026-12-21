@@ -108,8 +108,10 @@ def cmd_case(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
             current = cases.active_case()
             if current is not None:
                 cases.save_and_close_current(_stored_checkpoint(db, current))
-            case = cases.create_case(vin=args.vin, plate=args.plate, customer=args.customer, title=args.title or "")
-            console.print(f"[green]Caso #{case.id} abierto[/green] ({case.label})."
+            case, created = cases.open_or_create(vin=args.vin, plate=args.plate, customer=args.customer,
+                                                 title=args.title or "")
+            console.print(f"[green]Caso #{case.id} {'abierto' if created else 'retomado (ya existía para ese auto)'}"
+                          f"[/green] ({case.label})."
                           + (f" El caso #{current.id} quedó en pausa." if current is not None else ""))
             return 0
         if action == "save":
@@ -133,6 +135,11 @@ def cmd_case(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
                 console.print(f"[dim]Caso #{current.id} guardado en pausa.[/dim]")
             console.print(f"[green]Caso #{state.case.id} activo.[/green]")
             print_state(state, media)
+            return 0
+        if action == "merge":
+            merged = cases.merge_into(args.source, args.target)
+            console.print(f"[green]Caso #{args.source} unido al #{merged.id}[/green] ({merged.label}): sesiones, "
+                          "chat, fotos y notas quedaron en un solo caso.")
             return 0
         if action == "photo":
             case = cases.ensure_active()
@@ -172,6 +179,9 @@ def add_parsers(sub: Any, common: argparse.ArgumentParser) -> None:
     vp.add_argument("--notes", "--notas", dest="notes", help="Reemplazar las notas del taller")
     wp = cs.add_parser("switch", parents=[common], help="Guardar el activo y abrir otro: número de caso, VIN, placa o cliente")
     wp.add_argument("target", metavar="ID|VIN|PLACA|CLIENTE")
+    mp = cs.add_parser("merge", parents=[common], help="Unir dos casos del mismo auto (el primero se borra)")
+    mp.add_argument("source", type=int, metavar="DE", help="Caso que se une y desaparece")
+    mp.add_argument("target", type=int, metavar="EN", help="Caso que se conserva")
     fp = cs.add_parser("photo", parents=[common], help="Guardar fotos en el caso activo (se envían con la próxima pregunta)")
     fp.add_argument("paths", nargs="+", metavar="FOTO")
     fp.add_argument("--caption", "--nota", dest="caption")

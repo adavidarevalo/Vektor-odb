@@ -1,7 +1,7 @@
 """Carga, valida y empareja perfiles declarativos de DIDs (YAML/JSON) con el vehículo conectado.
 
-Orden de búsqueda: `~/.config/vektor-obd/profiles` (del usuario, gana en caso de nombre repetido)
-y luego `profiles/` del repositorio. Un archivo inválido no impide cargar los demás: se reporta
+Orden de búsqueda: `~/.config/vektor-obd/profiles` (del usuario, gana en caso de nombre repetido),
+los descargados de OBDb (`<datos>/obdb/`) y luego `profiles/` del repositorio. Un archivo inválido no impide cargar los demás: se reporta
 con la ruta y la ubicación exacta del error.
 """
 
@@ -85,14 +85,17 @@ def load_profile_file(path: Path) -> VehicleProfileSpec:
         raise ProfileError(f"{path}: perfil inválido\n{_format_validation(exc)}") from exc
 
 
-def discover_profiles(directories: list[Path]) -> list[LoadedProfile]:
+def discover_profiles(directories: list[Path], origins: list[str] | None = None) -> list[LoadedProfile]:
     """Carga todos los perfiles de los directorios dados. El primero con un `name` gana."""
     result: list[LoadedProfile] = []
     seen: set[str] = set()
     for index, directory in enumerate(directories):
         if not directory.is_dir():
             continue
-        origin = "user" if index == 0 and len(directories) > 1 else "bundled"
+        if origins is not None:
+            origin = origins[index]
+        else:
+            origin = "user" if index == 0 and len(directories) > 1 else "bundled"
         for path in sorted(p for p in directory.iterdir() if p.suffix.lower() in PROFILE_SUFFIXES):
             try:
                 spec = load_profile_file(path)
@@ -216,9 +219,12 @@ class ProfileLibrary:
     user_dir: Path
     bundled_dir: Path
     loaded: list[LoadedProfile] = field(default_factory=list)
+    obdb_dir: Path | None = None          # perfiles descargados de OBDb (comunitarios, sin verificar)
 
     def reload(self) -> list[LoadedProfile]:
-        self.loaded = discover_profiles([self.user_dir, self.bundled_dir])
+        directories = [self.user_dir] + ([self.obdb_dir] if self.obdb_dir else []) + [self.bundled_dir]
+        origins = ["user"] + (["obdb"] if self.obdb_dir else []) + ["bundled"]
+        self.loaded = discover_profiles(directories, origins)
         return self.loaded
 
     @property

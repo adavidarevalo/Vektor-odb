@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
 import os
 import uuid
 from dataclasses import dataclass
@@ -30,6 +31,8 @@ from PySide6.QtGui import QImage, QImageReader, QImageWriter
 
 from ..models.workshop_case import ChatAttachment
 from ..storage.database import Database
+
+log = logging.getLogger(__name__)
 
 MimeType = Literal["image/jpeg", "image/png", "image/webp"]
 
@@ -189,6 +192,26 @@ class MediaService:
         except MediaError:
             pass
         return True
+
+
+    def purge(self, case_id: int, relative_paths: list[str]) -> int:
+        """Quita del disco las fotos de un caso borrado y su carpeta si quedó vacía."""
+        removed = 0
+        for relative in relative_paths:
+            try:
+                path = self.resolve(relative)
+                if path.exists():
+                    path.unlink()
+                    removed += 1
+            except (MediaError, OSError):
+                log.warning("No se pudo borrar una foto del caso #%s", case_id)
+        folder = self.root / str(case_id)
+        try:
+            if folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
+        except OSError:
+            pass
+        return removed
 
 
 def media_root(data_dir: Path) -> Path:

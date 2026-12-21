@@ -670,6 +670,8 @@ snapshot sin tablas paralelas. `compute_derived_metrics` ignora esas claves.
 
 ## Perfil de DIDs: ejemplo completo
 
+> **Atajo: perfil comunitario de OBDb.** En *Módulos / DIDs → Perfil de DIDs*, **Descargar perfil de OBDb para este modelo…** baja el signalset v3 de [OBDb](https://github.com/OBDb) (`OBDb/<Marca-Modelo>/signalsets/v3/default.json`), lo filtra por año y lo convierte a este formato (`src/services/obdb_converter.py`). Se guarda en `<datos>/obdb/` y nunca se incluye en el repositorio ni en los instaladores. Todas sus señales llevan `source: obdb` y `verified: false`. Licencia CC BY-SA 4.0: para un producto comercial, OBDb pide escribir antes a `obdb@clutch.engineering`.
+
 Los perfiles son YAML o JSON declarativos y se validan con Pydantic (`models/extended.py`). Se cargan
 de dos carpetas:
 

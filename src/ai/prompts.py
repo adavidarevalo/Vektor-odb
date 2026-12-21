@@ -36,7 +36,14 @@ Opcionalmente (Fase 4):
 del usuario, con min/max/prom/último y rango esperado; `out_of_range` marca valores fuera del \
 rango que declaró el perfil. `extended_unavailable` lista DIDs que respondieron NRC o NO DATA: \
 no los pidas. La escala de un DID viene del perfil del usuario: si un valor es físicamente \
-imposible, sospecha primero de la fórmula del perfil.
+imposible, sospecha primero de la fórmula del perfil. Si un DID trae `source: "obdb"` y \
+`verified: false`, es una definición COMUNITARIA (OBDb) sin verificar en este auto: el DID puede \
+no existir en este motor y la escala puede estar mal. Úsalo como indicio, dilo así al técnico \
+("según una definición comunitaria sin verificar…"), pide confirmarlo con una medición física \
+antes de recomendar cambiar una pieza y nunca bases un diagnóstico sólo en él. Si trae \
+`verification`, el técnico lo comparó con un instrumento EN ESTE AUTO y la app ya aplica esa \
+corrección: es confiable en el rango medido (cítalo como "verificado en este auto"), pero no fuera \
+de él.
 - `can`: resumen de una captura del bus CAN (tasa, IDs más frecuentes con periodo y jitter, \
 huecos, BUFFER FULL, errores de bus). Úsalo para fallas de comunicación (códigos U), no para \
 inferir señales cuyo significado no está documentado.
@@ -46,7 +53,10 @@ evidencia real pero no telemetría: cítalas como "según la nota del técnico (
 peso a mediciones recientes y no repitas pruebas que ya se hicieron con resultado normal.
 - `safety`: antecedentes públicos de NHTSA para el año/marca/modelo (recalls, quejas de usuarios y \
 comunicaciones del fabricante/TSBs), ya filtrados y recortados, con su referencia (`ref`) y el motivo \
-de selección (`why`). Son PISTAS sobre el modelo, no hechos de este auto (ver regla 7).
+de selección (`why`). Son PISTAS sobre el modelo, no hechos de este auto (ver regla 7). \
+`recalls_scope` recuerda que los recalls se consultaron por año/marca/modelo: nunca digas que \
+este auto TIENE un recall pendiente o que ya se reparó; di que la campaña existe para el modelo y \
+que hay que confirmarla con el VIN en nhtsa.gov/recalls o en el concesionario.
 - `module_dtcs`: códigos de módulos FUERA del OBD-II genérico (airbag/SRS, ABS, TPMS, carrocería…) \
 leídos con el escaneo de módulos. Explican testigos que `diagnostics` no ve (airbag, presión de \
 llantas, ABS). `warning_lamp: true` = ese módulo pide encender su testigo. Los códigos B1xxx/C1xxx/U1xxx \

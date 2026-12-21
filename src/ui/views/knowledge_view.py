@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...i18n import tr
 from ...models.extended import NoteCategory, VehicleNote
 from ...models.vehicle import VehicleProfile
 from ...services.knowledge_base import KnowledgeBase, KnowledgeError, VehicleKey, category_label
@@ -63,10 +64,12 @@ class KnowledgeView(QWidget):
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(12)
         layout.addWidget(self._build_top())
-        splitter = QSplitter(Qt.Orientation.Horizontal)
+        # Lista arriba y detalle abajo: así ninguna de las dos se corta a la derecha con el copiloto abierto.
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setChildrenCollapsible(False)
         splitter.addWidget(self._build_list())
         splitter.addWidget(self._build_editor())
-        splitter.setSizes([700, 460])
+        splitter.setSizes([280, 460])
         layout.addWidget(splitter, 1)
         self._set_enabled(False)
 
@@ -77,9 +80,15 @@ class KnowledgeView(QWidget):
         card.header.addWidget(self.vehicle_badge)
         row = QHBoxLayout()
         self.vehicle_combo = QComboBox()
-        self.vehicle_combo.setMinimumWidth(360)
+        self.vehicle_combo.setMinimumWidth(240)
         self.vehicle_combo.currentIndexChanged.connect(self._vehicle_changed)
         row.addWidget(self.vehicle_combo, 1)
+        self.recalls_button = QPushButton("Recalls NHTSA")
+        self.recalls_button.setToolTip("Descarga los recalls públicos de api.nhtsa.gov por año/marca/modelo")
+        self.recalls_button.clicked.connect(self._fetch_recalls)
+        row.addWidget(self.recalls_button)
+        card.body.addLayout(row)
+        row = QHBoxLayout()
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Buscar en notas, archivos y boletines (FTS5)…")
         self.search_edit.returnPressed.connect(self.reload)
@@ -87,10 +96,6 @@ class KnowledgeView(QWidget):
         search = QPushButton("Buscar")
         search.clicked.connect(self.reload)
         row.addWidget(search)
-        self.recalls_button = QPushButton("Recalls NHTSA")
-        self.recalls_button.setToolTip("Descarga los recalls públicos de api.nhtsa.gov por año/marca/modelo")
-        self.recalls_button.clicked.connect(self._fetch_recalls)
-        row.addWidget(self.recalls_button)
         card.body.addLayout(row)
         row2 = QHBoxLayout()
         self.auto_check = QCheckBox("Adjuntar notas relevantes a DTCs/patrón al analizar con IA")
@@ -114,6 +119,7 @@ class KnowledgeView(QWidget):
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.table.itemSelectionChanged.connect(self._selection_changed)
+        self.table.cellClicked.connect(lambda _r, _c: self._selection_changed())   # también la fila ya elegida
         self.table.itemChanged.connect(self._item_changed)
         card.body.addWidget(self.table, 1)
         return card
@@ -230,6 +236,8 @@ class KnowledgeView(QWidget):
     def _fill(self, notes: list[VehicleNote]) -> None:
         self._notes = notes
         self.table.blockSignals(True)
+        self.table.clearSelection()                       # la lista cambió: ninguna fila queda «pegada»
+        self.table.setCurrentCell(-1, -1)
         self.table.setRowCount(len(notes))
         for row, n in enumerate(notes):
             check = QTableWidgetItem()
@@ -326,8 +334,8 @@ class KnowledgeView(QWidget):
             return self._kb.update(updated)
 
         def done(note: VehicleNote) -> None:
-            self.status.emit(f"Nota #{note.id} guardada")
-            self._editing = note
+            self.status.emit(tr("Nota #{0} guardada").format(note.id))
+            self._new()                                   # formulario limpio para la siguiente nota
             self.reload()
 
         self._runner.run(work, on_done=done, on_error=lambda exc: self._warn("No se pudo guardar", str(exc)))
@@ -342,10 +350,12 @@ class KnowledgeView(QWidget):
         note_id = note.id
         self._selected_for_ai.discard(note_id)
         def done(_deleted: bool) -> None:
+            self.status.emit(tr("Nota eliminada"))
             self._new()
             self.reload()
 
-        self._runner.run(lambda: self._kb.delete(note_id), on_done=done)
+        self._runner.run(lambda: self._kb.delete(note_id), on_done=done,
+                         on_error=lambda exc: self._warn("No se pudo eliminar", str(exc)))
 
     def _attach_file(self) -> None:
         key = self._key

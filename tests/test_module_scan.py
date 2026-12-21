@@ -14,7 +14,9 @@ from vektor_obd.obd.module_scan import (
     FULL_11BIT,
     QUICK_11BIT,
     ModuleDTCScanner,
+    ModuleScanEntry,
     _assert_read_only,
+    _single_masks,
     addresses_for,
     decode_kwp_dtcs,
     decode_uds_dtcs,
@@ -190,3 +192,66 @@ class HyundaiDialectTests(unittest.TestCase):
         self.assertIn("orientativo", (lookup_brand_dtc("KIA", "C1315") or b1620).text)
         self.assertIsNone(lookup_brand_dtc("TOYOTA", "B1620"))
         self.assertIsNone(lookup_brand_dtc(None, "B1620"))
+
+
+class HyundaiAirbagQuirkTests(unittest.TestCase):
+    """Airbag como el del Elantra 2016 real: 19 02 FF → «59 02 89» vacío y 19 0A → NRC 0x12."""
+
+    def _srs(self, **overrides: object) -> ModuleScanEntry:
+        from dataclasses import replace
+        from unittest.mock import patch
+
+        from vektor_obd.obd import mock_bus
+
+        modules = list(mock_bus.MODULES["sedan-i4-map"])
+        i = next(n for n, m in enumerate(modules) if m.tx == "7D2")
+        modules[i] = replace(modules[i], availability_mask=0x89, mask_needs_all_bits=True, has_19_0a=False,
+                             **overrides)
+        cfg = load_config(Path(tempfile.mkdtemp()) / "t.db")
+        with patch.dict(mock_bus.MODULES, {"sedan-i4-map": modules}):
+            transport = MockTransport(profile="sedan-i4-map")
+            transport.open()
+            elm = ELM327(transport, cfg.serial)
+            elm.initialize()
+            try:
+                entry = ModuleDTCScanner(elm).read_module("7D2", "7DA", "Airbag (SRS)", make="HYUNDAI")
+            finally:
+                elm.close()
+        assert entry is not None
+        return entry
+
+    def test_single_bit_masks_find_what_ff_hides(self) -> None:
+        srs = self._srs()
+        self.assertEqual(srs.protocol, "UDS")
+        self.assertEqual([(d.label, d.state, d.lamp) for d in srs.dtcs],
+                         [("B1620", "active", True), ("B1404-13", "stored", False)])
+        self.assertIn("19 02 FF → 59 02 89", srs.trace)
+        self.assertIn("19 0A → NRC 0x12 el módulo no acepta esa variante del servicio", srs.trace)
+        self.assertTrue(any(t.startswith("19 01 89 → 59 01 89 01 00 01") for t in srs.trace))
+        self.assertTrue(any(t.startswith("19 02 08 → 59 02 89") for t in srs.trace))
+        self.assertTrue(srs.trace[-1].startswith("10 01 → 50 01"))
+        self.assertNotIn("14 ", " ".join(srs.trace))
+
+    def test_pending_reply_shows_the_real_answer_in_the_trace(self) -> None:
+        srs = self._srs(pending_19_masks=(0x08,))
+        self.assertIn(("B1404-13", "stored"), [(d.label, d.state) for d in srs.dtcs])
+        line = next(t for t in srs.trace if t.startswith("19 02 08"))
+        self.assertTrue(line.startswith("19 02 08 → 59 02 89"), line)
+
+    def test_kwp_in_extended_session_when_uds_is_empty(self) -> None:
+        srs = self._srs(uds_dtcs=[], kwp_dtcs=[("B1650", 0x60)])
+        self.assertEqual(srs.protocol, "KWP")
+        self.assertEqual([(d.code, d.state) for d in srs.dtcs], [("B1650", "active")])
+        self.assertTrue(srs.trace[-1].startswith("10 01 → 50 01"))
+
+    def test_truly_empty_stays_uds_with_zero_codes(self) -> None:
+        srs = self._srs(uds_dtcs=[])
+        self.assertEqual((srs.protocol, srs.dtcs), ("UDS", []))
+        self.assertIn("18 02 FF 00 → NRC 0x11 el módulo no tiene ese servicio", srs.trace)
+
+
+class SingleMaskTests(unittest.TestCase):
+    def test_masks_follow_availability(self) -> None:
+        self.assertEqual(_single_masks(0x89), [0x89, 0x09, 0x08, 0x01, 0x80])
+        self.assertEqual(_single_masks(0xFF), [0x09, 0x08, 0x01, 0x80, 0x04, 0x20])
+        self.assertEqual(_single_masks(0x00), [])

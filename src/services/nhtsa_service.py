@@ -35,6 +35,7 @@ from typing import Any
 import httpx
 
 from ..config import NHTSA_RECALLS_URL
+from ..integrations.nhtsa_client import NHTSAClient, NHTSAClientError
 from ..models.knowledge_context import (
     NHTSATSB,
     ComponentCount,
@@ -181,22 +182,20 @@ def _norm(value: str) -> str:
 class NHTSAService:
     def __init__(self, db: Database, *, recalls_url: str = NHTSA_RECALLS_URL,
                  complaints_url: str = NHTSA_COMPLAINTS_URL, timeout_s: float = 10.0, offline: bool = False,
-                 client: httpx.Client | None = None) -> None:
+                 client: httpx.Client | None = None, max_retries: int = 3) -> None:
         self._db = db
         self._urls: dict[NHTSAKind, str] = {"recalls": recalls_url, "complaints": complaints_url}
         self._timeout = timeout_s
         self.offline = offline
         self._client = client
+        # Recalls: misma caché y reintentos que «Mi auto» (integrations.nhtsa_client).
+        self.api = NHTSAClient(db, timeout_s=timeout_s, max_retries=max_retries, offline=offline, client=client,
+                               recalls_url=recalls_url)
 
     # ------------------------------------------------------------------ recalls y quejas (API + caché)
     def _get(self, url: str, params: dict[str, str]) -> Any:
-        if self._client is not None:
-            response = self._client.get(url, params=params, timeout=self._timeout)
-        else:
-            with httpx.Client(timeout=self._timeout, follow_redirects=True) as client:
-                response = client.get(url, params=params)
-        response.raise_for_status()
-        return response.json()
+        self.api.offline = self.offline
+        return self.api.get_json(url, params, "quejas")
 
     @staticmethod
     def _slim(kind: NHTSAKind, raw: dict[str, Any]) -> dict[str, Any] | None:
@@ -222,6 +221,8 @@ class NHTSAService:
     def fetch(self, kind: NHTSAKind, make: str, model: str, year: int,
               force: bool = False) -> tuple[list[dict[str, Any]], NHTSAFetchResult]:
         """Caché vigente → API → caché vencida. Nunca lanza por falta de red: lo informa en el resultado."""
+        if kind == "recalls":
+            return self._fetch_recalls(make, model, year, force)
         make, model = _norm(make), _norm(model)
         cached = self._db.nhtsa_cache_get(kind, make, model, year)
         fresh = cached is not None and utcnow() - cached[0] < CACHE_TTL
@@ -233,7 +234,7 @@ class NHTSAService:
         params = {"make": make, "model": model, "modelYear": str(year)}
         try:
             data = self._get(self._urls[kind], params)
-        except (httpx.HTTPError, ValueError) as exc:
+        except (httpx.HTTPError, ValueError, NHTSAClientError) as exc:
             log.info("NHTSA %s no disponible: %s", kind, exc)
             if cached is not None:
                 return cached[1], NHTSAFetchResult(kind=kind, items=len(cached[1]), from_cache=True, stale=True,
@@ -243,6 +244,25 @@ class NHTSAService:
         items = [s for s in (self._slim(kind, r) for r in raw_items if isinstance(r, dict)) if s is not None]
         self._db.nhtsa_cache_put(kind, make, model, year, items)
         return items, NHTSAFetchResult(kind=kind, items=len(items), from_cache=False, fetched_at=utcnow())
+
+    def vin_spec(self, vin: str | None) -> dict[str, Any] | None:
+        """Ficha vPIC guardada para ese VIN (sólo caché, sin red): la usa el snapshot del copiloto."""
+        if not vin:
+            return None
+        cached = self._db.nhtsa_vin_cache_get(vin.strip().upper())
+        decoded = cached[0].get("decoded") if cached is not None and isinstance(cached[0], dict) else None
+        return dict(decoded) if isinstance(decoded, dict) else None
+
+    def _fetch_recalls(self, make: str, model: str, year: int,
+                       force: bool) -> tuple[list[dict[str, Any]], NHTSAFetchResult]:
+        self.api.offline = self.offline
+        try:
+            result = self.api.recalls(make, model, year, force=force)
+        except NHTSAClientError as exc:
+            return [], NHTSAFetchResult(kind="recalls", items=0, from_cache=False, error=str(exc))
+        items = [NHTSARecall.model_validate(r).model_dump() for r in result.items]
+        return items, NHTSAFetchResult(kind="recalls", items=len(items), from_cache=result.from_cache,
+                                       stale=result.stale, fetched_at=result.fetched_at, error=result.error)
 
     # ------------------------------------------------------------------ TSBs (archivos masivos)
     @staticmethod

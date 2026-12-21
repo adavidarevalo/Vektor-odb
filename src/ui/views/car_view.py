@@ -39,6 +39,7 @@ from ...storage.database import Database
 from ..state_bridge import TaskRunner
 from ..theme import COLORS, STATE_FG, State
 from ..widgets.common import Badge, Card, muted
+from ..widgets.nhtsa_card import NHTSACard
 
 DUE_STATE: dict[str, State] = {"vencido": "crit", "pronto": "warn", "ok": "ok", "sin_datos": "na"}
 GRADE_STATE: dict[str, State] = {"bien": "ok", "atención": "warn", "mal": "crit", "sin_dato": "na"}
@@ -144,7 +145,7 @@ class CarView(QWidget):
     battery_requested = Signal()
     status = Signal(str)
 
-    def __init__(self, db: Database, runner: TaskRunner, parent: QWidget | None = None) -> None:
+    def __init__(self, db: Database, runner: TaskRunner, parent: QWidget | None = None, offline: bool = False) -> None:
         super().__init__(parent)
         self._db = db
         self._runner = runner
@@ -163,6 +164,9 @@ class CarView(QWidget):
         grid.addWidget(self._build_history(), 0, 1)
         grid.addWidget(self._build_battery(), 1, 0)
         grid.addWidget(self._build_fuel(), 1, 1)
+        self.nhtsa = NHTSACard(db, runner, offline=offline)
+        self.nhtsa.status.connect(self.status.emit)
+        grid.addWidget(self.nhtsa, 2, 0, 1, 2)
         grid.setColumnStretch(0, 1)
         grid.setColumnStretch(1, 1)
         root.addLayout(grid, 1)
@@ -246,6 +250,7 @@ class CarView(QWidget):
     def set_vehicle(self, vin: str | None, profile: VehicleProfile | None, km: float | None) -> None:
         self._vin, self._profile, self._km = vin, profile, km
         self.reload()
+        self.nhtsa.set_vehicle(self._vin, self._profile)
 
     def set_history(self, alerts: list[HistoryAlert]) -> None:
         self._data.alerts = alerts
@@ -260,7 +265,9 @@ class CarView(QWidget):
                 vin, profile = self._vin, self._profile
         if vin is None:
             self._set_enabled(False)
+            self.nhtsa.set_vehicle(None, None)
             return
+        self.nhtsa.set_vehicle(vin, profile)
         self._set_enabled(True)
         displacement = profile.displacement_l if profile else None
 

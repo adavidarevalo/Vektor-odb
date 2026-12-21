@@ -1,8 +1,70 @@
+# --- Python ---------------------------------------------------------------------------
 .venv/
+venv/
 __pycache__/
+*.py[cod]
 *.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# --- Herramientas (caches de mypy, ruff, pytest, cobertura) -------------------------
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Builds e instaladores (PyInstaller, .deb, .dmg, .exe) -------------------------
+build/
+dist/
+*.deb
+*.dmg
+*.msi
+*.AppImage
+packaging/windows/Output/
+
+# --- Datos locales: base de datos, fotos de casos y reportes ------------------------
+# Tienen VINs, placas, clientes y fotos: nunca van al repositorio.
 *.db
 *.db-wal
 *.db-shm
-build/
-dist/
+*.db-journal
+*.sqlite
+*.sqlite3
+cases_media/
+reports/
+*.pdf
+!docs/**/*.pdf
+
+# --- Datos de terceros que no se distribuyen -----------------------------------------
+# Perfiles de OBDb (CC BY-SA 4.0): se descargan en la carpeta del usuario, no en el repo.
+# data/nhtsa y data/obdex tienen su propio .gitignore (archivos masivos).
+profiles/obdb-*.json
+profiles/obdb/
+
+# --- Secretos ------------------------------------------------------------------------
+# Las API keys viven en el llavero del sistema; esto evita subir una por accidente.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.*
+
+# --- Capturas de CAN y logs ----------------------------------------------------------
+*.log
+*.asc
+*.blf
+*.trc
+
+# --- Editores y sistema --------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# --- Claude Code: ajustes locales de cada máquina ------------------------------------
+.claude/settings.local.json

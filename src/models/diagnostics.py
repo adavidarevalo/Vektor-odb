@@ -105,6 +105,8 @@ class VehicleIdentity(BaseModel):
     trim: str | None = None
     engine: str | None = None
     fuel_type: str | None = None
+    transmission: str | None = None          # ficha vPIC de NHTSA (si se consultó en «Mi auto»)
+    drive_type: str | None = None
     odometer_km: float | None = None
     odometer_source: Literal["ecu", "estimated", "unavailable"] = "unavailable"
 

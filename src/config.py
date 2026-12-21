@@ -229,6 +229,16 @@ class AppConfig:
     http_timeout_s: float = 10.0
     keyring_service: str = KEYRING_SERVICE
 
+    @property
+    def bench_dir(self) -> Path:
+        """Grabaciones del modo banco (contienen el VIN: sólo locales)."""
+        return self.data_dir / "bench"
+
+    @property
+    def obdb_profiles_dir(self) -> Path:
+        """Perfiles descargados de OBDb (datos del usuario, nunca dentro del paquete)."""
+        return self.data_dir / "obdb"
+
 
 def load_config(db_path: str | os.PathLike[str] | None = None, baudrate: int | None = None) -> AppConfig:
     """Construye la configuración efectiva combinando argumentos > entorno > defaults."""

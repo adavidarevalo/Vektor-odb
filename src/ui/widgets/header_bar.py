@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QFont, QFontMetrics, QImage, QPainter, QPixmap
+from PySide6.QtGui import QFont, QFontMetrics, QImage, QPainter, QPixmap, QResizeEvent
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ...config import LOGO_SVG
 from ...i18n import tr
@@ -17,6 +28,7 @@ from .common import Badge, ElidedLabel, StatusDot
 from .odometer_dialog import OdometerUnit, format_odometer
 
 LOGO_HEIGHT_PX = 46
+SHORT_MODE_LABELS = {"parked": "Parked", "driving": "Driving"}
 
 
 def svg_pixmap(path: str, height: int, device_ratio: float) -> QPixmap | None:
@@ -39,6 +51,12 @@ def svg_pixmap(path: str, height: int, device_ratio: float) -> QPixmap | None:
     return pixmap
 
 
+def _case_name(case: DiagnosticCase) -> str:
+    """Placa primero; sin placa, «Caso #N». Sigue el auto y el cliente si se conocen."""
+    name = case.label
+    return name if case.plate else tr("Caso #{0}").format(case.id) + name.removeprefix(f"Caso #{case.id}")
+
+
 class HeaderBar(QFrame):
     mode_changed = Signal(str)            # "parked" | "driving"
     capture_requested = Signal()
@@ -50,6 +68,7 @@ class HeaderBar(QFrame):
     case_open_requested = Signal(int)       # abrir un caso reciente desde el menú
     case_new_requested = Signal()           # caso nuevo (el auto se identifica al conectar)
     case_details_requested = Signal()       # placa, cliente y notas del caso activo
+    case_delete_requested = Signal(int)     # eliminar un caso (la app pide confirmación)
 
     def _brand(self) -> QLabel:
         """Logo SVG (assets/vektor-obd-logo.svg); si falta el archivo, la marca en texto."""
@@ -163,9 +182,10 @@ class HeaderBar(QFrame):
             button.setObjectName("Segment")
             button.setCheckable(True)
             button.setProperty("mode", mode)
-            bold = QFont(button.font())
-            bold.setBold(True)
-            button.setMinimumWidth(QFontMetrics(bold).horizontalAdvance(text) + 34)
+            button.setProperty("full", text)
+            button.setProperty("short", SHORT_MODE_LABELS[mode])
+            button.setToolTip(text)
+            button.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             self._modes.addButton(button)
             segment.addWidget(button)
@@ -194,15 +214,46 @@ class HeaderBar(QFrame):
         self.copilot_button.toggled.connect(self.copilot_toggled)
         row.addWidget(self.copilot_button)
         self._connected = False
+        self._compact: bool | None = None
+        self._full_width = 0
+        self._set_compact(False)
+
+    # ------------------------------------------------------------------ ancho: textos completos o cortos
+    def _fit(self, button: QAbstractButton) -> None:
+        """Ancho fijo con la fuente YA estilizada y en negrita (el modo elegido se pinta en negrita): así el
+        texto nunca se corta al cambiar de modo ni al aplicar el tema."""
+        button.ensurePolished()
+        bold = QFont(button.font())
+        bold.setBold(True)
+        button.setFixedWidth(QFontMetrics(bold).horizontalAdvance(button.text()) + 2 * 14 + 12)
+
+    def _set_compact(self, compact: bool) -> None:
+        if compact == self._compact:
+            return
+        self._compact = compact
+        for button in self._modes.buttons():
+            button.setText(str(button.property("short" if compact else "full")))
+            self._fit(button)
+        self.capture_button.setText("⚡ " + tr("Snapshot + IA") if compact else "⚡ Capture Snapshot && Ask AI")
+        self.copilot_button.setText("◨" if compact else "◨ " + tr("Copiloto"))
+        self.copilot_button.setToolTip(tr("Mostrar u ocultar la barra lateral del copiloto de IA (Ctrl+Shift+A)"))
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if not self._full_width:
+            self._full_width = self.minimumSizeHint().width()       # lo que ocupa con los textos completos
+        self._set_compact(self.width() < self._full_width + 40)
 
     # ------------------------------------------------------------------ slots
     def set_cases(self, active: DiagnosticCase | None, recent: list[DiagnosticCase]) -> None:
         """Caso activo en la barra y el menú: acciones + los casos recientes para cambiar en un clic."""
         if active is None:
             self.case_button.setText(tr("Sin caso") + " ▾")
+            self.case_button.setToolTip(tr("Caso de taller activo: guardar y cambiar de carro, abrir un caso reciente"))
             self.case_detail.setText(tr("Se abre uno al conectar un auto"))
         else:
-            self.case_button.setText(tr(f"Caso #{active.id}") + " ▾")
+            self.case_button.setText((active.plate or tr("Caso #{0}").format(active.id)) + " ▾")
+            self.case_button.setToolTip(active.label)
             detail = [tr(CASE_STATUS_LABELS[active.status])]
             detail += [p for p in (active.plate, active.customer) if p]
             if active.checkpoint is not None and active.checkpoint.dtcs:
@@ -217,16 +268,21 @@ class HeaderBar(QFrame):
         new = self.case_menu.addAction(tr("Nuevo caso"))
         new.triggered.connect(self.case_new_requested)
         others = [c for c in recent if active is None or c.id != active.id][:8]
+        deletable = ([active] if active is not None else []) + others
+        if deletable:
+            delete_menu = self.case_menu.addMenu(tr("Eliminar caso"))
+            for case in deletable:
+                label = _case_name(case)
+                if active is not None and case.id == active.id:
+                    label += " (" + tr("activo") + ")"
+                action = delete_menu.addAction(label + "…")
+                action.triggered.connect(lambda _=False, case_id=case.id: self.case_delete_requested.emit(case_id))
         if others:
             self.case_menu.addSeparator()
             title = self.case_menu.addAction(tr("Casos recientes"))
             title.setEnabled(False)
             for other in others:
-                name = other.vehicle_name or other.title or (f"VIN …{other.vin[-6:]}" if other.vin
-                                                              else tr("sin identificar"))
-                parts = [f"#{other.id}", name, *(p for p in (other.plate, other.customer) if p),
-                         tr(CASE_STATUS_LABELS[other.status])]
-                action = self.case_menu.addAction(" · ".join(parts))
+                action = self.case_menu.addAction(_case_name(other) + " · " + tr(CASE_STATUS_LABELS[other.status]))
                 action.triggered.connect(lambda _=False, case_id=other.id: self.case_open_requested.emit(case_id))
 
     def set_copilot_visible(self, visible: bool) -> None:

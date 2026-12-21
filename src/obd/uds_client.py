@@ -17,12 +17,24 @@ import logging
 import time
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from typing import Protocol
 
-from ..models.extended import DIDDefinition, ExtendedReading, ModuleSpec, VehicleProfileSpec, check_formula
-from .protocol import ELM327, AdapterError, NoDataError, OBDError, UnableToConnectError
+from ..models.extended import (
+    DIDDefinition,
+    ExtendedReading,
+    ModuleSpec,
+    VehicleProfileSpec,
+    check_formula,
+    signal_id,
+)
+from .protocol import ELM327, AdapterError, NoDataError, OBDError, OBDResponse, UnableToConnectError
 from .transport import TransportTimeoutError
 
 log = logging.getLogger(__name__)
+
+# Servicios que la consola y la IA pueden mandar a mano: sólo lecturas. OBD-II 01/02/03/06/07/09/0A (datos, freeze
+# frame, códigos, monitores, VIN), KWP2000 18/21 y UDS 19/22. Todo lo demás se rechaza.
+RAW_READ_SERVICES = frozenset({"01", "02", "03", "06", "07", "09", "0A", "18", "19", "21", "22"})
 
 # Códigos de respuesta negativa ISO 14229 más comunes.
 NRC_NAMES: dict[int, str] = {
@@ -118,6 +130,15 @@ class Formula:
 
 
 # ---------------------------------------------------------------------------- cliente
+class DIDKnowledgeLike(Protocol):
+    """Lo aprendido de este VIN (services.did_knowledge.DIDKnowledge): soporte persistente y calibraciones."""
+
+    def unsupported_detail(self, tx: str, request: str) -> str | None: ...
+    def record(self, tx: str, request: str, ok: bool, nrc: int | None = None, detail: str | None = None,
+               profile: str | None = None) -> None: ...
+    def correct(self, sid: str, value: float) -> tuple[float, bool]: ...
+
+
 @dataclass
 class DIDStatus:
     """Disponibilidad aprendida en esta conexión (por módulo + DID)."""
@@ -135,6 +156,7 @@ class UDSClient:
     request_timeout_s: float = 0.6
     max_failures: int = 3
     status: dict[tuple[str, str], DIDStatus] = field(default_factory=dict)
+    knowledge: DIDKnowledgeLike | None = None   # soporte y calibraciones de este VIN (persisten entre conexiones)
 
     def __post_init__(self) -> None:
         self._formulas: dict[str, Formula] = {}
@@ -194,14 +216,40 @@ class UDSClient:
             st.last_nrc = nrc
             st.detail = detail
 
+    def _learn(self, module: ModuleSpec, did: DIDDefinition, ok: bool, nrc: int | None = None,
+               detail: str | None = None) -> None:
+        if self.knowledge is None:
+            return
+        tx = (did.tx_header or module.tx_header).upper()
+        try:
+            self.knowledge.record(tx, did.request_hex, ok, nrc, detail, self.profile_name)
+        except Exception:                       # guardar lo aprendido nunca debe cortar la lectura
+            log.exception("No se pudo guardar el soporte de %s %s", tx, did.request_hex)
+
     def _reading(self, did: DIDDefinition, module: str, **kwargs: object) -> ExtendedReading:
         return ExtendedReading(profile=self.profile_name, key=did.key, name=did.name, module=module, did=did.did,
                                mode=did.mode, unit=did.unit, **kwargs)
 
-    def _query_one(self, did: DIDDefinition, module: ModuleSpec) -> ExtendedReading:
+    def _query_one(self, did: DIDDefinition, module: ModuleSpec,
+                   cache: dict[str, OBDResponse | Exception] | None = None) -> ExtendedReading:
+        """Lee un DID. Con `cache`, varias señales del mismo comando (p.ej. las cuatro presiones de llanta
+        de un perfil OBDb) comparten UNA petición al módulo en este ciclo."""
         rx = (did.rx_header or module.rx_header).upper()
         try:
-            response = self.elm.request(did.request_hex, timeout=self.request_timeout_s)
+            if cache is not None and did.request_hex in cache:
+                cached = cache[did.request_hex]
+                if isinstance(cached, Exception):
+                    raise cached
+                response = cached
+            else:
+                try:
+                    response = self.elm.request(did.request_hex, timeout=self.request_timeout_s)
+                except (NoDataError, AdapterError, UnableToConnectError, TransportTimeoutError) as exc:
+                    if cache is not None:
+                        cache[did.request_hex] = exc
+                    raise
+                if cache is not None:
+                    cache[did.request_hex] = response
         except NoDataError:
             self._mark(module.id, did, False, detail="NO DATA")
             return self._reading(did, module.id, status="no_data", detail="El módulo no respondió (NO DATA)")
@@ -235,10 +283,17 @@ class UDSClient:
                     self._mark(module.id, did, False, detail=detail)
                     return self._reading(did, module.id, status="error", raw_hex=payload.hex().upper(), detail=detail)
                 self._mark(module.id, did, True)
+                self._learn(module, did, True)
+                if self.knowledge is not None:
+                    corrected, calibrated = self.knowledge.correct(signal_id(module, did), value)
+                    if calibrated:
+                        return self._reading(did, module.id, value=round(corrected, 4), raw_hex=payload.hex().upper(),
+                                             uncorrected=round(value, 4), calibrated=True)
                 return self._reading(did, module.id, value=round(value, 4), raw_hex=payload.hex().upper())
         if nrc is not None:
             name = NRC_NAMES.get(nrc, "NRC desconocido")
             self._mark(module.id, did, False, nrc=nrc, detail=f"NRC 0x{nrc:02X} {name}")
+            self._learn(module, did, False, nrc, f"NRC 0x{nrc:02X} {name}")
             return self._reading(did, module.id, status="nrc", detail=f"7F {did.mode} {nrc:02X} · {name}")
         self._mark(module.id, did, False, detail="Respuesta sin el DID pedido")
         raw = " | ".join(m.payload.hex().upper() for m in response.messages)
@@ -258,7 +313,17 @@ class UDSClient:
         readings: list[ExtendedReading] = []
         for did in selected:
             module = profile.module(did.target_module)
-            if not include_skipped and self.is_skipped(module.id, did):
+            if self.knowledge is not None:
+                learned = self.knowledge.unsupported_detail(did.tx_header or module.tx_header, did.request_hex)
+                if learned is not None:
+                    readings.append(self._reading(did, module.id, status="disabled",
+                                                  detail=f"No existe en este auto: {learned}"))
+                    continue
+            st_known = self.status.get((module.id, did.request_hex))
+            permanent = st_known is not None and st_known.last_nrc in PERMANENT_NRC
+            # `include_skipped` (lectura manual) reintenta fallas pasajeras (NO DATA, timeouts), nunca un
+            # «no existe» definitivo: un perfil comunitario puede traer cientos de DIDs ajenos a este motor.
+            if (permanent or not include_skipped) and self.is_skipped(module.id, did):
                 st = self.status[(module.id, did.request_hex)]
                 readings.append(self._reading(did, module.id, status="disabled",
                                               detail=f"No disponible: {st.detail or 'sin respuesta'}"))
@@ -278,8 +343,9 @@ class UDSClient:
                             readings.append(self._reading(did, module_id, status="error",
                                                           detail=f"No se pudo fijar el header {tx}/{rx}: {exc}"))
                         continue
+                    responses: dict[str, OBDResponse | Exception] = {}
                     for did in group:
-                        readings.append(self._query_one(did, module))
+                        readings.append(self._query_one(did, module, responses))
                 finally:
                     # Siempre: aunque haya NRC, timeout o una excepción, el resto del programa
                     # (SessionLogger, DTCs) debe volver a hablar con el header funcional.
@@ -295,9 +361,11 @@ class UDSClient:
         cleaned = request_hex.replace(" ", "").upper()
         if not cleaned or len(cleaned) % 2 or any(c not in "0123456789ABCDEF" for c in cleaned):
             raise ValueError(f"Petición hex inválida: {request_hex!r}")
-        if cleaned[:2] in {"04", "14", "10", "11", "27", "28", "2E", "2F", "31", "34", "36", "3D", "85"}:
-            # Borrar DTCs, cambiar sesión, reset, seguridad, escritura, rutinas, descarga: fuera de alcance.
-            raise ValueError(f"Servicio 0x{cleaned[:2]} bloqueado: la consola sólo permite lecturas (01, 09, 18, 19, 21, 22)")
+        if cleaned[:2] not in RAW_READ_SERVICES:
+            # Lista de PERMITIDOS, no de prohibidos: un servicio desconocido (p. ej. 0x3B o 0x30 de KWP2000, que
+            # escriben o mueven actuadores) queda fuera aunque nadie lo haya previsto.
+            raise ValueError(f"Servicio 0x{cleaned[:2]} bloqueado: la consola sólo permite lecturas "
+                             f"({', '.join(sorted(RAW_READ_SERVICES))})")
         with self.elm.transport.exclusive():
             try:
                 self._set_headers(tx.upper(), rx.upper())
@@ -321,12 +389,14 @@ class ExtendedPoller:
         dids: Sequence[DIDDefinition] | None = None,
         fast_interval_s: float = 1.0,
         slow_interval_s: float = 10.0,
+        fast_keys: Iterable[str] = (),
     ) -> None:
         self.client = client
         self.profile = profile
         selected = list(profile.dids if dids is None else dids)
-        self.fast = [d for d in selected if d.rate == "fast"]
-        self.slow = [d for d in selected if d.rate == "slow"]
+        promoted = set(fast_keys)        # p. ej. el Asistente pide la transmisión cada segundo
+        self.fast = [d for d in selected if d.rate == "fast" or d.key in promoted]
+        self.slow = [d for d in selected if d.rate == "slow" and d.key not in promoted]
         self.fast_interval_s = max(0.5, fast_interval_s)
         self.slow_interval_s = max(self.fast_interval_s, slow_interval_s)
         self._next_fast = 0.0

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ...i18n import tr
 from ...models.obdex import OEM_WARNING, EnrichedDTCReport
 from ...models.telemetry import DTCCode
 from ...services.diagnostics import DiagnosticReport
@@ -126,16 +127,56 @@ class DtcReadinessPanel(QWidget):
         self.mon_summary = QLabel("")
         self.mon_summary.setObjectName("Dim")
         mon_card.header.addWidget(self.mon_summary)
+        self.mon_refresh = QPushButton("↻ Volver a leer")
+        self.mon_refresh.setObjectName("Chip")
+        self.mon_refresh.setToolTip(
+            "Vuelve a pedir a la ECU el estado de los monitores (y los códigos). Las pruebas las hace la "
+            "propia ECU mientras manejas: la app no puede forzarlas. Maneja un ciclo completo (arranque en "
+            "frío, ciudad y carretera) y vuelve a leer para ver cuáles pasaron a «Ready».")
+        self.mon_refresh.clicked.connect(self._refresh_clicked)
+        self.mon_refresh.setEnabled(False)
+        mon_card.header.addWidget(self.mon_refresh)
         grid_host = QWidget()
         self.mon_grid = QGridLayout(grid_host)
         self.mon_grid.setContentsMargins(0, 0, 0, 0)
         self.mon_grid.setHorizontalSpacing(6)
         self.mon_grid.setVerticalSpacing(5)
         mon_card.body.addWidget(grid_host)
+        self.since_cleared = muted("", dim=False)
+        self.since_cleared.setWordWrap(True)
+        self.since_cleared.hide()
+        mon_card.body.addWidget(self.since_cleared)
         mon_card.body.addStretch(1)
         row.addWidget(mon_card, 3)
 
     # ------------------------------------------------------------------ datos
+    def _show_since_cleared(self, report: DiagnosticReport) -> None:
+        """Km, calentamientos y minutos de motor desde el último borrado de códigos o corte de batería."""
+        values = report.since_cleared
+        if not values:
+            self.since_cleared.hide()
+            return
+        parts = []
+        if 0x31 in values:
+            parts.append(tr("{0} km").format(f"{values[0x31]:,.0f}"))
+        if 0x30 in values:
+            parts.append(tr("{0} calentamientos").format(f"{values[0x30]:.0f}"))
+        if 0x4E in values:
+            minutes = values[0x4E]
+            parts.append(tr("{0} h {1} min de motor").format(int(minutes // 60), int(minutes % 60)))
+        text = tr("Desde que se borraron los códigos (o se desconectó la batería): {0}.").format(" · ".join(parts))
+        fresh = values.get(0x31, 1e9) < 50 or values.get(0x30, 1e9) < 5
+        incomplete = report.readiness is not None and bool(report.readiness.incomplete)
+        if fresh and incomplete:
+            text += " " + tr("Es poco: es normal que los monitores sigan «Incomplete»; maneja unos días y vuelve a leer.")
+        elif incomplete:
+            text += " " + tr("Ya es bastante manejo: si alguno sigue «Incomplete», algo impide esa prueba "
+                             "(un código pendiente, el termostato, el nivel de combustible para EVAP o la batería).")
+        self.since_cleared.setText(text)
+        self.since_cleared.setToolTip(tr("PIDs 0131 (distancia), 0130 (calentamientos) y 014E (tiempo) desde el "
+                                         "último borrado de códigos. Un corte de batería también los reinicia."))
+        self.since_cleared.show()
+
     def _refresh_clicked(self) -> None:
         self.set_busy(True)
         self.refresh_requested.emit()
@@ -144,6 +185,8 @@ class DtcReadinessPanel(QWidget):
         """«Leyendo…»/«Borrando…» mientras la ECU responde: si los códigos no cambian, al menos cambia la hora."""
         self.refresh_button.setEnabled(not busy)
         self.refresh_button.setText("Leyendo…" if busy and not clearing else "Releer")
+        self.mon_refresh.setEnabled(not busy and self._has_report)
+        self.mon_refresh.setText("Leyendo…" if busy and not clearing else "↻ Volver a leer")
         self.clear_button.setEnabled(not busy and self._has_report)
         self.clear_button.setText("Borrando…" if clearing else "Borrar códigos")
         if busy:
@@ -219,7 +262,9 @@ class DtcReadinessPanel(QWidget):
             self.ff_trigger.set_state("na", "—")
             self.ff_explain.setEnabled(False)
             self.mon_summary.setText("")
+            self.since_cleared.hide()
             return
+        self._show_since_cleared(report)
 
         readiness = report.readiness
         if readiness is not None and readiness.mil_on:

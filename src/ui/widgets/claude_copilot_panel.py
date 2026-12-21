@@ -18,6 +18,7 @@ un búfer con lock que un QTimer vuelca a la UI cada 80 ms.
 from __future__ import annotations
 
 import html
+import math
 import re
 import threading
 from collections.abc import Callable
@@ -27,13 +28,16 @@ from PySide6.QtCore import QEvent, QObject, QSize, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QDragEnterEvent,
     QDropEvent,
+    QFont,
     QGuiApplication,
     QIcon,
     QImage,
     QKeyEvent,
     QKeySequence,
     QPixmap,
-    QShortcut,
+    QResizeEvent,
+    QTextBlockFormat,
+    QTextCursor,
 )
 from PySide6.QtWidgets import (
     QComboBox,
@@ -74,8 +78,9 @@ from ...services.case_manager import CaseManager
 from ...services.media_service import MediaError, MediaService
 from ...services.settings_service import AIStatus, SettingsService
 from ...storage.database import Database
+from ..connectivity import show_offline_popup
 from ..state_bridge import TaskRunner
-from ..theme import COLORS, STATE_BG, STATE_FG, State
+from ..theme import CHAT_LINE_HEIGHT, CHAT_POINT_SIZE, COLORS, STATE_BG, STATE_FG, State, chat_font
 from .common import Badge, Card, muted
 from .obd_request_dialog import OBDRequestDialog
 
@@ -186,7 +191,10 @@ def card_html(card: DiagnosticCard) -> str:
 
 
 class AutoHeightBrowser(QTextBrowser):
-    """QTextBrowser que crece con su contenido (para apilar mensajes en un QScrollArea)."""
+    """QTextBrowser que crece con su contenido (para apilar mensajes en un QScrollArea).
+
+    Con `shrink_to_content` (burbuja del usuario) además se encoge al ancho del texto, hasta `max_width`.
+    """
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -196,10 +204,43 @@ class AutoHeightBrowser(QTextBrowser):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.document().setDocumentMargin(2)
         self.document().contentsChanged.connect(self._fit)
+        self.shrink_to_content = False
+        self.max_width = 0
+        self._fitting = False
+
+    def set_chat_font(self, font: QFont) -> None:
+        self.setFont(font)
+        self.document().setDefaultFont(font)
+
+    def show_text(self, text: str, is_html: bool = False) -> None:
+        if is_html:
+            self.setHtml(text)
+        else:
+            self.setMarkdown(text)
+        # Interlineado amplio como en Claude Desktop (el import de Markdown/HTML no lo trae).
+        cursor = QTextCursor(self.document())
+        cursor.select(QTextCursor.SelectionType.Document)
+        block = QTextBlockFormat()
+        block.setLineHeight(CHAT_LINE_HEIGHT, QTextBlockFormat.LineHeightTypes.ProportionalHeight.value)
+        cursor.mergeBlockFormat(block)
+        self._fit()
 
     def _fit(self) -> None:
-        self.document().setTextWidth(self.viewport().width())
-        self.setFixedHeight(int(self.document().size().height()) + 6)
+        if self._fitting:
+            return
+        self._fitting = True
+        try:
+            doc = self.document()
+            if self.shrink_to_content and self.max_width > 0:
+                doc.setTextWidth(self.max_width)
+                width = min(self.max_width, math.ceil(doc.idealWidth() + 2 * doc.documentMargin()) + 2)
+                doc.setTextWidth(width)
+                self.setFixedWidth(width + 2 * self.frameWidth())
+            else:
+                doc.setTextWidth(self.viewport().width())
+            self.setFixedHeight(int(doc.size().height()) + 6)
+        finally:
+            self._fitting = False
 
     def resizeEvent(self, event: object) -> None:
         super().resizeEvent(event)  # type: ignore[arg-type]
@@ -280,46 +321,101 @@ class Thumbnail(QToolButton):
 
 
 class MessageBubble(QFrame):
+    """Un mensaje del chat con el formato de Claude Desktop.
+
+    * Usuario: burbuja redondeada alineada a la derecha, en sans, de hasta el 85 % del ancho.
+    * IA: texto corrido sin recuadro, en serif, con el proveedor y el modelo en una línea tenue debajo.
+    * Avisos, errores y diagnósticos (`state` distinto de "neutral"): tarjeta con borde de color y título.
+    """
+
+    USER_WIDTH = 0.85
+
     def __init__(self, role: str, state: State = "neutral", title: str = "", parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        bg = COLORS.surface_hover if role == "user" else STATE_BG[state] if state != "neutral" else COLORS.surface_alt
-        border = STATE_FG[state] + "55" if state != "neutral" else COLORS.border
-        self.setStyleSheet(f"MessageBubble {{ background:{bg}; border:1px solid {border}; border-radius:8px; }}")
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(10, 8, 10, 8)
-        layout.setSpacing(4)
-        head = QLabel(title or ("Tú" if role == "user" else "IA"))
-        head.setStyleSheet(f"color:{STATE_FG[state] if state != 'neutral' else COLORS.text_muted};"
-                           "font-size:8pt; font-weight:700; background:transparent; border:none;")
-        layout.addWidget(head)
+        self.role = role
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(4)
         self.browser = AutoHeightBrowser()
-        layout.addWidget(self.browser)
+        self._user_bubble = role == "user" and state == "neutral"
+        if self._user_bubble:
+            self.setStyleSheet("MessageBubble { background: transparent; border: none; }")
+            if title:
+                outer.addWidget(self._caption(title), 0, Qt.AlignmentFlag.AlignRight)
+            row = QHBoxLayout()
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addStretch(1)
+            bubble = QFrame()
+            bubble.setObjectName("UserBubble")
+            self._content = QVBoxLayout(bubble)
+            self._content.setContentsMargins(14, 8, 14, 8)
+            self._content.setSpacing(6)
+            self.browser.set_chat_font(chat_font(serif=False))
+            self.browser.shrink_to_content = True
+            self.browser.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            self._content.addWidget(self.browser, 0, Qt.AlignmentFlag.AlignRight)
+            row.addWidget(bubble)
+            outer.addLayout(row)
+        elif state == "neutral":
+            self.setStyleSheet("MessageBubble { background: transparent; border: none; }")
+            self._content = outer
+            self.browser.set_chat_font(chat_font(serif=True))
+            outer.addWidget(self.browser)
+            if title:
+                outer.addWidget(self._caption(title))
+        else:
+            border = STATE_FG[state] + "55"
+            self.setStyleSheet(f"MessageBubble {{ background:{STATE_BG[state]}; border:1px solid {border}; "
+                               "border-radius:12px; }")
+            outer.setContentsMargins(14, 10, 14, 10)
+            self._content = outer
+            head = QLabel(title or ("Tú" if role == "user" else "IA"))
+            head.setStyleSheet(f"color:{STATE_FG[state]}; font-size:9pt; font-weight:700; "
+                               "background:transparent; border:none;")
+            outer.addWidget(head)
+            self.browser.set_chat_font(chat_font(serif=False, point_size=CHAT_POINT_SIZE - 1))
+            outer.addWidget(self.browser)
+
+    @staticmethod
+    def _caption(text: str) -> QLabel:
+        label = QLabel(text)
+        label.setStyleSheet(f"color:{COLORS.text_dim}; font-size:8.5pt; background:transparent; border:none;")
+        return label
 
     def set_markdown(self, text: str) -> None:
-        self.browser.setMarkdown(text)
+        self.browser.show_text(text)
 
     def set_html(self, text: str) -> None:
-        self.browser.setHtml(text)
+        self.browser.show_text(text, is_html=True)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if self._user_bubble:
+            self.browser.max_width = max(120, int(self.width() * self.USER_WIDTH) - 28)
+            self.browser._fit()
 
     def add_attachments(self, attachments: list[ChatAttachment], media: MediaService | None) -> None:
         if not attachments:
             return
         row = QHBoxLayout()
         row.setSpacing(6)
+        if self._user_bubble:
+            row.addStretch(1)
         for attachment in attachments:
             row.addWidget(Thumbnail(attachment, media))
-        row.addStretch(1)
-        layout = self.layout()
-        assert isinstance(layout, QVBoxLayout)
-        layout.addLayout(row)
+        if not self._user_bubble:
+            row.addStretch(1)
+        self._content.addLayout(row)
 
 
 class CopilotPanel(QFrame):
+    READING_WIDTH = 860                   # ancho máximo de la columna de la conversación (px)
     open_settings = Signal()
     snapshot_requested = Signal(str)      # pregunta pendiente ("" = sólo adjuntar)
     queue_changed = Signal(int)           # trabajos pendientes en la cola offline
     provider_changed = Signal(str)        # el usuario cambió de proveedor desde el panel
     hide_requested = Signal()             # ocultar la barra lateral del copiloto
+    expand_requested = Signal(bool)       # True: el copiloto ocupa toda la ventana
     case_changed = Signal()               # se abrió un caso al adjuntar una foto sin caso activo
 
     def __init__(
@@ -388,6 +484,14 @@ class CopilotPanel(QFrame):
         head.addStretch(1)
         self.status_badge = Badge("—", "na")
         head.addWidget(self.status_badge)
+        self.expand_button = QPushButton("⇔")
+        self.expand_button.setCheckable(True)
+        self.expand_button.setFixedWidth(34)
+        self.expand_button.setToolTip("Expandir el copiloto a toda la ventana (Ctrl+Shift+E). "
+                                      "También puedes arrastrar su borde izquierdo.")
+        self.expand_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.expand_button.toggled.connect(self._expand_toggled)
+        head.addWidget(self.expand_button)
         hide = QPushButton("✕")
         hide.setFixedWidth(30)
         hide.setToolTip("Ocultar el copiloto (Ctrl+Shift+A lo vuelve a mostrar)")
@@ -406,6 +510,20 @@ class CopilotPanel(QFrame):
         self.pages.addWidget(self._build_disabled_page())
         self.pages.addWidget(self._build_chat_page())
         self.refresh_ai_state()
+
+    def _expand_toggled(self, expanded: bool) -> None:
+        self.expand_button.setText("⇥" if expanded else "⇔")
+        self.expand_button.setToolTip("Volver al tamaño de barra lateral (Ctrl+Shift+E)" if expanded else
+                                      "Expandir el copiloto a toda la ventana (Ctrl+Shift+E). "
+                                      "También puedes arrastrar su borde izquierdo.")
+        self.expand_requested.emit(expanded)
+
+    def set_expanded(self, expanded: bool) -> None:
+        """Refleja el estado sin volver a emitir (la ventana lo cambia al ocultar el copiloto)."""
+        self.expand_button.blockSignals(True)
+        self.expand_button.setChecked(expanded)
+        self.expand_button.blockSignals(False)
+        self.expand_button.setText("⇥" if expanded else "⇔")
 
     # ------------------------------------------------------------------ construcción
     def _build_disabled_page(self) -> QWidget:
@@ -444,8 +562,18 @@ class CopilotPanel(QFrame):
         return page
 
     def _build_chat_page(self) -> QWidget:
+        # Todo el chat (snapshot, conversación y caja de escritura) va en una columna centrada de ancho máximo
+        # fijo, como en Claude Desktop: al expandir el copiloto no se estira de borde a borde.
         page = QWidget()
-        layout = QVBoxLayout(page)
+        centered = QHBoxLayout(page)
+        centered.setContentsMargins(0, 0, 0, 0)
+        centered.addStretch(1)
+        column = QWidget()
+        column.setMaximumWidth(self.READING_WIDTH + 40)
+        column.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        centered.addWidget(column, 100)
+        centered.addStretch(1)
+        layout = QVBoxLayout(column)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
@@ -476,11 +604,21 @@ class CopilotPanel(QFrame):
         self.transcript = QScrollArea()
         self.transcript.setWidgetResizable(True)
         self.transcript.setFrameShape(QFrame.Shape.NoFrame)
+        # Como en Claude Desktop, la conversación es una columna de lectura centrada: al expandir el panel el
+        # texto no se estira de borde a borde.
         holder = QWidget()
-        self.messages = QVBoxLayout(holder)
-        self.messages.setContentsMargins(0, 0, 4, 0)
-        self.messages.setSpacing(8)
+        centered = QHBoxLayout(holder)
+        centered.setContentsMargins(0, 0, 4, 0)
+        centered.addStretch(1)
+        column = QWidget()
+        column.setMaximumWidth(self.READING_WIDTH)
+        column.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.messages = QVBoxLayout(column)
+        self.messages.setContentsMargins(4, 4, 4, 4)
+        self.messages.setSpacing(18)
         self.messages.addStretch(1)
+        centered.addWidget(column, 100)
+        centered.addStretch(1)
         self.transcript.setWidget(holder)
         self.transcript.verticalScrollBar().rangeChanged.connect(
             lambda _min, maximum: self.transcript.verticalScrollBar().setValue(maximum))
@@ -501,13 +639,19 @@ class CopilotPanel(QFrame):
         self.pending_box.hide()
         layout.addWidget(self.pending_box)
 
+        # Caja de escritura redondeada con los botones dentro, como la de Claude Desktop.
+        composer = QFrame()
+        composer.setObjectName("Composer")
+        composer_layout = QVBoxLayout(composer)
+        composer_layout.setContentsMargins(12, 10, 10, 8)
+        composer_layout.setSpacing(6)
         self.input = QPlainTextEdit()
-        self.input.setPlaceholderText("Pregunta sobre el snapshot… (Ctrl+Enter envía · Ctrl+V pega una foto)")
-        self.input.setMaximumHeight(78)
+        self.input.setPlaceholderText("Pregunta sobre el snapshot… (Enter envía · Shift+Enter nueva línea · Ctrl+V pega una foto)")
+        self.input.setFont(chat_font(serif=False))
+        self.input.setFixedHeight(64)
         self.input.setAcceptDrops(False)          # las fotos soltadas encima las recibe el panel
         self.input.installEventFilter(self)
-        layout.addWidget(self.input)
-        QShortcut(QKeySequence("Ctrl+Return"), self.input, self._send_clicked)
+        composer_layout.addWidget(self.input)
         actions = QHBoxLayout()
         self.photo_button = QPushButton("📎 Foto")
         self.photo_button.setToolTip("Adjuntar fotos (JPEG, PNG o WebP). También puedes arrastrarlas aquí o pegarlas "
@@ -530,7 +674,8 @@ class CopilotPanel(QFrame):
         self.send_button.setObjectName("Primary")
         self.send_button.clicked.connect(self._send_clicked)
         actions.addWidget(self.send_button)
-        layout.addLayout(actions)
+        composer_layout.addLayout(actions)
+        layout.addWidget(composer)
         return page
 
     # ------------------------------------------------------------------ estado de la IA
@@ -615,9 +760,24 @@ class CopilotPanel(QFrame):
         self._set_status("Listo", "ok")
         self.refresh_queue_count()
 
+    def set_internet(self, online: bool) -> None:
+        """Sin internet no se puede preguntar a la IA (salvo la simulada): los botones se ven desactivados y
+        al intentarlo aparece el aviso «Conexión a internet requerida»."""
+        self.internet_online = online
+        if self.status_badge.text() in ("Listo", "sin internet"):
+            self._set_status("Listo", "ok")
+
+    def _blocked_offline(self) -> bool:
+        if getattr(self, "internet_online", True) or self.mock_ai:
+            return False
+        show_offline_popup(self.window(), "Análisis con IA")
+        return True
+
     def _set_status(self, text: str, state: State) -> None:
         if self.simulate_offline and state == "ok":
             text, state = "offline simulado", "warn"
+        elif not getattr(self, "internet_online", True) and not self.mock_ai and state == "ok":
+            text, state = "sin internet", "warn"
         self.status_badge.set_state(state, text)
 
     def refresh_queue_count(self) -> None:
@@ -694,6 +854,13 @@ class CopilotPanel(QFrame):
         return case.id
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        # Como en Claude Desktop: Enter envía y Shift+Enter hace un salto de línea (Ctrl+Enter también envía).
+        if watched is self.input and event.type() == QEvent.Type.KeyPress and isinstance(event, QKeyEvent) \
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                return super().eventFilter(watched, event)
+            self._send_clicked()
+            return True
         if watched is self.input and event.type() == QEvent.Type.KeyPress and isinstance(event, QKeyEvent) \
                 and event.matches(QKeySequence.StandardKey.Paste):
             mime = QGuiApplication.clipboard().mimeData()
@@ -810,12 +977,19 @@ class CopilotPanel(QFrame):
         """Dibuja de nuevo el chat del caso (con sus fotos) para seguir donde se quedó."""
         self.clear_for_switch()
         case = state.case
-        info = self._add_bubble(MessageBubble("assistant", "info", tr(f"Caso #{case.id} · {case.label}")))
+        info = self._add_bubble(MessageBubble("assistant", "info", case.label))
         lines = [tr(f"Estado: {CASE_STATUS_LABELS[case.status]} · {len(state.session_ids)} sesión(es) · "
                     f"{len(state.conversations)} conversación(es)")]
         checkpoint = case.checkpoint
         if checkpoint is not None and checkpoint.dtcs:
             lines.append(tr(f"Códigos al pausar: {', '.join(checkpoint.dtcs)}"))
+        if checkpoint is not None and checkpoint.module_dtcs:
+            lines.append(tr("Códigos de otros módulos al pausar:") + "\n\n"
+                         + "\n".join(f"- {line}" for line in checkpoint.module_dtcs))
+        if checkpoint is not None and checkpoint.session_id is not None:
+            count = f" ({checkpoint.sample_count:,} lecturas)" if checkpoint.sample_count else ""
+            lines.append(tr(f"Lecturas guardadas en la sesión #{checkpoint.session_id}{count}: ábrela en «Sesiones» "
+                            "para ver las gráficas o analizarla."))
         if case.notes.strip():
             lines.append(tr("Notas del taller:") + "\n\n" + case.notes.strip())
         if not state.conversations:
@@ -861,6 +1035,10 @@ class CopilotPanel(QFrame):
 
     # ------------------------------------------------------------------ envío
     def _send_clicked(self) -> None:
+        if self._busy or self._copilot is None:
+            return            # la IA está respondiendo: el texto se queda en la caja para enviarlo después
+        if self._blocked_offline():
+            return            # sin internet: el texto se queda en la caja para cuando vuelva la red
         text = self.input.toPlainText().strip()
         if not text and self._pending:
             text = PHOTO_QUESTION
@@ -891,7 +1069,7 @@ class CopilotPanel(QFrame):
 
     def submit(self, question: str) -> None:
         question = tr(question)          # las preguntas predefinidas se escriben en el idioma elegido
-        if self._copilot is None or self._busy:
+        if self._copilot is None or self._busy or self._blocked_offline():
             return
         self._obd_rounds = 0
         needs_analysis = self._snapshot_json is not None and not self._snapshot_used

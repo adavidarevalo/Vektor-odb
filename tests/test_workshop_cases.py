@@ -146,6 +146,63 @@ class SwitchCarTests(_Base):
         back = self.cases.on_vehicle_identified(VIN_A)
         self.assertEqual(back.case.id, first.id)                                     # retoma, no duplica
 
+    def test_new_case_with_same_plate_resumes_instead_of_duplicating(self) -> None:
+        first = self.cases.on_vehicle_identified(VIN_A).case
+        self.cases.update_details(first.id, plate="HO3-OHE", customer="Angel")
+        self.cases.save_and_close_current()
+        again, created = self.cases.open_or_create(plate="ho3 ohe", customer="Angel")
+        self.assertFalse(created)
+        self.assertEqual(again.id, first.id)
+        self.assertEqual(self.cases.active_case_id, first.id)
+        self.assertEqual(len(self.db.list_cases()), 1)
+        # Mismo cliente, otra placa: es otro auto del cliente → caso nuevo.
+        other, created = self.cases.open_or_create(plate="XYZ-999", customer="Angel")
+        self.assertTrue(created)
+        self.assertNotEqual(other.id, first.id)
+        # Un caso resuelto no se reabre: el auto volvió con otro problema.
+        self.cases.set_status(first.id, "resolved")
+        _new, created = self.cases.open_or_create(plate="HO3-OHE")
+        self.assertTrue(created)
+
+    def test_case_opened_before_connecting_merges_with_existing_vin_case(self) -> None:
+        old = self.cases.on_vehicle_identified(VIN_A).case
+        conv_old = self._conversation(old.id, VIN_A)
+        self.cases.link_conversation(conv_old)
+        self.cases.update_notes(old.id, "Ruido al frenar")
+        self.cases.save_and_close_current(checkpoint_from(dtcs=["P0300"]))
+        # El técnico abre un caso nuevo (sin VIN) y luego conecta el MISMO auto.
+        fresh = self.cases.create_case(customer="Angel")
+        conv_new = self._conversation(fresh.id, VIN_A)
+        self.cases.link_conversation(conv_new)
+        photo = self.media.store_bytes(fresh.id, _photo(), "freno.jpg")
+        self.cases.update_notes(fresh.id, "Pastillas al 20 %")
+        switch = self.cases.on_vehicle_identified(VIN_A)
+        self.assertEqual((switch.case.id, switch.merged_from), (old.id, fresh.id))
+        self.assertIsNone(self.db.get_case(fresh.id))
+        self.assertEqual(self.cases.active_case_id, old.id)
+        state = self.cases.restore_case_state(old.id)
+        self.assertEqual([c.conversation.id for c in state.conversations], [conv_old, conv_new])
+        self.assertEqual([a.id for a in state.pending_attachments], [photo.id])
+        self.assertEqual(self.media.read(state.pending_attachments[0])[:2], b"\xff\xd8")
+        self.assertIn("Ruido al frenar", state.case.notes)
+        self.assertIn("Pastillas al 20 %", state.case.notes)
+        self.assertEqual(state.case.customer, "Angel")
+        self.assertEqual(state.case.status, "open")
+        self.assertEqual(len(self.db.list_cases()), 1)
+
+    def test_merge_rejects_different_vins_and_checkpoint_keeps_everything(self) -> None:
+        a = self.cases.on_vehicle_identified(VIN_A).case
+        b = self.cases.on_vehicle_identified(VIN_B).case
+        with self.assertRaises(CaseError):
+            self.cases.merge_into(a.id, b.id)
+        session = self.db.create_session(VIN_B, "parked", "ISO 15765-4", None)
+        checkpoint = checkpoint_from(snapshot_json="{}", dtcs=["P0171"], session_id=session, sample_count=1234,
+                                     module_dtcs=["ABS (7D1): C1234 · Activo · testigo"])
+        saved = self.cases.save_and_close_current(checkpoint)
+        assert saved is not None and saved.checkpoint is not None
+        self.assertEqual(saved.checkpoint.module_dtcs, ["ABS (7D1): C1234 · Activo · testigo"])
+        self.assertEqual((saved.checkpoint.session_id, saved.checkpoint.sample_count), (session, 1234))
+
     def test_find_by_plate_customer_and_case_number(self) -> None:
         case = self.cases.create_case(plate="ABC-123", customer="Taller Don Pedro")
         self.cases.save_and_close_current()
@@ -187,6 +244,79 @@ class SwitchCarTests(_Base):
         self.assertEqual(len(report.done), 1)
         self.assertEqual([img["attachment_id"] for img in spy.images_sent()], [photo.id])
         self.assertIsNotNone(self.db.get_attachments([photo.id])[0].message_id)
+
+
+class ResumeOnConnectTests(_Base):
+    """Guardar el caso con el VIN del auto conectado y ofrecer volver a él la próxima vez que se conecte."""
+
+    def test_saving_stores_the_connected_vin(self) -> None:
+        case = self.cases.create_case(plate="ABC-123")
+        saved = self.cases.save_and_close_current(vin=VIN_A.lower())
+        assert saved is not None
+        self.assertEqual(saved.vin, VIN_A)
+        self.assertEqual(saved.id, case.id)
+        self.assertIsNone(self.cases.active_case_id)
+
+    def test_saving_keeps_an_existing_vin(self) -> None:
+        self.cases.create_case(vin=VIN_A)
+        saved = self.cases.save_and_close_current(vin=VIN_B)
+        assert saved is not None
+        self.assertEqual(saved.vin, VIN_A)
+
+    def test_previous_case_is_offered_and_resumed(self) -> None:
+        old = self.cases.create_case(vin=VIN_A)
+        self.cases.save_and_close_current()
+        offered = self.cases.previous_case_for(VIN_A)
+        assert offered is not None
+        self.assertEqual(offered.id, old.id)
+        switch = self.cases.on_vehicle_identified(VIN_A, resume=True)
+        self.assertEqual(switch.case.id, old.id)
+        self.assertEqual(switch.case.status, "open")
+        self.assertIsNone(self.cases.previous_case_for(VIN_A))     # ya es el activo: nada que preguntar
+
+    def test_declining_starts_a_new_case_and_keeps_the_old(self) -> None:
+        old = self.cases.create_case(vin=VIN_A)
+        self.cases.save_and_close_current()
+        switch = self.cases.on_vehicle_identified(VIN_A, resume=False)
+        self.assertTrue(switch.created)
+        self.assertNotEqual(switch.case.id, old.id)
+        self.assertEqual(switch.case.vin, VIN_A)
+        kept = self.db.get_case(old.id)
+        assert kept is not None
+        self.assertEqual(kept.status, "paused")
+
+    def test_declining_does_not_merge_a_case_opened_before_connecting(self) -> None:
+        old = self.cases.create_case(vin=VIN_A)
+        self.cases.save_and_close_current()
+        fresh = self.cases.create_case(plate="XYZ-9")              # abierto antes de conectar, sin VIN
+        switch = self.cases.on_vehicle_identified(VIN_A, resume=False)
+        self.assertEqual(switch.case.id, fresh.id)
+        self.assertEqual(switch.case.vin, VIN_A)
+        self.assertIsNone(switch.merged_from)
+        self.assertIsNotNone(self.db.get_case(old.id))
+
+    def test_resolved_case_is_offered_when_it_is_the_only_one(self) -> None:
+        old = self.cases.create_case(vin=VIN_A)
+        self.cases.save_and_close_current(status="resolved")
+        offered = self.cases.previous_case_for(VIN_A)
+        assert offered is not None
+        self.assertEqual(offered.id, old.id)
+        self.assertIsNone(self.cases.previous_case_for(VIN_B))
+        self.assertIsNone(self.cases.previous_case_for("corto"))
+        reopened = self.cases.on_vehicle_identified(VIN_A, resume=True)     # el usuario eligió volver
+        self.assertEqual(reopened.case.id, old.id)
+        self.assertEqual(reopened.case.status, "open")
+
+
+class CaseNameTests(_Base):
+    def test_plate_first_else_case_number(self) -> None:
+        with_plate = self.cases.create_case(vin=VIN_A, plate="ABC-123", customer="Ana")
+        self.assertEqual(with_plate.short_label, "ABC-123")
+        self.assertTrue(with_plate.label.startswith("ABC-123 · "))
+        self.assertTrue(with_plate.label.endswith(" · Ana"))
+        without = self.cases.create_case(customer="Luis")
+        self.assertEqual(without.short_label, f"Caso #{without.id}")
+        self.assertEqual(without.label, f"Caso #{without.id} · Luis")
 
 
 class MediaTests(_Base):

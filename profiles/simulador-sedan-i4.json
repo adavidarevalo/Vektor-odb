@@ -3,26 +3,270 @@
   "name": "simulador-sedan-i4",
   "description": "Módulos del simulador Sedán 2.0 L I4 (CAN 11-bit). Ejemplo en JSON; DIDs ficticios.",
   "source": "Simulador interno (src/obd/mock_bus.py)",
-  "vehicle_match": {"vin_prefixes": ["1HGCV2F3XLA012345"], "can_bits": 11},
+  "vehicle_match": {
+    "vin_prefixes": [
+      "1HGCV2F3XLA012345"
+    ],
+    "can_bits": 11
+  },
   "modules": [
-    {"id": "ECM", "name": "Motor (ECM)", "tx_header": "7E0", "rx_header": "7E8"},
-    {"id": "TCM", "name": "Transmisión (TCM)", "tx_header": "7E1", "rx_header": "7E9"},
-    {"id": "IPC", "name": "Tablero (IPC)", "tx_header": "720", "rx_header": "728"}
+    {
+      "id": "ECM",
+      "name": "Motor (ECM)",
+      "tx_header": "7E0",
+      "rx_header": "7E8"
+    },
+    {
+      "id": "TCM",
+      "name": "Transmisión (TCM)",
+      "tx_header": "7E1",
+      "rx_header": "7E9"
+    },
+    {
+      "id": "IPC",
+      "name": "Tablero (IPC)",
+      "tx_header": "720",
+      "rx_header": "728"
+    },
+    {
+      "id": "ABS",
+      "name": "Frenos (ABS)",
+      "tx_header": "7D1",
+      "rx_header": "7D9"
+    },
+    {
+      "id": "TPMS",
+      "name": "Llantas (TPMS)",
+      "tx_header": "7A5",
+      "rx_header": "7AD"
+    }
   ],
   "dids": [
-    {"key": "atf_temp", "name": "Temperatura ATF", "did": "1101", "target_module": "TCM",
-     "formula": "A - 40", "unit": "°C", "expected_max": 110, "rate": "fast", "category": "transmision"},
-    {"key": "gear_actual", "name": "Marcha actual", "did": "1102", "target_module": "TCM", "rate": "fast",
-     "category": "transmision"},
-    {"key": "misfire_c1", "name": "Misfires cil. 1", "did": "1201", "target_module": "ECM", "length": 2,
-     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
-    {"key": "misfire_c2", "name": "Misfires cil. 2", "did": "1202", "target_module": "ECM", "length": 2,
-     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
-    {"key": "misfire_c3", "name": "Misfires cil. 3", "did": "1203", "target_module": "ECM", "length": 2,
-     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
-    {"key": "misfire_c4", "name": "Misfires cil. 4", "did": "1204", "target_module": "ECM", "length": 2,
-     "formula": "u16(A,B)", "unit": "cuentas", "expected_max": 10, "category": "misfire"},
-    {"key": "odometer_ipc", "name": "Odómetro del tablero", "did": "0110", "target_module": "IPC",
-     "length": 3, "formula": "u24(A, B, C)", "unit": "km", "category": "odometro"}
+    {
+      "key": "atf_temp",
+      "name": "Temperatura ATF",
+      "did": "1101",
+      "target_module": "TCM",
+      "formula": "A - 40",
+      "unit": "°C",
+      "expected_max": 110,
+      "rate": "fast",
+      "category": "transmision",
+      "metric": "transmissionFluidTemperature"
+    },
+    {
+      "key": "gear_actual",
+      "name": "Marcha actual",
+      "did": "1102",
+      "target_module": "TCM",
+      "rate": "fast",
+      "category": "transmision",
+      "metric": "gear"
+    },
+    {
+      "key": "misfire_c1",
+      "name": "Misfires cil. 1",
+      "did": "1201",
+      "target_module": "ECM",
+      "length": 2,
+      "formula": "u16(A,B)",
+      "unit": "cuentas",
+      "expected_max": 10,
+      "category": "misfire"
+    },
+    {
+      "key": "misfire_c2",
+      "name": "Misfires cil. 2",
+      "did": "1202",
+      "target_module": "ECM",
+      "length": 2,
+      "formula": "u16(A,B)",
+      "unit": "cuentas",
+      "expected_max": 10,
+      "category": "misfire"
+    },
+    {
+      "key": "misfire_c3",
+      "name": "Misfires cil. 3",
+      "did": "1203",
+      "target_module": "ECM",
+      "length": 2,
+      "formula": "u16(A,B)",
+      "unit": "cuentas",
+      "expected_max": 10,
+      "category": "misfire"
+    },
+    {
+      "key": "misfire_c4",
+      "name": "Misfires cil. 4",
+      "did": "1204",
+      "target_module": "ECM",
+      "length": 2,
+      "formula": "u16(A,B)",
+      "unit": "cuentas",
+      "expected_max": 10,
+      "category": "misfire"
+    },
+    {
+      "key": "odometer_ipc",
+      "name": "Odómetro del tablero",
+      "did": "0110",
+      "target_module": "IPC",
+      "length": 3,
+      "formula": "u24(A, B, C)",
+      "unit": "km",
+      "category": "odometro"
+    },
+    {
+      "key": "tc_slip",
+      "name": "Deslizamiento del convertidor",
+      "did": "1103",
+      "target_module": "TCM",
+      "length": 2,
+      "formula": "s16(A,B)",
+      "unit": "rpm",
+      "rate": "fast",
+      "category": "transmision"
+    },
+    {
+      "key": "gear_commanded",
+      "name": "Marcha comandada",
+      "did": "1104",
+      "target_module": "TCM",
+      "rate": "fast",
+      "category": "transmision"
+    },
+    {
+      "key": "wheel_speed_fl",
+      "name": "Velocidad de rueda delantera izquierda",
+      "did": "C101",
+      "target_module": "ABS",
+      "start_byte": 0,
+      "length": 2,
+      "formula": "u16(A,B) / 100",
+      "unit": "km/h",
+      "category": "ruedas"
+    },
+    {
+      "key": "wheel_speed_fr",
+      "name": "Velocidad de rueda delantera derecha",
+      "did": "C101",
+      "target_module": "ABS",
+      "start_byte": 2,
+      "length": 2,
+      "formula": "u16(A,B) / 100",
+      "unit": "km/h",
+      "category": "ruedas"
+    },
+    {
+      "key": "wheel_speed_rl",
+      "name": "Velocidad de rueda trasera izquierda",
+      "did": "C101",
+      "target_module": "ABS",
+      "start_byte": 4,
+      "length": 2,
+      "formula": "u16(A,B) / 100",
+      "unit": "km/h",
+      "category": "ruedas"
+    },
+    {
+      "key": "wheel_speed_rr",
+      "name": "Velocidad de rueda trasera derecha",
+      "did": "C101",
+      "target_module": "ABS",
+      "start_byte": 6,
+      "length": 2,
+      "formula": "u16(A,B) / 100",
+      "unit": "km/h",
+      "category": "ruedas"
+    },
+    {
+      "key": "tire_p_fl",
+      "name": "Presión llanta delantera izquierda",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 0,
+      "formula": "A / 4",
+      "unit": "psi",
+      "category": "llantas",
+      "metric": "frontLeftTirePressure"
+    },
+    {
+      "key": "tire_t_fl",
+      "name": "Temperatura llanta delantera izquierda",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 1,
+      "formula": "A - 50",
+      "unit": "°C",
+      "category": "llantas",
+      "metric": "frontLeftTireTemperature"
+    },
+    {
+      "key": "tire_p_fr",
+      "name": "Presión llanta delantera derecha",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 2,
+      "formula": "A / 4",
+      "unit": "psi",
+      "category": "llantas",
+      "metric": "frontRightTirePressure"
+    },
+    {
+      "key": "tire_t_fr",
+      "name": "Temperatura llanta delantera derecha",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 3,
+      "formula": "A - 50",
+      "unit": "°C",
+      "category": "llantas",
+      "metric": "frontRightTireTemperature"
+    },
+    {
+      "key": "tire_p_rl",
+      "name": "Presión llanta trasera izquierda",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 4,
+      "formula": "A / 4",
+      "unit": "psi",
+      "category": "llantas",
+      "metric": "rearLeftTirePressure"
+    },
+    {
+      "key": "tire_t_rl",
+      "name": "Temperatura llanta trasera izquierda",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 5,
+      "formula": "A - 50",
+      "unit": "°C",
+      "category": "llantas",
+      "metric": "rearLeftTireTemperature"
+    },
+    {
+      "key": "tire_p_rr",
+      "name": "Presión llanta trasera derecha",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 6,
+      "formula": "A / 4",
+      "unit": "psi",
+      "category": "llantas",
+      "metric": "rearRightTirePressure"
+    },
+    {
+      "key": "tire_t_rr",
+      "name": "Temperatura llanta trasera derecha",
+      "did": "C00B",
+      "target_module": "TPMS",
+      "start_byte": 7,
+      "formula": "A - 50",
+      "unit": "°C",
+      "category": "llantas",
+      "metric": "rearRightTireTemperature"
+    }
   ]
 }

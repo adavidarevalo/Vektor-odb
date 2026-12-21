@@ -33,6 +33,7 @@ packages = [
     "vektor_obd.models",
     "vektor_obd.i18n",
     "vektor_obd.obd",
+    "vektor_obd.integrations",
     "vektor_obd.services",
     "vektor_obd.storage",
     "vektor_obd.analytics",

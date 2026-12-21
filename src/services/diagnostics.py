@@ -21,6 +21,7 @@ from ..obd.decoders import (
     DecodeError,
     decode_dtc_payload,
     decode_freeze_frame_dtc,
+    decode_mode01_payload,
     decode_mode02_payload,
     decode_readiness,
     decode_supported_bitmap,
@@ -38,6 +39,9 @@ class DiagnosticReport:
     permanent: list[DTCCode] = field(default_factory=list)
     freeze_frame: FreezeFrame | None = None
     errors: list[str] = field(default_factory=list)
+    # Desde el último borrado de códigos o corte de batería (PID → valor): 0x30 calentamientos,
+    # 0x31 km, 0x4E minutos de motor encendido. Explican por qué los monitores están «Incomplete».
+    since_cleared: dict[int, float] = field(default_factory=dict)
 
     @property
     def all_dtcs(self) -> list[DTCCode]:
@@ -48,9 +52,12 @@ class DiagnosticReport:
         payload = {
             "readiness": self.readiness.model_dump(mode="json") if self.readiness else None,
             "freeze_frame": self.freeze_frame.model_dump(mode="json") if self.freeze_frame else None,
+            "since_cleared": {f"01{pid:02X}": value for pid, value in self.since_cleared.items()},
         }
         return json.dumps(payload, ensure_ascii=False)
 
+
+SINCE_CLEARED_PIDS = (0x30, 0x31, 0x4E)
 
 # Códigos de respuesta negativa (7F 04 xx) que una ECU puede dar al Mode 04.
 CLEAR_NRC: dict[int, str] = {
@@ -140,6 +147,19 @@ class DiagnosticsService:
         msg = self._elm.query(0x01, 0x01).primary(0x01, 0x01)
         return decode_readiness(msg.payload[2:])
 
+    def read_since_cleared(self, caps: ECUCapabilities | None) -> dict[int, float]:
+        """Calentamientos (0130), km (0131) y minutos (014E) desde el último borrado de códigos. Sólo los PIDs
+        que la ECU anuncia; los que no responde se omiten."""
+        values: dict[int, float] = {}
+        for pid in SINCE_CLEARED_PIDS:
+            if caps is not None and caps.mode01 and not caps.supports(pid):
+                continue
+            try:
+                values[pid] = decode_mode01_payload(self._elm.query(0x01, pid).primary(0x01, pid).payload).value
+            except (NoDataError, DecodeError, AdapterError, ISOTPError):
+                continue
+        return values
+
     def read_dtcs(self, mode: int) -> list[DTCCode]:
         """mode: 0x03 almacenados, 0x07 pendientes, 0x0A permanentes. Combina todas las ECUs."""
         try:
@@ -191,6 +211,7 @@ class DiagnosticsService:
                 setattr(report, attr, self.read_dtcs(mode))
             except (DecodeError, AdapterError, ISOTPError) as exc:
                 report.errors.append(f"Mode {mode:02X}: {exc}")
+        report.since_cleared = self.read_since_cleared(caps)
         if include_freeze_frame and (report.stored or (report.readiness and report.readiness.mil_on)):
             try:
                 report.freeze_frame = self.read_freeze_frame(caps)

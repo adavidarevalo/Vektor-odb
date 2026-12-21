@@ -53,7 +53,7 @@ class NHTSAServiceTests(unittest.TestCase):
 
         self.outage = False
         self.client = httpx.Client(transport=httpx.MockTransport(handler))
-        self.service = NHTSAService(self.db, client=self.client)
+        self.service = NHTSAService(self.db, client=self.client, max_retries=0)
 
     def tearDown(self) -> None:
         self.client.close()
