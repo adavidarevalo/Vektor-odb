@@ -1,9 +1,9 @@
-"""Diálogo de casos de taller: datos y notas del caso activo, y «Guardar y cambiar carro».
+"""Workshop case dialog: data and notes of the active case, and "Guardar y cambiar carro".
 
-Las notas, la placa, el cliente y el título se guardan solos (600 ms después del último cambio), así
-nada se pierde si el técnico cierra el diálogo. En modo «cambiar», el técnico elige cómo dejar el caso
-actual (en pausa o resuelto) y a dónde ir: un caso de la lista (buscable por número, VIN, placa o
-cliente) o un caso nuevo, cuyo auto se identifica solo al conectar el vLinker.
+Notes, plate, customer and title are saved on their own (600 ms after the last change), so
+nothing is lost if the technician closes the dialog. In "switch" mode, the technician chooses how to leave
+the current case (paused or resolved) and where to go: a case from the list (searchable by number, VIN, plate
+or customer) or a new case, whose car is identified on its own when the vLinker connects.
 """
 
 from __future__ import annotations
@@ -156,7 +156,7 @@ class CaseDialog(QDialog):
         root.addWidget(cancel, 0, Qt.AlignmentFlag.AlignRight)
         self._reload()
 
-    # ------------------------------------------------------------------ datos del caso actual
+    # ------------------------------------------------------------------ current case data
     def _save_details(self) -> None:
         if self._active is None:
             return
@@ -171,7 +171,7 @@ class CaseDialog(QDialog):
             self._save_details()
         super().done(result)
 
-    # ------------------------------------------------------------------ cambiar
+    # ------------------------------------------------------------------ switch
     def _reload(self) -> None:
         query = self.search.text().strip()
         found = self._cases.find(query) if query else self._cases.list_recent_cases(50)

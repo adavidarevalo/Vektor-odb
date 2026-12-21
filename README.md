@@ -93,7 +93,7 @@ Cada script sólo funciona en su propio sistema (PyInstaller no compila para otr
 construyen en **GitHub Actions** (`.github/workflows/build.yml`):
 
 1. Sube el proyecto a un repositorio de GitHub (puede ser privado).
-2. **Prueba:** pestaña *Actions* → *Instaladores* → *Run workflow*. Al terminar, los tres instaladores
+2. **Prueba:** pestaña *Actions* → *Installers* → *Run workflow*. Al terminar, los tres instaladores
    aparecen como artefactos de esa ejecución.
 3. **Publicar una versión:** sube `version` en `pyproject.toml`, haz commit y empuja una etiqueta igual:
    `git tag v0.2.0 && git push origin main v0.2.0`. Se crea un *Release* con los tres instaladores y

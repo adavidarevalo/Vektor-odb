@@ -1,4 +1,4 @@
-"""Diálogo «Descargar perfil de OBDb»: repositorio Marca-Modelo, año, atribución y aviso de uso."""
+""""Descargar perfil de OBDb" dialog: Make-Model repository, year, attribution and usage notice."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from .common import muted
 
 
 def attribution_html() -> str:
-    """Atribución CC BY-SA 4.0 y aviso comercial de OBDb, con enlaces (también se muestra en la vista)."""
+    """OBDb's CC BY-SA 4.0 attribution and commercial notice, with links (also shown in the view)."""
     return tr(
         f"Datos de <a href='{OBDB_ORG_URL}'>OBDb</a> · licencia "
         f"<a href='https://creativecommons.org/licenses/by-sa/4.0/deed.es'>{OBDB_LICENSE}</a>. "

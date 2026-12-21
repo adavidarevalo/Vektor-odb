@@ -1,4 +1,4 @@
-"""Comparación de sesiones (Fase 4): baseline vs. prueba, veredicto, exportación y validación con el copiloto IA."""
+"""Session comparison (Phase 4): baseline vs. test, verdict, export and validation with the AI copilot."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ _VERDICT: dict[str, tuple[str, State]] = {
 
 
 class CompareView(QWidget):
-    analyze_requested = Signal(int, int, str)   # baseline, prueba, contexto de la reparación
+    analyze_requested = Signal(int, int, str)   # baseline, test, repair context
     status = Signal(str)
 
     def __init__(self, db: Database, runner: TaskRunner, parent: QWidget | None = None) -> None:
@@ -56,7 +56,7 @@ class CompareView(QWidget):
         layout.addWidget(self._build_verdict())
         layout.addWidget(self._build_table(), 1)
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_controls(self) -> Card:
         card = Card("Comparar sesiones · antes vs. después")
         row = QHBoxLayout()
@@ -130,7 +130,7 @@ class CompareView(QWidget):
             if widget is not None:
                 widget.setEnabled(enabled)
 
-    # ------------------------------------------------------------------ sesiones
+    # ------------------------------------------------------------------ sessions
     def reload(self) -> None:
         self._runner.run(lambda: self._db.list_sessions(200), on_done=self._fill_sessions)
 
@@ -155,7 +155,7 @@ class CompareView(QWidget):
         self.a_combo.setCurrentIndex(max(0, self.a_combo.findData(baseline)))
         self.b_combo.setCurrentIndex(max(0, self.b_combo.findData(test)))
 
-    # ------------------------------------------------------------------ comparar
+    # ------------------------------------------------------------------ compare
     def run_compare(self) -> None:
         a, b = self.a_combo.currentData(), self.b_combo.currentData()
         if a is None or b is None:

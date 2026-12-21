@@ -1,6 +1,6 @@
-"""Modelos de la capa local OBDex (dataset abierto CC0 de DTCs y PIDs genéricos OBD-II).
+"""Models of the local OBDex layer (open CC0 dataset of generic OBD-II DTCs and PIDs).
 
-OBDex: https://github.com/foerbsnavi/OBDex — «OBD-II code data: obdex, CC0-1.0».
+OBDex: https://github.com/foerbsnavi/OBDex — "OBD-II code data: obdex, CC0-1.0".
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ class OBDexPIDSpec(BaseModel):
 
 
 class EnrichedDTCReport(BaseModel):
-    """Un DTC del escaneo con su ficha OBDex y los otros códigos del mismo escaneo vinculados a él."""
+    """A DTC from the scan with its OBDex entry and the other codes of the same scan linked to it."""
 
     code: str
     kinds: list[str] = Field(default_factory=list, description="stored / pending / permanent")
@@ -89,7 +89,7 @@ class EnrichedDTCReport(BaseModel):
 
 
 class DTCContext(BaseModel):
-    """Resumen compacto por DTC para el snapshot de IA (pocos tokens)."""
+    """Compact per-DTC summary for the AI snapshot (few tokens)."""
 
     title: str
     causes: list[str] = Field(default_factory=list, description="Top 3 causas probables")

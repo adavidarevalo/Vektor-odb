@@ -1,10 +1,10 @@
-"""Tests del evaluador seguro de fórmulas OBDex.
+"""Tests of the safe OBDex formula evaluator.
 
-Ejecutar con la biblioteca estándar (no requiere pytest):
+Run with the standard library (pytest not required):
 
     .venv/bin/python -m unittest discover -s tests -v
 
-También funcionan con `pytest tests/` si está instalado.
+They also work with `pytest tests/` if it is installed.
 """
 
 from __future__ import annotations
@@ -109,13 +109,13 @@ class RejectsUnsafeFormulas(unittest.TestCase):
 
     def test_runtime_errors(self) -> None:
         with self.assertRaises(FormulaError):
-            evaluate_obdex_formula("(256*A + B) / 4", [0x1A])          # falta el byte B
+            evaluate_obdex_formula("(256*A + B) / 4", [0x1A])          # byte B is missing
         with self.assertRaises(FormulaError):
-            evaluate_obdex_formula("A / (B - B)", [1, 2])               # división por cero
+            evaluate_obdex_formula("A / (B - B)", [1, 2])               # division by zero
         with self.assertRaises(FormulaError):
-            evaluate_obdex_formula("A", [256])                          # no es un byte
+            evaluate_obdex_formula("A", [256])                          # not a byte
         with self.assertRaises(FormulaError):
-            evaluate_obdex_formula("(A / 3) << 1", [10])                # bitshift sobre no entero
+            evaluate_obdex_formula("(A / 3) << 1", [10])                # bitshift on a non-integer
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
-"""Comparación de dos sesiones (baseline vs. prueba posterior) y exportación de reportes.
+"""Comparison of two sessions (baseline vs. later test) and report export.
 
-Ejemplo de uso: sesión #12 antes de limpiar el MAF, sesión #15 después. El comparador calcula
-deltas de Total Fuel Trim (STFT+LTFT) por banco, LTFT en ralentí vs. carga, ECT máxima, voltaje
-mínimo/promedio, DIDs extendidos comunes (ATF, misfires por cilindro) y DTCs resueltos/nuevos, y
-emite un veredicto prudente: "inconclusive" si las condiciones de ambas sesiones no son comparables.
+Example: session #12 before cleaning the MAF, session #15 after. The comparator computes deltas of
+Total Fuel Trim (STFT+LTFT) per bank, LTFT at idle vs. under load, maximum ECT, minimum/average
+voltage, common extended DIDs (ATF, misfires per cylinder) and resolved/new DTCs, and issues a
+cautious verdict: "inconclusive" if the conditions of both sessions are not comparable.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def load_session_data(db: Database, session_id: int) -> SessionData:
     return SessionData(record, samples, extended, compute_derived_metrics(samples, record.mode), dtcs, idle, load)
 
 
-# ---------------------------------------------------------------------------- reglas de evaluación
+# ---------------------------------------------------------------------------- evaluation rules
 Rule = Callable[[float, float], Assessment]
 
 
@@ -160,7 +160,7 @@ def compare_sessions(db: Database, session_a: int, session_b: int) -> SessionCom
     deltas: list[MetricDelta] = []
     warnings: list[str] = []
 
-    # --- combustible ---------------------------------------------------------------------
+    # --- fuel ----------------------------------------------------------------------------
     banks_a = {bk.bank: bk for bk in a.metrics.fuel.banks}
     banks_b = {bk.bank: bk for bk in b.metrics.fuel.banks}
     for bank in sorted(set(banks_a) | set(banks_b)):
@@ -183,7 +183,7 @@ def compare_sessions(db: Database, session_a: int, session_b: int) -> SessionCom
                                  _closer_to_zero(1.5),
                                  note="Una fuga de vacío produce pobreza en ralentí que se corrige con carga"))
 
-    # --- térmico y eléctrico -------------------------------------------------------------
+    # --- thermal and electrical ----------------------------------------------------------
     deltas.append(_delta("ect_max", "Temperatura máx. refrigerante", "°C", a.metrics.thermal.ect_max,
                          b.metrics.thermal.ect_max, _within(80, 104, 2.0)))
     deltas.append(_delta("oil_temp_max", "Temperatura máx. aceite", "°C", a.metrics.thermal.oil_temp_max,
@@ -198,7 +198,7 @@ def compare_sessions(db: Database, session_a: int, session_b: int) -> SessionCom
                          b.metrics.fuel_loop.closed_loop_pct, _neutral(5.0),
                          note="Depende de la temperatura de arranque y del manejo"))
 
-    # --- DIDs extendidos comunes ---------------------------------------------------------
+    # --- common extended DIDs ------------------------------------------------------------
     ext_a, ext_b = _extended_stats(a.extended), _extended_stats(b.extended)
     for key in sorted(set(ext_a) & set(ext_b)):
         name, unit, va, ta = ext_a[key]
@@ -225,7 +225,7 @@ def compare_sessions(db: Database, session_a: int, session_b: int) -> SessionCom
     persisting = sorted(codes_a & codes_b)
     only_permanent = [c for c in persisting if {d.kind for d in b.dtcs if d.code == c} == {"permanent"}]
 
-    # --- advertencias de comparabilidad --------------------------------------------------
+    # --- comparability warnings ----------------------------------------------------------
     if a.record.vin and b.record.vin and a.record.vin != b.record.vin:
         warnings.append("Las sesiones son de vehículos distintos (VIN diferente)")
     if a.record.mode != b.record.mode:
@@ -297,7 +297,7 @@ def summarize(c: SessionComparison) -> str:
     return " ".join(parts)
 
 
-# ---------------------------------------------------------------------------- exportación
+# ---------------------------------------------------------------------------- export
 def comparison_to_csv(c: SessionComparison) -> str:
     buffer = io.StringIO()
     writer = csv.writer(buffer)
@@ -382,9 +382,9 @@ def _format_from_suffix(path: Path) -> ExportFormat:
     raise ComparisonError(f"Formato no soportado por extensión {path.suffix!r}: usa .json, .csv o .md")
 
 
-# ---------------------------------------------------------------------------- exportar una sesión
+# ---------------------------------------------------------------------------- exporting a session
 def export_session(db: Database, session_id: int, path: Path, fmt: ExportFormat | None = None) -> Path:
-    """Log de una sesión: CSV largo (ts,key,name,value,unit), JSON completo o resumen Markdown."""
+    """Log of a session: long CSV (ts,key,name,value,unit), full JSON or Markdown summary."""
     data = load_session_data(db, session_id)
     fmt = fmt or _format_from_suffix(path)
     path.parent.mkdir(parents=True, exist_ok=True)

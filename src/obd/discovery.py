@@ -1,9 +1,9 @@
-"""Interrogación dinámica de capacidades de la ECU y lectura de VIN.
+"""Dynamic interrogation of ECU capabilities and VIN reading.
 
-Recorre la cadena de bitmaps Mode 01 (0100 → 0120 → 0140 → 0160 → 0180 → 01A0 → 01C0):
-el bit menos significativo de cada bloque indica si existe el siguiente. 01A0 es necesario
-para descubrir el odómetro (PID A6). Luego consulta 0900 para los PIDs de información (VIN...).
-Las respuestas de todas las ECUs (motor, transmisión...) se combinan por unión.
+Walks the Mode 01 bitmap chain (0100 → 0120 → 0140 → 0160 → 0180 → 01A0 → 01C0):
+the least significant bit of each block says whether the next one exists. 01A0 is needed
+to discover the odometer (PID A6). It then queries 0900 for the information PIDs (VIN...).
+The responses of all ECUs (engine, transmission...) are combined by union.
 """
 
 from __future__ import annotations
@@ -26,11 +26,11 @@ def discover_capabilities(elm: ELM327) -> ECUCapabilities:
 
     for base in MODE01_BITMAP_BASES:
         if base != 0x00 and base not in supported:
-            break  # el bloque anterior no anunció este bitmap
+            break  # the previous block did not announce this bitmap
         try:
             response = elm.query(0x01, base)
         except NoDataError:
-            log.debug("Bitmap 01%02X sin respuesta; fin de la cadena", base)
+            log.debug("Bitmap 01%02X without response; end of the chain", base)
             break
         found_any = False
         for msg in response.matching(0x01, base):
@@ -53,7 +53,7 @@ def discover_capabilities(elm: ELM327) -> ECUCapabilities:
                 bitmaps[f"0900@{msg.ecu}"] = msg.payload[2:6].hex().upper()
                 ecus.add(msg.ecu)
     except (NoDataError, AdapterError):
-        log.debug("Mode 09 no soportado (0900 sin respuesta)")
+        log.debug("Mode 09 not supported (0900 without response)")
 
     return ECUCapabilities(
         mode01={p for p in supported if p not in BITMAP_PIDS},
@@ -64,13 +64,13 @@ def discover_capabilities(elm: ELM327) -> ECUCapabilities:
 
 
 def read_vin(elm: ELM327, caps: ECUCapabilities | None) -> str | None:
-    """Lee el VIN por 0902 (ISO-TP multiframe en CAN). Si 0902 no aparece soportado se intenta igual."""
+    """Read the VIN with 0902 (multiframe ISO-TP on CAN). Tried even if 0902 is not listed as supported."""
     if caps is not None and caps.mode09 and not caps.has_vin:
-        log.debug("0902 no anunciado en 0900; se intenta como fallback")
+        log.debug("0902 not announced in 0900; trying it as a fallback")
     try:
         response = elm.query(0x09, 0x02, timeout=elm.config.vin_timeout_s)
         msg = response.primary(0x09, 0x02)
         return decode_vin_payload(msg.payload)
     except (NoDataError, AdapterError, ISOTPError, DecodeError) as exc:
-        log.warning("No se pudo leer el VIN: %s", exc)
+        log.warning("Could not read the VIN: %s", exc)
         return None

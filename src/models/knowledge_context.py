@@ -1,8 +1,8 @@
-"""Antecedentes públicos de NHTSA (recalls, quejas, comunicaciones del fabricante/TSBs) en forma compacta.
+"""Public NHTSA background (recalls, complaints, manufacturer communications/TSBs) in compact form.
 
-Son **pistas** sobre el modelo, nunca la causa del problema de este auto: una queja pública puede estar mal
-descrita o mezclar motorizaciones, y un TSB/recall aplica sólo si el VIN y la condición coinciden. Todo lo
-que llega a la IA lleva esa advertencia y está acotado (pocos ítems, textos recortados).
+They are **leads** about the model, never the cause of this car's problem: a public complaint may be badly
+described or mix engines, and a TSB/recall applies only if the VIN and the condition match. Everything
+that reaches the AI carries that warning and is bounded (few items, trimmed texts).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ class NHTSATSB(BaseModel):
 
 
 class SafetyItem(BaseModel):
-    """Ítem resumido para la IA: referencia citable + texto corto + por qué se eligió."""
+    """Summarized item for the AI: citable reference + short text + why it was chosen."""
 
     ref: str = Field(description="Campaña NHTSA, ODI de la queja o ID del TSB: para citarlo")
     component: str | None = None
@@ -68,7 +68,7 @@ class ComponentCount(BaseModel):
 
 
 class VehicleSafetyContext(BaseModel):
-    """Bloque compacto de NHTSA para el snapshot (5–8 ítems por categoría como máximo)."""
+    """Compact NHTSA block for the snapshot (5–8 items per category at most)."""
 
     note: str = SAFETY_DISCLAIMER
     vehicle: str = Field(description="'2019 HONDA PILOT'")

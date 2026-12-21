@@ -1,17 +1,17 @@
-"""OBD-II Mode 06: resultados de las pruebas de automonitoreo de la ECU (formato CAN, SAE J1979).
+"""OBD-II Mode 06: results of the ECU's self-monitoring tests (CAN format, SAE J1979).
 
-Petición `06 MID`. Respuesta: `46` seguido de registros de 9 bytes, uno por prueba:
+Request `06 MID`. Response: `46` followed by 9-byte records, one per test:
 
-    OBDMID  TID  UASID  valor(2)  mínimo(2)  máximo(2)
+    OBDMID  TID  UASID  value(2)  minimum(2)  maximum(2)
 
-- **OBDMID** identifica el monitor (sensor O2, catalizador, EGR/VVT, EVAP, fallas de encendido…).
-  Los MID 00, 20, 40… son bitmaps de soporte, igual que los PID 00/20/40 del Mode 01.
-- **TID** es la prueba dentro del monitor. 0x01–0x0C son estándar; 0x80–0xFE los define el fabricante
-  (se muestran como «Prueba del fabricante»).
-- **UASID** fija unidad y escala. Los IDs 0x01–0x7F son sin signo; 0x81–0xFE, con signo (complemento a 2).
+- **OBDMID** identifies the monitor (O2 sensor, catalyst, EGR/VVT, EVAP, misfires…).
+  MIDs 00, 20, 40… are support bitmaps, like PIDs 00/20/40 in Mode 01.
+- **TID** is the test within the monitor. 0x01–0x0C are standard; 0x80–0xFE are defined by the manufacturer
+  (shown as "Prueba del fabricante").
+- **UASID** sets unit and scale. IDs 0x01–0x7F are unsigned; 0x81–0xFE are signed (two's complement).
 
-Sólo aplica a protocolos CAN (ISO 15765-4, autos 2008+ en EE. UU.). En protocolos anteriores el
-formato del Mode 06 lo define cada fabricante y no se decodifica.
+Only applies to CAN protocols (ISO 15765-4, 2008+ cars in the US). On earlier protocols the
+Mode 06 format is defined by each manufacturer and is not decoded.
 """
 
 from __future__ import annotations
@@ -21,10 +21,10 @@ from dataclasses import dataclass
 from .decoders import DecodeError
 
 RECORD_LEN = 9
-SUPPORT_MIDS = tuple(range(0x00, 0x100, 0x20))      # 00, 20, 40 … E0: bitmaps de MIDs soportados
-MISFIRE_MIDS = range(0xA1, 0xAE)                    # A1 general + A2..AD cilindros 1..12
+SUPPORT_MIDS = tuple(range(0x00, 0x100, 0x20))      # 00, 20, 40 … E0: supported MID bitmaps
+MISFIRE_MIDS = range(0xA1, 0xAE)                    # A1 general + A2..AD cylinders 1..12
 
-# --------------------------------------------------------------------------- OBDMID (monitores)
+# --------------------------------------------------------------------------- OBDMID (monitors)
 _O2_POS = {1: "Banco 1 Sensor 1", 2: "Banco 1 Sensor 2", 3: "Banco 1 Sensor 3", 4: "Banco 1 Sensor 4",
            5: "Banco 2 Sensor 1", 6: "Banco 2 Sensor 2", 7: "Banco 2 Sensor 3", 8: "Banco 2 Sensor 4",
            9: "Banco 3 Sensor 1", 10: "Banco 3 Sensor 2", 11: "Banco 3 Sensor 3", 12: "Banco 3 Sensor 4",
@@ -53,7 +53,7 @@ MID_NAMES: dict[int, str] = {
     0xB0: "Filtro de partículas · Banco 1", 0xB1: "Filtro de partículas · Banco 2",
 }
 
-# Grupo para ordenar y agrupar en la UI.
+# Group used to sort and group in the UI.
 def mid_group(mid: int) -> str:
     if 0x01 <= mid <= 0x10:
         return "Sensores de oxígeno"
@@ -78,7 +78,7 @@ def mid_name(mid: int) -> str:
     return MID_NAMES.get(mid, f"Monitor 0x{mid:02X}")
 
 
-# --------------------------------------------------------------------------- TID estándar
+# --------------------------------------------------------------------------- standard TIDs
 _O2_TIDS: dict[int, str] = {
     0x01: "Umbral de voltaje rico → pobre",
     0x02: "Umbral de voltaje pobre → rico",
@@ -107,7 +107,7 @@ def tid_name(mid: int, tid: int) -> str:
     return f"Prueba estándar 0x{tid:02X}"
 
 
-# --------------------------------------------------------------------------- UASID (unidad y escala)
+# --------------------------------------------------------------------------- UASID (unit and scale)
 @dataclass(frozen=True)
 class UnitScale:
     unit: str
@@ -165,7 +165,7 @@ def unit_scale(uasid: int) -> UnitScale | None:
 
 
 def scale_value(uasid: int, raw: int) -> tuple[float, str, bool]:
-    """Valor crudo de 16 bits → (valor físico, unidad, escala_conocida)."""
+    """Raw 16-bit value → (physical value, unit, known_scale)."""
     spec = unit_scale(uasid)
     if spec is None:
         signed = uasid >= 0x80
@@ -175,7 +175,7 @@ def scale_value(uasid: int, raw: int) -> tuple[float, str, bool]:
     return round(value * spec.scale + spec.offset, 6), spec.unit, True
 
 
-# --------------------------------------------------------------------------- registros
+# --------------------------------------------------------------------------- records
 @dataclass(frozen=True)
 class Mode06Record:
     mid: int
@@ -187,18 +187,18 @@ class Mode06Record:
 
 
 def decode_mode06_payload(payload: bytes) -> list[Mode06Record]:
-    """`46 [MID TID UASID V V MIN MIN MAX MAX]…` → registros. Ignora relleno al final."""
+    """`46 [MID TID UASID V V MIN MIN MAX MAX]…` → records. Ignores trailing padding."""
     if not payload or payload[0] != 0x46:
         raise DecodeError(f"No es una respuesta Mode 06: {payload.hex(' ').upper()}")
     body = payload[1:]
     if len(body) == 1 or (len(body) and body[0] in SUPPORT_MIDS and len(body) == 5):
-        return []  # respuesta a un MID de soporte (bitmap): no son pruebas
+        return []  # response to a support MID (bitmap): not tests
     records: list[Mode06Record] = []
     for start in range(0, len(body) - RECORD_LEN + 1, RECORD_LEN):
         chunk = body[start : start + RECORD_LEN]
         mid, tid, uasid = chunk[0], chunk[1], chunk[2]
         if mid == 0 and tid == 0 and uasid == 0:
-            break  # relleno
+            break  # padding
         records.append(Mode06Record(mid, tid, uasid, int.from_bytes(chunk[3:5], "big"),
                                     int.from_bytes(chunk[5:7], "big"), int.from_bytes(chunk[7:9], "big")))
     if not records and len(body) >= RECORD_LEN:
@@ -207,5 +207,5 @@ def decode_mode06_payload(payload: bytes) -> list[Mode06Record]:
 
 
 def encode_mode06_record(mid: int, tid: int, uasid: int, value_raw: int, min_raw: int, max_raw: int) -> bytes:
-    """Inverso de `decode_mode06_payload` para un registro (lo usa el simulador)."""
+    """Inverse of `decode_mode06_payload` for one record (used by the simulator)."""
     return bytes([mid, tid, uasid]) + b"".join(v.to_bytes(2, "big") for v in (value_raw, min_raw, max_raw))

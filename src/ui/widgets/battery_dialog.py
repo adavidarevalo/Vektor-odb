@@ -1,4 +1,4 @@
-"""Asistente de la prueba de batería y carga: 4 pasos, cada uno se mide cuando el usuario está listo."""
+"""Battery and charging test wizard: 4 steps, each one measured when the user is ready."""
 
 from __future__ import annotations
 

@@ -1,18 +1,18 @@
-"""Configuración general de Vektor OBD.
+"""General configuration of Vektor OBD.
 
-Todos los valores tienen defaults sensatos para un vLinker FS USB en Ubuntu y pueden
-sobrescribirse con variables de entorno o argumentos del CLI.
+Every value has sensible defaults for a vLinker FS USB on Ubuntu and can be
+overridden with environment variables or CLI arguments.
 
-Variables de entorno reconocidas:
-    VEKTOR_PROFILES_DIR  Perfiles de DIDs del usuario (default: <config>/profiles)
-    VEKTOR_DATA_DIR   Directorio de datos (default: <datos>)
+Recognized environment variables:
+    VEKTOR_PROFILES_DIR  User DID profiles (default: <config>/profiles)
+    VEKTOR_DATA_DIR   Data directory (default: <data>)
+    VEKTOR_DB         Explicit path of the SQLite file
+    VEKTOR_BAUDRATE   Serial port baud rate (default 115200)
 
-Carpetas por sistema (``user_config_dir`` / ``user_data_dir``):
-    Linux    ~/.config/vektor-obd           ~/.local/share/vektor-obd   (respeta XDG_CONFIG_HOME / XDG_DATA_HOME)
-    macOS    ~/Library/Application Support/vektor-obd   (configuración y datos en la misma carpeta)
+Folders per system (``user_config_dir`` / ``user_data_dir``):
+    Linux    ~/.config/vektor-obd           ~/.local/share/vektor-obd   (honors XDG_CONFIG_HOME / XDG_DATA_HOME)
+    macOS    ~/Library/Application Support/vektor-obd   (configuration and data in the same folder)
     Windows  %APPDATA%\vektor-obd           %LOCALAPPDATA%\vektor-obd
-    VEKTOR_DB         Ruta explícita del archivo SQLite
-    VEKTOR_BAUDRATE   Baudrate del puerto serie (default 115200)
 """
 
 from __future__ import annotations
@@ -29,22 +29,22 @@ KEYRING_SERVICE = "vektor-obd"
 DEFAULT_BAUDRATE = 115200
 SUPPORTED_BAUDRATES: tuple[int, ...] = (9600, 38400, 57600, 115200, 230400, 500000)
 
-# Ubuntu: symlink creado por la regla udev opcional (ver README) y patrones de puertos USB-serie.
+# Ubuntu: symlink created by the optional udev rule (see README) and USB-serial port patterns.
 VLINKER_SYMLINK = "/dev/vlinker"
 SERIAL_BY_ID_DIR = "/dev/serial/by-id"
 LINUX_PORT_GLOBS: tuple[str, ...] = ("/dev/ttyUSB*", "/dev/ttyACM*")
 
 NHTSA_DECODE_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues"
 NHTSA_RECALLS_URL = "https://api.nhtsa.gov/recalls/recallsByVehicle"
-# Perfiles de DIDs incluidos en el repositorio (plantillas y perfiles del simulador).
+# DID profiles included in the repository (templates and simulator profiles).
 BUNDLED_PROFILES_DIR = Path(__file__).resolve().parent.parent / "profiles"
-# Logo e icono SVG de la aplicación (cabecera, ventana y lanzador .desktop).
+# Application SVG logo and icon (header, window and .desktop launcher).
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 ICON_SVG = ASSETS_DIR / "vektor-obd-icon.svg"
 LOGO_SVG = ASSETS_DIR / "vektor-obd-logo.svg"
-DESKTOP_APP_ID = "vektor-obd"   # nombre del .desktop y app_id de Wayland (agrupa la ventana con su icono)
+DESKTOP_APP_ID = "vektor-obd"   # .desktop name and Wayland app_id (groups the window with its icon)
 
-# ============================================================================ proveedores de IA
+# ============================================================================ AI providers
 AIProviderName = Literal["claude", "deepseek", "kimi"]
 AI_PROVIDERS: tuple[AIProviderName, ...] = ("claude", "deepseek", "kimi")
 DEFAULT_AI_PROVIDER: AIProviderName = "claude"
@@ -52,19 +52,19 @@ DEFAULT_AI_PROVIDER: AIProviderName = "claude"
 
 @dataclass(frozen=True)
 class ProviderDefaults:
-    """Endpoint y modelo por defecto de cada proveedor (ajustables en SettingsService)."""
+    """Default endpoint and model of each provider (adjustable in SettingsService)."""
 
     name: AIProviderName
     label: str
-    key_name: str            # nombre de la credencial en keyring / tabla settings
+    key_name: str            # credential name in keyring / settings table
     base_url: str
     model: str
-    key_prefix: str          # prefijo esperado de la key (sólo para avisar de keys cruzadas)
-    console_url: str         # dónde crear la key
+    key_prefix: str          # expected key prefix (only used to warn about swapped keys)
+    console_url: str         # where to create the key
     api_style: Literal["anthropic", "openai"]
     max_output_tokens: int
-    # Esfuerzo de razonamiento; DeepSeek y Kimi K3 aceptan "low" | "high" | "max" (Kimi usa "max" por defecto,
-    # que es lento y caro para una tarjeta de diagnóstico).
+    # Reasoning effort; DeepSeek and Kimi K3 accept "low" | "high" | "max" (Kimi defaults to "max",
+    # which is slow and expensive for a diagnostic card).
     reasoning_effort: str
 
 
@@ -88,11 +88,11 @@ PROVIDER_DEFAULTS: dict[AIProviderName, ProviderDefaults] = {
 
 
 def model_supports_vision(provider: str, model: str) -> bool:
-    """¿El modelo configurado acepta imágenes? Según la documentación de cada proveedor (dic. 2026):
-    * Claude: todos los modelos actuales.
-    * DeepSeek: sólo la línea Flash (`deepseek-flash`, `deepseek-v4-flash-vision-exp`…); `deepseek-v4-pro` no.
-    * Kimi: la serie K3 (`kimi-k3`, `kimi-k3.1-pro`…), K2.5/K2.6 y los `*-vision-preview`.
-    Un modelo desconocido se trata como sin visión: la foto se guarda en el caso y se avisa."""
+    """Does the configured model accept images? From each provider's documentation (Dec 2026):
+    * Claude: every current model.
+    * DeepSeek: only the Flash line (`deepseek-flash`, `deepseek-v4-flash-vision-exp`…); not `deepseek-v4-pro`.
+    * Kimi: the K3 series (`kimi-k3`, `kimi-k3.1-pro`…), K2.5/K2.6 and the `*-vision-preview` models.
+    An unknown model is treated as having no vision: the photo is saved in the case and a notice is shown."""
     name = model.strip().lower()
     if provider == "claude":
         return name.startswith("claude")
@@ -124,7 +124,7 @@ def _windows_dir(variable: str, fallback: str) -> Path:
 
 
 def user_config_dir() -> Path:
-    """Carpeta de configuración del usuario (perfiles, tablas de códigos de marca)."""
+    """User configuration folder (profiles, brand code tables)."""
     xdg = os.environ.get("XDG_CONFIG_HOME")
     if xdg:
         return Path(xdg).expanduser() / APP_NAME
@@ -136,7 +136,7 @@ def user_config_dir() -> Path:
 
 
 def user_data_dir() -> Path:
-    """Carpeta de datos del usuario (base SQLite, fotos de los casos, caché)."""
+    """User data folder (SQLite database, case photos, cache)."""
     xdg = os.environ.get("XDG_DATA_HOME")
     if xdg:
         return Path(xdg).expanduser() / APP_NAME
@@ -155,10 +155,10 @@ def _default_profiles_dir() -> Path:
 
 
 def static_data_dir() -> Path:
-    """Carpeta `data/` del proyecto con los archivos públicos descargados (OBDex, TSBs de NHTSA).
+    """Project `data/` folder with the downloaded public files (OBDex, NHTSA TSBs).
 
-    Se puede cambiar con VEKTOR_STATIC_DATA_DIR. Si el paquete no se instaló desde el repo y la carpeta no
-    existe, quien la use crea la que necesite (o recurre al directorio de datos del usuario).
+    Can be changed with VEKTOR_STATIC_DATA_DIR. If the package was not installed from the repo and the folder
+    does not exist, whoever uses it creates what it needs (or falls back to the user data directory).
     """
     explicit = os.environ.get("VEKTOR_STATIC_DATA_DIR")
     if explicit:
@@ -175,28 +175,28 @@ def _default_data_dir() -> Path:
 
 @dataclass(frozen=True)
 class SerialConfig:
-    """Tiempos y parámetros del enlace serie con el ELM327/vLinker."""
+    """Timings and parameters of the serial link with the ELM327/vLinker."""
 
     baudrate: int = DEFAULT_BAUDRATE
-    read_timeout_s: float = 0.05          # timeout de cada read() de pyserial (sondeo del prompt)
+    read_timeout_s: float = 0.05          # timeout of each pyserial read() (prompt polling)
     write_timeout_s: float = 2.0
-    command_timeout_s: float = 5.0        # espera máxima del prompt '>' para un comando OBD normal
-    reset_timeout_s: float = 4.0          # ATZ reinicia el intérprete; tarda más
-    protocol_search_timeout_s: float = 20.0  # primer 0100 con ATSP0 (búsqueda automática)
-    vin_timeout_s: float = 8.0            # 0902 es multiframe y algunas ECUs tardan
+    command_timeout_s: float = 5.0        # maximum wait for the '>' prompt for a normal OBD command
+    reset_timeout_s: float = 4.0          # ATZ restarts the interpreter; it takes longer
+    protocol_search_timeout_s: float = 20.0  # first 0100 with ATSP0 (automatic search)
+    vin_timeout_s: float = 8.0            # 0902 is multiframe and some ECUs are slow
 
 
 @dataclass(frozen=True)
 class LoggerConfig:
-    """Frecuencias de muestreo de SessionLogger por modo."""
+    """SessionLogger sampling rates per mode."""
 
     driving_fast_interval_s: float = 0.25
     driving_slow_interval_s: float = 5.0
     parked_fast_interval_s: float = 2.0
     parked_slow_interval_s: float = 15.0
-    # Ciclos consecutivos sin ninguna respuesta válida antes de cerrar la sesión (motor apagado).
+    # Consecutive cycles without any valid response before closing the session (engine off).
     max_failed_cycles: int = 4
-    # Fallos NO DATA seguidos de un PID (mientras otros sí responden) antes de excluirlo de la sesión.
+    # Consecutive NO DATA failures of a PID (while others do answer) before excluding it from the session.
     pid_failure_limit: int = 3
     writer_batch_size: int = 50
     writer_flush_interval_s: float = 1.0
@@ -204,13 +204,13 @@ class LoggerConfig:
 
 @dataclass(frozen=True)
 class AIConfig:
-    """Copiloto de diagnóstico (Fase 2). Los endpoints y modelos de cada proveedor están en
-    PROVIDER_DEFAULTS; aquí van los parámetros comunes."""
+    """Diagnostic copilot (Phase 2). Each provider's endpoints and models are in
+    PROVIDER_DEFAULTS; the shared parameters go here."""
 
     model: str = PROVIDER_DEFAULTS["claude"].model
-    max_tokens: int = 64000       # streaming: margen amplio sin riesgo de timeout HTTP
-    effort: str = "high"          # diagnóstico = trabajo sensible a la calidad del razonamiento
-    max_retries: int = 2          # reintentos ante 429 transitorio, 5xx y cortes de red (con backoff)
+    max_tokens: int = 64000       # streaming: wide margin with no risk of an HTTP timeout
+    effort: str = "high"          # diagnosis = work sensitive to reasoning quality
+    max_retries: int = 2          # retries on transient 429, 5xx and network drops (with backoff)
     timeout_s: float = 300.0
     anonymize_vin: bool = True
 
@@ -231,17 +231,17 @@ class AppConfig:
 
     @property
     def bench_dir(self) -> Path:
-        """Grabaciones del modo banco (contienen el VIN: sólo locales)."""
+        """Bench mode recordings (they contain the VIN: local only)."""
         return self.data_dir / "bench"
 
     @property
     def obdb_profiles_dir(self) -> Path:
-        """Perfiles descargados de OBDb (datos del usuario, nunca dentro del paquete)."""
+        """Profiles downloaded from OBDb (user data, never inside the package)."""
         return self.data_dir / "obdb"
 
 
 def load_config(db_path: str | os.PathLike[str] | None = None, baudrate: int | None = None) -> AppConfig:
-    """Construye la configuración efectiva combinando argumentos > entorno > defaults."""
+    """Build the effective configuration combining arguments > environment > defaults."""
     data_dir = _default_data_dir()
     env_db = os.environ.get("VEKTOR_DB")
     resolved_db = Path(db_path).expanduser() if db_path else (Path(env_db).expanduser() if env_db else data_dir / "vektor.db")

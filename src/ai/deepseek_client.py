@@ -1,13 +1,13 @@
-"""Adaptador de DeepSeek (API compatible con OpenAI, https://api.deepseek.com).
+"""DeepSeek adapter (OpenAI-compatible API, https://api.deepseek.com).
 
-- Modelos: `deepseek-v4-pro` por defecto; `deepseek-flash` es la opción rápida y barata
-  (se cambia con `vektor config --provider deepseek --set-model deepseek-flash`).
-- JSON mode con `response_format={"type": "json_object"}`; DeepSeek documenta que el contenido
-  puede llegar vacío en ese modo: el transporte común lo repite una vez.
-- Errores propios: 402 = saldo insuficiente (no se reintenta); 429 = ritmo/concurrencia
-  (se reintenta con backoff); 500/503 = servidor ocupado (reintento y luego cola offline).
-- Visión: sólo los modelos Flash (`deepseek-flash`) aceptan fotos; con `deepseek-v4-pro` las fotos se
-  guardan en el caso y la consulta se envía sólo con texto y un aviso.
+- Models: `deepseek-v4-pro` by default; `deepseek-flash` is the fast, cheap option
+  (switch with `vektor config --provider deepseek --set-model deepseek-flash`).
+- JSON mode with `response_format={"type": "json_object"}`; DeepSeek documents that the content
+  may arrive empty in that mode: the shared transport retries once.
+- Own errors: 402 = insufficient balance (not retried); 429 = rate/concurrency
+  (retried with backoff); 500/503 = server busy (retry, then offline queue).
+- Vision: only the Flash models (`deepseek-flash`) accept photos; with `deepseek-v4-pro` photos are
+  saved in the case and the query is sent as text only, with a notice.
 """
 
 from __future__ import annotations

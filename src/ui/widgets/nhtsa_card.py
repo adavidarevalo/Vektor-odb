@@ -1,8 +1,8 @@
-"""Tarjeta «Ficha técnica y recalls (NHTSA)» de «Mi auto».
+""""Ficha técnica y recalls (NHTSA)" card in "Mi auto".
 
-Ficha del VIN (vPIC) y campañas de seguridad por año/marca/modelo, siempre con la aclaración de que los
-recalls de la API pública no confirman el estado de ESE VIN. Se carga desde la caché; consulta la red sólo si
-la caché venció (o con «Actualizar desde NHTSA») y nunca con --offline ni con el simulador.
+VIN sheet (vPIC) and safety campaigns by year/make/model, always with the clarification that the public
+API's recalls do not confirm the status of THAT VIN. It loads from the cache; it queries the network only if
+the cache expired (or with "Actualizar desde NHTSA") and never with --offline or the simulator.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ def _join(*parts: Any, sep: str = " · ") -> str:
 
 
 def spec_rows(d: dict[str, Any]) -> list[tuple[str, str]]:
-    """Ficha vPIC → filas (etiqueta, valor) legibles; sólo las que vPIC conoce."""
+    """vPIC sheet → readable (label, value) rows; only those vPIC knows."""
     engine = _join(f"{d['displacement_l']:g} L" if d.get("displacement_l") else None,
                    f"{d['cylinders']} cil." if d.get("cylinders") else None, d.get("engine_configuration"),
                    d.get("engine_model"), f"{d['engine_hp']:g} hp" if d.get("engine_hp") else None)
@@ -91,9 +91,9 @@ class NHTSACard(Card):
         super().__init__("Ficha técnica y recalls (NHTSA)", parent)
         self._db = db
         self._runner = runner
-        self.offline = offline            # --offline: nunca a la red
-        self.no_internet = False          # sin conexión ahora: se usa la copia; el botón avisa al pulsarlo
-        self.simulated = False            # VIN del simulador: sólo caché (salvo «Actualizar»)
+        self.offline = offline            # --offline: never to the network
+        self.no_internet = False          # no connection now: the copy is used; the button says so when clicked
+        self.simulated = False            # simulator VIN: cache only (except "Actualizar")
         self._vin: str | None = None
         self._profile: VehicleProfile | None = None
         self._loading = False
@@ -128,8 +128,8 @@ class NHTSACard(Card):
         self.recalls_table.verticalHeader().hide()
         self.recalls_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.recalls_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        # Texto completo, sin «…»: cada fila mide lo que necesita su resumen con el ancho real de la tabla
-        # (ResizeToContents se recalcula cuando cambia el ancho de las columnas).
+        # Full text, without "…": each row is as tall as its summary needs at the table's real width
+        # (ResizeToContents is recomputed when the column width changes).
         self.recalls_table.setWordWrap(True)
         self.recalls_table.setTextElideMode(Qt.TextElideMode.ElideNone)
         self.recalls_table.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
@@ -149,7 +149,7 @@ class NHTSACard(Card):
         self.body.addWidget(self.recalls_source)
         self._render()
 
-    # ------------------------------------------------------------------ carga
+    # ------------------------------------------------------------------ loading
     def set_vehicle(self, vin: str | None, profile: VehicleProfile | None) -> None:
         if vin == self._vin and (profile is None or profile == self._profile):
             return
@@ -205,9 +205,9 @@ class NHTSACard(Card):
 
         self._runner.run(work, on_done=done, on_error=failed)
 
-    # ------------------------------------------------------------------ pintar
+    # ------------------------------------------------------------------ painting
     def _fit_table_height(self, max_height: int = 420) -> None:
-        """Alto justo para que se vean todas las campañas completas (hasta ``max_height``; con más, desplazamiento)."""
+        """Just enough height to see every campaign in full (up to ``max_height``; beyond that, scrolling)."""
         table = self.recalls_table
         rows = sum(table.rowHeight(r) for r in range(table.rowCount())) or table.verticalHeader().minimumSectionSize()
         height = table.horizontalHeader().sizeHint().height() + rows + 2 * table.frameWidth() + 2

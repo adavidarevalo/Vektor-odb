@@ -1,6 +1,6 @@
-"""«Mi auto»: mantenimiento, seguimiento de códigos, batería, consumo por viaje y reporte para el taller.
+""""Mi auto": maintenance, code tracking, battery, consumption per trip and report for the shop.
 
-Todo sale de la base de datos local; con el auto conectado se usa además el odómetro en vivo.
+Everything comes from the local database; with the car connected the live odometer is used too.
 """
 
 from __future__ import annotations
@@ -82,7 +82,7 @@ def _item(text: str, state: State | None = None) -> QTableWidgetItem:
 
 
 class DoneDialog(QDialog):
-    """Registrar un servicio hecho: km, fecha y nota."""
+    """Record a completed service: km, date and note."""
 
     def __init__(self, label: str, km: float | None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -171,7 +171,7 @@ class CarView(QWidget):
         grid.setColumnStretch(1, 1)
         root.addLayout(grid, 1)
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_header(self) -> Card:
         card = Card("Mi auto")
         self.report_button = QPushButton("📄 Reporte PDF para el taller")
@@ -246,7 +246,7 @@ class CarView(QWidget):
         card.body.addWidget(self.fuel_method)
         return card
 
-    # ------------------------------------------------------------------ datos
+    # ------------------------------------------------------------------ data
     def set_vehicle(self, vin: str | None, profile: VehicleProfile | None, km: float | None) -> None:
         self._vin, self._profile, self._km = vin, profile, km
         self.reload()
@@ -289,7 +289,7 @@ class CarView(QWidget):
         self.title.setText(name + (f"  ·  {self._km:,.0f} km".replace(",", ".") if self._km else ""))
         self.km_label.setText("Odómetro: " + (f"{self._km:,.0f} km".replace(",", ".") if self._km else
                                               "desconocido (calíbralo en el encabezado o escribe los km al registrar)"))
-        # mantenimiento
+        # maintenance
         t = self.maint_table
         t.setRowCount(len(data.maintenance))
         for r, s in enumerate(data.maintenance):
@@ -300,7 +300,7 @@ class CarView(QWidget):
             cells = [_item(s.label), _item(s.text, DUE_STATE[s.state]), _item(every or "—"), _item(last or "—")]
             for c, cell in enumerate(cells):
                 t.setItem(r, c, cell)
-        # seguimiento
+        # follow-up
         crit = [a for a in data.alerts if a.level == "crit"]
         warn = [a for a in data.alerts if a.level == "warn"]
         if crit:
@@ -321,7 +321,7 @@ class CarView(QWidget):
                                 ", ".join(check["incomplete"]) or "—"]
             for col, text in enumerate(texts):
                 h.setItem(r, col, _item(text, "crit" if col == 2 and check["dtcs"] else None))
-        # batería
+        # battery
         b = self.battery_table
         b.setRowCount(len(data.battery))
         for r, test in enumerate(data.battery):
@@ -339,7 +339,7 @@ class CarView(QWidget):
             self.battery_badge.set_state(GRADE_STATE[latest_test["verdict"]], latest_test["verdict"])
         else:
             self.battery_badge.set_state("na", "sin pruebas")
-        # consumo
+        # consumption
         f = self.fuel_table
         trips = list(reversed(data.trips[-15:]))
         f.setRowCount(len(trips))
@@ -370,7 +370,7 @@ class CarView(QWidget):
                 ". El estimado por MAP sirve para comparar viajes (±15 %), no como cifra exacta."
                 if "map_estimate" in methods else "."))
 
-    # ------------------------------------------------------------------ acciones
+    # ------------------------------------------------------------------ actions
     def _selected(self) -> MaintenanceStatus | None:
         row = self.maint_table.currentRow()
         if row < 0 or row >= len(self._data.maintenance):

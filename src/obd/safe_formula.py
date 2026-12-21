@@ -1,21 +1,21 @@
-"""Evaluador seguro de las fórmulas de escalado de OBDex (p. ej. ``(256*A + B) / 4``).
+"""Safe evaluator for OBDex scaling formulas (e.g. ``(256*A + B) / 4``).
 
-Nunca usa ``eval()``: la fórmula se convierte en árbol con ``ast.parse(..., mode="eval")`` y se recorre
-a mano aceptando sólo una lista cerrada de nodos:
+It never uses ``eval()``: the formula is turned into a tree with ``ast.parse(..., mode="eval")`` and walked
+by hand accepting only a closed list of nodes:
 
-- números (int/float) y las variables de byte ``A``, ``B``, ``C``… (A = primer byte de datos);
-- ``+ - * / // %``, ``& | ^ << >>`` y el signo unario ``+``/``-``/``~``.
+- numbers (int/float) and the byte variables ``A``, ``B``, ``C``… (A = first data byte);
+- ``+ - * / // %``, ``& | ^ << >>`` and the unary signs ``+``/``-``/``~``.
 
-Todo lo demás (llamadas, atributos, subíndices, comparaciones, potencias, lambdas, nombres distintos
-de una letra de byte…) lanza `UnsafeFormulaError`. Además se limitan la longitud de la fórmula, el
-tamaño de las constantes y los desplazamientos de bits, para que una fórmula hostil no pueda colgar la app.
+Anything else (calls, attributes, subscripts, comparisons, powers, lambdas, names other than a
+byte letter…) raises `UnsafeFormulaError`. The formula length, the size of the constants and the bit
+shifts are also limited, so a hostile formula cannot hang the app.
 
-Algunas PIDs de OBDex traen varias magnitudes en una sola cadena, anotadas así::
+Some OBDex PIDs carry several magnitudes in a single string, annotated like this::
 
     "(2/65536) * (256*A + B) (lambda); (8/65536) * (256*C + D) (voltage)"
 
-`formula_parts` las separa en ``[("lambda", expr), ("voltage", expr)]`` y `evaluate_formula_parts` las
-evalúa todas; `evaluate_obdex_formula` devuelve la primera.
+`formula_parts` splits them into ``[("lambda", expr), ("voltage", expr)]`` and `evaluate_formula_parts`
+evaluates them all; `evaluate_obdex_formula` returns the first one.
 """
 
 from __future__ import annotations
@@ -34,11 +34,11 @@ _ANNOTATION = re.compile(r"\s*\(([A-Za-z][^()]*)\)\s*$")
 
 
 class FormulaError(ValueError):
-    """La fórmula es válida pero no se puede evaluar con estos bytes (falta un byte, división por cero…)."""
+    """The formula is valid but cannot be evaluated with these bytes (missing byte, division by zero…)."""
 
 
 class UnsafeFormulaError(FormulaError):
-    """La fórmula contiene construcciones no permitidas o excede los límites."""
+    """The formula contains constructs that are not allowed or exceeds the limits."""
 
 
 _BINARY: dict[type[ast.operator], Callable[[float, float], float]] = {
@@ -141,7 +141,7 @@ def _check_bytes(raw_bytes: Sequence[int]) -> list[int]:
 
 
 def formula_parts(formula: str) -> list[tuple[str | None, str]]:
-    """Separa una fórmula OBDex compuesta en (etiqueta, expresión). La etiqueta va entre paréntesis al final."""
+    """Split a compound OBDex formula into (label, expression). The label goes in parentheses at the end."""
     parts: list[tuple[str | None, str]] = []
     for chunk in formula.split(";"):
         chunk = chunk.strip()
@@ -158,7 +158,7 @@ def formula_parts(formula: str) -> list[tuple[str | None, str]]:
 
 
 def compile_check(formula: str) -> None:
-    """Valida que todas las partes de la fórmula sean seguras (sin evaluarlas). Lanza `UnsafeFormulaError`."""
+    """Validate that every part of the formula is safe (without evaluating them). Raises `UnsafeFormulaError`."""
     for _, expression in formula_parts(formula):
         _parse(expression)
 
@@ -169,7 +169,7 @@ def evaluate_formula_parts(formula: str, raw_bytes: Sequence[int]) -> list[tuple
 
 
 def evaluate_obdex_formula(formula: str, raw_bytes: Sequence[int]) -> float:
-    """Evalúa la (primera) expresión de una fórmula OBDex sobre los bytes de datos (A = primer byte).
+    """Evaluate the (first) expression of an OBDex formula over the data bytes (A = first byte).
 
     >>> evaluate_obdex_formula("(256*A + B) / 4", [0x1A, 0xF8])
     1726.0
@@ -178,7 +178,7 @@ def evaluate_obdex_formula(formula: str, raw_bytes: Sequence[int]) -> float:
 
 
 def parse_hex_bytes(text: str) -> list[int]:
-    """'1A F8', '1AF8' o '0x1A,0xF8' → [0x1A, 0xF8]."""
+    """'1A F8', '1AF8' or '0x1A,0xF8' → [0x1A, 0xF8]."""
     cleaned = re.sub(r"0x", "", text, flags=re.IGNORECASE)
     cleaned = re.sub(r"[\s,:;-]", "", cleaned)
     if not cleaned or len(cleaned) % 2 or not re.fullmatch(r"[0-9A-Fa-f]+", cleaned):

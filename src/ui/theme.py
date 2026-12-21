@@ -1,13 +1,13 @@
-"""Design System de Vektor OBD: tokens de color, tipografía y hoja de estilo Qt (modo oscuro).
+"""Vektor OBD Design System: color tokens, typography and Qt style sheet (dark mode).
 
-Estética de instrumentación automotriz: fondos casi negros, bordes sutiles, valores en
-monoespaciada y un semáforo semántico con contraste AA sobre los fondos oscuros:
+Automotive instrumentation look: near-black backgrounds, subtle borders, values in
+monospace and a semantic traffic light with AA contrast over the dark backgrounds:
 
-    ok    esmeralda  #34D399  (≈ 9.6:1 sobre #0F1115)
-    warn  ámbar      #FBBF24  (≈ 11:1)
-    crit  crimson    #F87171  (≈ 6.6:1)  — fallas críticas y "Active MIL"
-    info  cian       #38BDF8
-    na    gris       #6B7280  — sensor no soportado
+    ok    emerald    #34D399  (≈ 9.6:1 over #0F1115)
+    warn  amber      #FBBF24  (≈ 11:1)
+    crit  crimson    #F87171  (≈ 6.6:1)  — critical faults and "Active MIL"
+    info  cyan       #38BDF8
+    na    gray       #6B7280  — sensor not supported
 """
 
 from __future__ import annotations
@@ -24,16 +24,16 @@ State = Literal["ok", "warn", "crit", "info", "na", "neutral"]
 
 @dataclass(frozen=True)
 class Colors:
-    bg: str = "#0F1115"            # fondo de la ventana
-    surface: str = "#161A22"       # tarjetas y paneles
-    surface_alt: str = "#1C212B"   # filas alternas, inputs
+    bg: str = "#0F1115"            # window background
+    surface: str = "#161A22"       # cards and panels
+    surface_alt: str = "#1C212B"   # alternate rows, inputs
     surface_hover: str = "#232937"
     border: str = "#262C38"
     border_strong: str = "#343B4A"
     text: str = "#E6E8EB"
     text_muted: str = "#9AA3AF"
     text_dim: str = "#6B7280"
-    accent: str = "#38BDF8"        # acción primaria / foco
+    accent: str = "#38BDF8"        # primary action / focus
     accent_text: str = "#06121C"
     ok: str = "#34D399"
     ok_bg: str = "#0B2A20"
@@ -41,7 +41,7 @@ class Colors:
     warn_bg: str = "#2E2408"
     crit: str = "#F87171"
     crit_bg: str = "#3A1216"
-    crit_strong: str = "#DC2626"   # fondo sólido de "Active MIL" y de grabación
+    crit_strong: str = "#DC2626"   # solid background of "Active MIL" and of recording
     info: str = "#38BDF8"
     info_bg: str = "#0B2433"
     na: str = "#6B7280"
@@ -50,7 +50,7 @@ class Colors:
 
 COLORS = Colors()
 
-# Paleta categórica para series de gráficas (distinguible sobre fondo oscuro).
+# Categorical palette for chart series (distinguishable over a dark background).
 SERIES = ["#38BDF8", "#F472B6", "#A3E635", "#FBBF24", "#C084FC", "#2DD4BF", "#FB923C", "#94A3B8"]
 
 STATE_FG: dict[State, str] = {
@@ -64,19 +64,19 @@ STATE_BG: dict[State, str] = {
 
 UI_FAMILIES = ["Archivo", "Inter", "Ubuntu", "Cantarell", "Noto Sans", "DejaVu Sans"]
 MONO_FAMILIES = ["Spline Sans Mono", "JetBrains Mono", "Ubuntu Mono", "Noto Sans Mono", "DejaVu Sans Mono"]
-# Chat del copiloto con el formato de Claude Desktop: respuestas en serif y mensajes del usuario en sans, a 16 px
-# (12 pt). Las fuentes de Anthropic no son libres: se usan las equivalentes libres o del sistema más parecidas.
+# Copilot chat with Claude Desktop's format: answers in serif and user messages in sans, at 16 px
+# (12 pt). Anthropic's fonts are not free: the closest free or system equivalents are used.
 CHAT_SERIF_FAMILIES = ["Source Serif 4", "Source Serif Pro", "Noto Serif", "Georgia", "Charter", "Cambria",
                        "Liberation Serif", "DejaVu Serif"]
 CHAT_SANS_FAMILIES = ["Inter", "Noto Sans", "Segoe UI", "SF Pro Text", "Helvetica Neue", "Ubuntu", "Cantarell",
                       "DejaVu Sans"]
-CHAT_POINT_SIZE = 12.0      # 16 px a 96 dpi, el tamaño del texto del chat de Claude Desktop
-CHAT_LINE_HEIGHT = 135      # interlineado (%) de QTextDocument; equivale al ~1.6 de CSS de Claude Desktop
+CHAT_POINT_SIZE = 12.0      # 16 px at 96 dpi, the chat text size of Claude Desktop
+CHAT_LINE_HEIGHT = 135      # QTextDocument line height (%); equivalent to Claude Desktop's CSS ~1.6
 FONTS_DIR = Path(__file__).parent / "assets" / "fonts"
 
 
 class Fonts:
-    """Familias resueltas tras cargar las fuentes opcionales de `ui/assets/fonts/`."""
+    """Families resolved after loading the optional fonts in `ui/assets/fonts/`."""
 
     ui: str = "DejaVu Sans"
     mono: str = "DejaVu Sans Mono"
@@ -108,7 +108,7 @@ def mono_font(point_size: float = 10.0, bold: bool = False) -> QFont:
 
 
 def chat_font(serif: bool, point_size: float = CHAT_POINT_SIZE) -> QFont:
-    """Fuente del chat del copiloto: serif para la IA, sans para el usuario."""
+    """Copilot chat font: serif for the AI, sans for the user."""
     font = QFont(Fonts.chat_serif if serif else Fonts.chat_sans)
     font.setPointSizeF(point_size)
     font.setStyleHint(QFont.StyleHint.Serif if serif else QFont.StyleHint.SansSerif)
@@ -116,7 +116,7 @@ def chat_font(serif: bool, point_size: float = CHAT_POINT_SIZE) -> QFont:
 
 
 def badge_css(state: State, solid: bool = False) -> str:
-    """Estilo de badge consistente para tablas, tarjetas y cabeceras."""
+    """Consistent badge style for tables, cards and headers."""
     if solid:
         bg = COLORS.crit_strong if state == "crit" else STATE_FG[state]
         return (f"background:{bg}; color:{'#FFFFFF' if state == 'crit' else COLORS.accent_text};"
@@ -245,8 +245,8 @@ def apply_theme(app: QApplication) -> None:
     ):
         palette.setColor(role, QColor(color))
     app.setPalette(palette)
-    # La fuente base va por QApplication.setFont (no por QSS) para que setFont() de cada widget
-    # —valores grandes en monoespaciada— no quede anulado por una regla global de la hoja de estilo.
+    # The base font goes through QApplication.setFont (not QSS) so that each widget's setFont()
+    # —large monospace values— is not overridden by a global rule of the style sheet.
     base = QFont(Fonts.ui)
     base.setPointSizeF(10)
     app.setFont(base)

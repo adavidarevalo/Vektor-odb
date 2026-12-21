@@ -1,5 +1,5 @@
-"""Modelos de la Fase 2: métricas derivadas, snapshot para Claude, tarjetas de diagnóstico,
-mensajes de chat y trabajos de la cola offline."""
+"""Phase 2 models: derived metrics, snapshot for Claude, diagnostic cards,
+chat messages and offline queue jobs."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ from .obdex import DTCContext
 from .telemetry import SessionMode
 from .vehicle import utcnow
 
-# ============================================================================ métricas derivadas
+# ============================================================================ derived metrics
 TrimPattern = Literal[
-    "within_spec",             # |total| <= 10 % en ralentí y carga
-    "vacuum_leak_suspected",   # pobre en ralentí, mejora bajo carga
-    "fuel_delivery_suspected", # pobre que empeora bajo carga (presión/caudal de combustible)
-    "lean_overall",            # pobre en todo el rango (MAF sub-reportando, presión baja)
-    "rich_overall",            # rico en todo el rango (inyector goteando, presión alta, EVAP)
+    "within_spec",             # |total| <= 10 % at idle and under load
+    "vacuum_leak_suspected",   # lean at idle, improves under load
+    "fuel_delivery_suspected", # lean and gets worse under load (fuel pressure/flow)
+    "lean_overall",            # lean across the range (under-reporting MAF, low pressure)
+    "rich_overall",            # rich across the range (leaking injector, high pressure, EVAP)
     "insufficient_data",
 ]
 ChargingStatus = Literal["ok", "undercharging", "overcharging", "engine_off", "unknown"]
@@ -105,7 +105,7 @@ class VehicleIdentity(BaseModel):
     trim: str | None = None
     engine: str | None = None
     fuel_type: str | None = None
-    transmission: str | None = None          # ficha vPIC de NHTSA (si se consultó en «Mi auto»)
+    transmission: str | None = None          # NHTSA vPIC data sheet (if looked up in "Mi auto")
     drive_type: str | None = None
     odometer_km: float | None = None
     odometer_source: Literal["ecu", "estimated", "unavailable"] = "unavailable"
@@ -146,7 +146,7 @@ class DiagnosticsInfo(BaseModel):
 
 
 class ModuleDTCInfo(BaseModel):
-    """Código de un módulo fuera del OBD-II genérico (servicio UDS 19 / KWP 18)."""
+    """Code from a module outside generic OBD-II (UDS service 19 / KWP 18)."""
 
     module: str
     address: str
@@ -165,7 +165,7 @@ class TelemetrySnapshot(BaseModel):
     capabilities: CapabilityInfo
     diagnostics: DiagnosticsInfo
     metrics: DerivedMetrics
-    # --- Fase 4 (opcionales: se omiten del JSON cuando están vacíos) -----------------------
+    # --- Phase 4 (optional: omitted from the JSON when empty) ------------------------------
     extended: list[ExtendedSummary] = Field(default_factory=list,
                                             description="DIDs de módulos (Mode 22) leídos con perfiles")
     extended_unavailable: list[str] = Field(default_factory=list, description="DIDs sin respuesta / NRC")
@@ -181,7 +181,7 @@ class TelemetrySnapshot(BaseModel):
         description="Resumen del último escaneo: qué módulos contestaron y cuáles NO se pudieron leer, con su NRC")
 
 
-# ============================================================================ salida de Claude
+# ============================================================================ Claude output
 class ProbableCause(BaseModel):
     title: str
     probability_pct: int
@@ -209,7 +209,7 @@ class PhysicalTest(BaseModel):
 
 
 class OBDCommandRequest(BaseModel):
-    """Lectura que la IA pide al auto; sólo se ejecuta si el usuario la autoriza (ver ai/obd_requests.py)."""
+    """Reading the AI requests from the car; only executed if the user authorizes it (see ai/obd_requests.py)."""
 
     command: str = Field(description="Hex sin espacios: 0106, 03, 0601, 221101, o ATRV para el voltaje")
     reason: str = Field(description="Qué duda resuelve y qué valor esperarías")
@@ -227,7 +227,7 @@ class DiagnosticCard(BaseModel):
     obd_requests: list[OBDCommandRequest] = Field(default_factory=list)
 
 
-# ============================================================================ conversación y cola
+# ============================================================================ conversation and queue
 class ChatMessage(BaseModel):
     id: int | None = None
     conversation_id: int
@@ -264,6 +264,6 @@ class OfflinePromptJob(BaseModel):
     created_at: datetime
     processed_at: datetime | None = None
     result_conversation_id: int | None = None
-    provider: str = "claude"            # proveedor de IA al que se reintenta la consulta
+    provider: str = "claude"            # AI provider the query is retried with
     case_id: int | None = None
-    attachment_ids: list[int] = Field(default_factory=list)   # fotos que acompañan la consulta
+    attachment_ids: list[int] = Field(default_factory=list)   # photos that go with the query

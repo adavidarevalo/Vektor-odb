@@ -1,5 +1,5 @@
-"""Casos de taller y fotos en el chat: cambiar de carro sin mezclar datos, validación de imágenes y
-degradación cuando el modelo no tiene visión. Todo con el proveedor simulado (sin red ni tokens)."""
+"""Workshop cases and chat photos: switching cars without mixing data, image validation and
+degradation when the model has no vision. All with the simulated provider (no network or tokens)."""
 
 from __future__ import annotations
 
@@ -43,14 +43,14 @@ def _photo(width: int = 4000, height: int = 3000, fmt: bytes = b"jpeg", color: t
 
 
 def _with_exif(jpeg: bytes) -> bytes:
-    """Inserta un segmento APP1/EXIF (con una «ubicación GPS») justo después del SOI."""
+    """Insert an APP1/EXIF segment (with a "GPS location") right after the SOI."""
     payload = b"Exif\x00\x00" + b"GPS-LATITUDE-19.4326" * 4
     segment = b"\xff\xe1" + (len(payload) + 2).to_bytes(2, "big") + payload
     return jpeg[:2] + segment + jpeg[2:]
 
 
 class _Spy(MockAIProvider):
-    """Simulado que guarda lo que llega al transporte (para ver qué fotos se enviaron de verdad)."""
+    """Simulated provider that stores what reaches the transport (to see which photos were really sent)."""
 
     def __init__(self, db: Database, provider: AIProviderName = "claude", force_offline: bool = False) -> None:
         super().__init__(db, AIConfig(), force_offline=force_offline, chunk_delay_s=0, provider=provider)
@@ -87,7 +87,7 @@ class _Base(unittest.TestCase):
 class SwitchCarTests(_Base):
     def test_a_to_b_and_back_restores_chat_and_photos_without_mixing(self) -> None:
         copilot = self._copilot()
-        # --- auto A: conecta, pregunta con una foto ---------------------------------------
+        # --- car A: connect, ask with a photo ---------------------------------------------
         a = self.cases.on_vehicle_identified(VIN_A).case
         conv_a = self._conversation(a.id, VIN_A)
         photo_a = self.media.store_bytes(a.id, _photo(color=(200, 0, 0)), "bujia_a.jpg")
@@ -96,7 +96,7 @@ class SwitchCarTests(_Base):
         self.cases.update_notes(a.id, "Cliente reporta tirones en frío")
         pending_a = self.media.store_bytes(a.id, _photo(color=(0, 0, 200)), "sin_enviar.jpg")
 
-        # --- guardar y cambiar al auto B ----------------------------------------------------
+        # --- save and switch to car B -------------------------------------------------------
         saved = self.cases.save_and_close_current(checkpoint_from(dtcs=["P0302", "P0300"], mil_on=True,
                                                                   conversation_id=conv_a))
         self.assertIsNotNone(saved)
@@ -109,10 +109,10 @@ class SwitchCarTests(_Base):
         photo_b = self.media.store_bytes(b.case.id, _photo(color=(0, 200, 0)), "fuga_b.jpg")
         copilot.ask(conv_b, "¿Esa mancha es aceite?", attachments=[photo_b])
         self.cases.link_conversation(conv_b)
-        # La foto que viajó con B es la de B: nada de A en el contexto de B.
+        # The photo that traveled with B is B's: nothing from A in B's context.
         self.assertEqual([img["attachment_id"] for img in copilot.images_sent()], [photo_b.id])
 
-        # --- volver al auto A ---------------------------------------------------------------
+        # --- back to car A ------------------------------------------------------------------
         state = self.cases.switch_to_vehicle(VIN_A)
         self.assertEqual(state.case.id, a.id)
         self.assertEqual(self.cases.active_case_id, a.id)
@@ -130,21 +130,21 @@ class SwitchCarTests(_Base):
         photos = [p for group in conversation.attachments.values() for p in group]
         self.assertEqual([p.id for p in photos], [photo_a.id])
         self.assertEqual([p.id for p in state.pending_attachments], [pending_a.id])
-        # El archivo restaurado es exactamente el guardado.
+        # The restored file is exactly the stored one.
         self.assertEqual(hashlib.sha256(self.media.read(photos[0])).hexdigest(), photos[0].sha256)
 
-        # Seguir el chat de A: el historial reenvía su foto (y no la de B).
+        # Continue A's chat: the history re-sends its photo (and not B's).
         copilot.ask(conv_a, "¿Y comparada con la nueva?")
         self.assertEqual([img["attachment_id"] for img in copilot.images_sent()], [photo_a.id])
 
     def test_connecting_other_vin_pauses_active_case(self) -> None:
         first = self.cases.create_case(plate="ABC-123")
-        self.assertEqual(self.cases.on_vehicle_identified(VIN_A).case.id, first.id)   # se le asigna el VIN
+        self.assertEqual(self.cases.on_vehicle_identified(VIN_A).case.id, first.id)   # the VIN is assigned to it
         switch = self.cases.on_vehicle_identified(VIN_B)
         self.assertTrue(switch.switched and switch.created)
         self.assertEqual(self.db.get_case(first.id).status, "paused")               # type: ignore[union-attr]
         back = self.cases.on_vehicle_identified(VIN_A)
-        self.assertEqual(back.case.id, first.id)                                     # retoma, no duplica
+        self.assertEqual(back.case.id, first.id)                                     # resumes, does not duplicate
 
     def test_new_case_with_same_plate_resumes_instead_of_duplicating(self) -> None:
         first = self.cases.on_vehicle_identified(VIN_A).case
@@ -155,11 +155,11 @@ class SwitchCarTests(_Base):
         self.assertEqual(again.id, first.id)
         self.assertEqual(self.cases.active_case_id, first.id)
         self.assertEqual(len(self.db.list_cases()), 1)
-        # Mismo cliente, otra placa: es otro auto del cliente → caso nuevo.
+        # Same customer, another plate: it is another car of the customer → new case.
         other, created = self.cases.open_or_create(plate="XYZ-999", customer="Angel")
         self.assertTrue(created)
         self.assertNotEqual(other.id, first.id)
-        # Un caso resuelto no se reabre: el auto volvió con otro problema.
+        # A resolved case is not reopened: the car came back with another problem.
         self.cases.set_status(first.id, "resolved")
         _new, created = self.cases.open_or_create(plate="HO3-OHE")
         self.assertTrue(created)
@@ -170,7 +170,7 @@ class SwitchCarTests(_Base):
         self.cases.link_conversation(conv_old)
         self.cases.update_notes(old.id, "Ruido al frenar")
         self.cases.save_and_close_current(checkpoint_from(dtcs=["P0300"]))
-        # El técnico abre un caso nuevo (sin VIN) y luego conecta el MISMO auto.
+        # The technician opens a new case (without VIN) and then connects the SAME car.
         fresh = self.cases.create_case(customer="Angel")
         conv_new = self._conversation(fresh.id, VIN_A)
         self.cases.link_conversation(conv_new)
@@ -221,7 +221,7 @@ class SwitchCarTests(_Base):
         resolved = self.cases.save_and_close_current(status="resolved")
         assert resolved is not None
         self.assertEqual(resolved.status, "resolved")
-        # Un caso resuelto no se retoma solo: el mismo VIN abre uno nuevo.
+        # A resolved case is not resumed on its own: the same VIN opens a new one.
         again = self.cases.on_vehicle_identified(VIN_A)
         self.assertTrue(again.created)
         self.assertNotEqual(again.case.id, case.id)
@@ -247,7 +247,7 @@ class SwitchCarTests(_Base):
 
 
 class ResumeOnConnectTests(_Base):
-    """Guardar el caso con el VIN del auto conectado y ofrecer volver a él la próxima vez que se conecte."""
+    """Save the case with the connected car's VIN and offer to go back to it the next time it is connected."""
 
     def test_saving_stores_the_connected_vin(self) -> None:
         case = self.cases.create_case(plate="ABC-123")
@@ -272,7 +272,7 @@ class ResumeOnConnectTests(_Base):
         switch = self.cases.on_vehicle_identified(VIN_A, resume=True)
         self.assertEqual(switch.case.id, old.id)
         self.assertEqual(switch.case.status, "open")
-        self.assertIsNone(self.cases.previous_case_for(VIN_A))     # ya es el activo: nada que preguntar
+        self.assertIsNone(self.cases.previous_case_for(VIN_A))     # already the active one: nothing to ask
 
     def test_declining_starts_a_new_case_and_keeps_the_old(self) -> None:
         old = self.cases.create_case(vin=VIN_A)
@@ -288,7 +288,7 @@ class ResumeOnConnectTests(_Base):
     def test_declining_does_not_merge_a_case_opened_before_connecting(self) -> None:
         old = self.cases.create_case(vin=VIN_A)
         self.cases.save_and_close_current()
-        fresh = self.cases.create_case(plate="XYZ-9")              # abierto antes de conectar, sin VIN
+        fresh = self.cases.create_case(plate="XYZ-9")              # opened before connecting, without VIN
         switch = self.cases.on_vehicle_identified(VIN_A, resume=False)
         self.assertEqual(switch.case.id, fresh.id)
         self.assertEqual(switch.case.vin, VIN_A)
@@ -303,7 +303,7 @@ class ResumeOnConnectTests(_Base):
         self.assertEqual(offered.id, old.id)
         self.assertIsNone(self.cases.previous_case_for(VIN_B))
         self.assertIsNone(self.cases.previous_case_for("corto"))
-        reopened = self.cases.on_vehicle_identified(VIN_A, resume=True)     # el usuario eligió volver
+        reopened = self.cases.on_vehicle_identified(VIN_A, resume=True)     # the user chose to go back
         self.assertEqual(reopened.case.id, old.id)
         self.assertEqual(reopened.case.status, "open")
 
@@ -371,7 +371,7 @@ class MediaTests(_Base):
             with self.assertRaises(MediaError):
                 self.media.resolve(bad)
         with self.assertRaises(MediaError):
-            self.media.store_bytes(999, _photo())                 # caso inexistente
+            self.media.store_bytes(999, _photo())                 # nonexistent case
         self.assertTrue(self.media.discard(stored.id))
         self.assertFalse(path.exists())
 
@@ -392,16 +392,16 @@ class VisionTests(_Base):
         photo = self.media.store_bytes(case.id, _photo(), "tablero.jpg")
         copilot = self._copilot("deepseek")
         result = copilot.ask(conv, "¿Qué testigo es ese?", attachments=[photo])
-        self.assertEqual(copilot.images_sent(), [])                          # no viajó ninguna imagen
+        self.assertEqual(copilot.images_sent(), [])                          # no image traveled
         last_user = copilot.sent[-1][-1]["content"]
         self.assertTrue(any("no puede verla" in str(b.get("text", "")) for b in last_user))
         self.assertTrue(any("no puede ver imágenes" in str(b.get("text", "")) for b in last_user))
         self.assertEqual(len(result.completion.notices), 1)
         self.assertIn("no puede ver imágenes", result.completion.notices[0])
         stored = self.db.get_attachments([photo.id])[0]
-        self.assertIsNotNone(stored.message_id)                              # quedó en el historial del caso
+        self.assertIsNotNone(stored.message_id)                              # stayed in the case history
         self.assertTrue(self.media.resolve(stored.file_path).exists())
-        # Si después se usa un modelo con visión, la misma foto sí viaja.
+        # If a model with vision is used later, the same photo does travel.
         claude = self._copilot("claude")
         claude.ask(conv, "Ahora sí, mírala")
         self.assertEqual([img["attachment_id"] for img in claude.images_sent()], [photo.id])

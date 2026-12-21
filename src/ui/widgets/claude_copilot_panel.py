@@ -1,18 +1,18 @@
-"""Panel derecho del copiloto de IA (Claude, DeepSeek o Kimi).
+"""Right panel of the AI copilot (Claude, DeepSeek or Kimi).
 
-Regla de activación: si el proveedor SELECCIONADO no tiene su API key
-(`SettingsService.is_ai_enabled() == False`), el chat y el botón de enviar quedan desactivados
-con un aviso que dice qué key falta y un botón "Ir a Configuración"; nada del OBD-II ni de la
-grabación depende de este panel. El selector de proveedor de la cabecera cambia el proveedor
-guardado y re-evalúa la regla al instante. `--mock-ai` lo habilita sin key.
+Activation rule: if the SELECTED provider does not have its API key
+(`SettingsService.is_ai_enabled() == False`), the chat and the send button are disabled
+with a notice saying which key is missing and an "Ir a Configuración" button; nothing in OBD-II or
+recording depends on this panel. The provider selector in the header changes the stored
+provider and re-evaluates the rule right away. `--mock-ai` enables it without a key.
 
-Fotos: botón «📎 Foto», arrastrar y soltar sobre el panel, o Ctrl+V con una imagen en el portapapeles.
-Cada foto se guarda al instante en el caso activo (MediaService) y queda «pendiente» hasta que se
-envía con la próxima pregunta; si la IA no tiene visión o falla, la foto sigue en el caso. Al abrir un
-caso, `restore_case()` vuelve a dibujar su chat con las miniaturas.
+Photos: "📎 Foto" button, drag and drop on the panel, or Ctrl+V with an image in the clipboard.
+Each photo is saved right away in the active case (MediaService) and stays "pending" until it is
+sent with the next question; if the AI has no vision or fails, the photo remains in the case. When a
+case is opened, `restore_case()` redraws its chat with the thumbnails.
 
-Las llamadas a la IA corren en un TaskRunner; el texto en streaming llega desde ese hilo a
-un búfer con lock que un QTimer vuelca a la UI cada 80 ms.
+AI calls run in a TaskRunner; streamed text arrives from that thread into
+a locked buffer that a QTimer flushes to the UI every 80 ms.
 """
 
 from __future__ import annotations
@@ -84,7 +84,7 @@ from ..theme import CHAT_LINE_HEIGHT, CHAT_POINT_SIZE, COLORS, STATE_BG, STATE_F
 from .common import Badge, Card, muted
 from .obd_request_dialog import OBDRequestDialog
 
-# (lecturas autorizadas, al terminar, si falla): lo implementa ObdController.run_ai_requests.
+# (authorized readings, on finish, on failure): implemented by ObdController.run_ai_requests.
 OBDRunner = Callable[[list[ValidatedRequest], Callable[[list[CommandResult]], None],
                       Callable[[BaseException], None]], None]
 
@@ -119,7 +119,7 @@ def _e(text: str) -> str:
 
 
 def card_html(card: DiagnosticCard) -> str:
-    """Tarjeta estructurada → HTML (subconjunto soportado por QTextBrowser)."""
+    """Structured card → HTML (subset supported by QTextBrowser)."""
     c = COLORS
     sev = SEVERITY_STATE[card.severity]
     safe_text, safe_state = SAFE_TEXT[card.safe_to_drive]
@@ -191,9 +191,9 @@ def card_html(card: DiagnosticCard) -> str:
 
 
 class AutoHeightBrowser(QTextBrowser):
-    """QTextBrowser que crece con su contenido (para apilar mensajes en un QScrollArea).
+    """QTextBrowser that grows with its content (to stack messages in a QScrollArea).
 
-    Con `shrink_to_content` (burbuja del usuario) además se encoge al ancho del texto, hasta `max_width`.
+    With `shrink_to_content` (user bubble) it also shrinks to the width of the text, up to `max_width`.
     """
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -217,7 +217,7 @@ class AutoHeightBrowser(QTextBrowser):
             self.setHtml(text)
         else:
             self.setMarkdown(text)
-        # Interlineado amplio como en Claude Desktop (el import de Markdown/HTML no lo trae).
+        # Generous line spacing as in Claude Desktop (the Markdown/HTML import does not bring it).
         cursor = QTextCursor(self.document())
         cursor.select(QTextCursor.SelectionType.Document)
         block = QTextBlockFormat()
@@ -256,7 +256,7 @@ def _image_paths(urls: list[QUrl]) -> list[str]:
 
 
 class ImageViewer(QDialog):
-    """Vista ampliada de una foto del caso."""
+    """Enlarged view of a case photo."""
 
     def __init__(self, attachment: ChatAttachment, path: Path, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -282,7 +282,7 @@ class ImageViewer(QDialog):
 
 
 class Thumbnail(QToolButton):
-    """Miniatura clicable (abre ImageViewer). Con `removable`, muestra un ✕ para quitarla antes de enviar."""
+    """Clickable thumbnail (opens ImageViewer). With `removable`, it shows a ✕ to remove it before sending."""
 
     removed = Signal(int)
 
@@ -321,11 +321,11 @@ class Thumbnail(QToolButton):
 
 
 class MessageBubble(QFrame):
-    """Un mensaje del chat con el formato de Claude Desktop.
+    """A chat message with Claude Desktop's format.
 
-    * Usuario: burbuja redondeada alineada a la derecha, en sans, de hasta el 85 % del ancho.
-    * IA: texto corrido sin recuadro, en serif, con el proveedor y el modelo en una línea tenue debajo.
-    * Avisos, errores y diagnósticos (`state` distinto de "neutral"): tarjeta con borde de color y título.
+    * User: rounded bubble aligned to the right, in sans, up to 85 % of the width.
+    * AI: running text without a box, in serif, with the provider and model in a faint line below.
+    * Notices, errors and diagnoses (`state` other than "neutral"): card with a colored border and a title.
     """
 
     USER_WIDTH = 0.85
@@ -409,14 +409,14 @@ class MessageBubble(QFrame):
 
 
 class CopilotPanel(QFrame):
-    READING_WIDTH = 860                   # ancho máximo de la columna de la conversación (px)
+    READING_WIDTH = 860                   # maximum width of the conversation column (px)
     open_settings = Signal()
-    snapshot_requested = Signal(str)      # pregunta pendiente ("" = sólo adjuntar)
-    queue_changed = Signal(int)           # trabajos pendientes en la cola offline
-    provider_changed = Signal(str)        # el usuario cambió de proveedor desde el panel
-    hide_requested = Signal()             # ocultar la barra lateral del copiloto
-    expand_requested = Signal(bool)       # True: el copiloto ocupa toda la ventana
-    case_changed = Signal()               # se abrió un caso al adjuntar una foto sin caso activo
+    snapshot_requested = Signal(str)      # pending question ("" = attach only)
+    queue_changed = Signal(int)           # pending jobs in the offline queue
+    provider_changed = Signal(str)        # the user changed provider from the panel
+    hide_requested = Signal()             # hide the copilot side bar
+    expand_requested = Signal(bool)       # True: the copilot takes the whole window
+    case_changed = Signal()               # a case was opened when attaching a photo without an active case
 
     def __init__(
         self,
@@ -439,7 +439,7 @@ class CopilotPanel(QFrame):
         self._queue = OfflineQueue(db)
         self.mock_ai = mock_ai
         self.simulate_offline = simulate_offline
-        # `vektor ui --provider X`: vale para esta sesión hasta que el usuario elija otro proveedor.
+        # `vektor ui --provider X`: valid for this session until the user chooses another provider.
         self.provider_override = provider_override
         self._status: AIStatus | None = None
         self._copilot: BaseAIProvider | None = None
@@ -448,7 +448,7 @@ class CopilotPanel(QFrame):
         self._snapshot_used = False
         self._conversation_id: int | None = None
         self._busy = False
-        # Lecturas pedidas por la IA: las ejecuta el ObdController sólo si el usuario las autoriza.
+        # Readings requested by the AI: run by the ObdController only if the user authorizes them.
         self._obd_runner: OBDRunner | None = None
         self._obd_connected: Callable[[], bool] = lambda: False
         self._obd_rounds = 0
@@ -460,12 +460,12 @@ class CopilotPanel(QFrame):
         self._stream_timer = QTimer(self)
         self._stream_timer.setInterval(80)
         self._stream_timer.timeout.connect(self._flush_stream)
-        # Casos y fotos: los conecta la ventana con set_case_services().
+        # Cases and photos: connected by the window through set_case_services().
         self._cases: CaseManager | None = None
         self._media: MediaService | None = None
         self._vin: Callable[[], str | None] = lambda: None
         self._pending: list[ChatAttachment] = []
-        self._generation = 0          # sube al cambiar de carro: respuestas tardías del caso anterior se ignoran
+        self._generation = 0          # goes up when switching car: late answers from the previous case are ignored
         self.setAcceptDrops(True)
 
         root = QVBoxLayout(self)
@@ -519,13 +519,13 @@ class CopilotPanel(QFrame):
         self.expand_requested.emit(expanded)
 
     def set_expanded(self, expanded: bool) -> None:
-        """Refleja el estado sin volver a emitir (la ventana lo cambia al ocultar el copiloto)."""
+        """Reflects the state without emitting again (the window changes it when hiding the copilot)."""
         self.expand_button.blockSignals(True)
         self.expand_button.setChecked(expanded)
         self.expand_button.blockSignals(False)
         self.expand_button.setText("⇥" if expanded else "⇔")
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_disabled_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
@@ -562,8 +562,8 @@ class CopilotPanel(QFrame):
         return page
 
     def _build_chat_page(self) -> QWidget:
-        # Todo el chat (snapshot, conversación y caja de escritura) va en una columna centrada de ancho máximo
-        # fijo, como en Claude Desktop: al expandir el copiloto no se estira de borde a borde.
+        # The whole chat (snapshot, conversation and input box) goes in a centered column with a fixed maximum
+        # width, as in Claude Desktop: when the copilot is expanded it does not stretch from edge to edge.
         page = QWidget()
         centered = QHBoxLayout(page)
         centered.setContentsMargins(0, 0, 0, 0)
@@ -604,8 +604,8 @@ class CopilotPanel(QFrame):
         self.transcript = QScrollArea()
         self.transcript.setWidgetResizable(True)
         self.transcript.setFrameShape(QFrame.Shape.NoFrame)
-        # Como en Claude Desktop, la conversación es una columna de lectura centrada: al expandir el panel el
-        # texto no se estira de borde a borde.
+        # As in Claude Desktop, the conversation is a centered reading column: when the panel is expanded the
+        # text does not stretch from edge to edge.
         holder = QWidget()
         centered = QHBoxLayout(holder)
         centered.setContentsMargins(0, 0, 4, 0)
@@ -639,7 +639,7 @@ class CopilotPanel(QFrame):
         self.pending_box.hide()
         layout.addWidget(self.pending_box)
 
-        # Caja de escritura redondeada con los botones dentro, como la de Claude Desktop.
+        # Rounded input box with the buttons inside, like Claude Desktop's.
         composer = QFrame()
         composer.setObjectName("Composer")
         composer_layout = QVBoxLayout(composer)
@@ -649,7 +649,7 @@ class CopilotPanel(QFrame):
         self.input.setPlaceholderText("Pregunta sobre el snapshot… (Enter envía · Shift+Enter nueva línea · Ctrl+V pega una foto)")
         self.input.setFont(chat_font(serif=False))
         self.input.setFixedHeight(64)
-        self.input.setAcceptDrops(False)          # las fotos soltadas encima las recibe el panel
+        self.input.setAcceptDrops(False)          # photos dropped on it are received by the panel
         self.input.installEventFilter(self)
         composer_layout.addWidget(self.input)
         actions = QHBoxLayout()
@@ -660,7 +660,7 @@ class CopilotPanel(QFrame):
         actions.addWidget(self.photo_button)
         self.queue_label = QLabel("")
         self.queue_label.setObjectName("Dim")
-        # El texto de la cola cede su espacio a los botones cuando el panel es angosto.
+        # The queue text gives up its space to the buttons when the panel is narrow.
         self.queue_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         actions.addWidget(self.queue_label, 1)
         self.sync_button = QPushButton("Sincronizar cola")
@@ -678,7 +678,7 @@ class CopilotPanel(QFrame):
         layout.addWidget(composer)
         return page
 
-    # ------------------------------------------------------------------ estado de la IA
+    # ------------------------------------------------------------------ AI state
     @property
     def busy(self) -> bool:
         return self._busy
@@ -712,8 +712,8 @@ class CopilotPanel(QFrame):
         self._runner.run(lambda: self._settings.set_provider(str(name)), on_done=done)
 
     def refresh_ai_state(self) -> None:
-        """Re-evalúa la regla de activación del proveedor seleccionado (al iniciar, al cambiar de proveedor
-        o de key en Configuración). Nunca lanza: sin key, el panel sólo se desactiva."""
+        """Re-evaluate the selected provider's activation rule (on startup, or when the provider
+        or key changes in Settings). Never raises: without a key, the panel is just disabled."""
         self.status_badge.set_state("na", "verificando…")
         override = self.provider_override
 
@@ -761,8 +761,8 @@ class CopilotPanel(QFrame):
         self.refresh_queue_count()
 
     def set_internet(self, online: bool) -> None:
-        """Sin internet no se puede preguntar a la IA (salvo la simulada): los botones se ven desactivados y
-        al intentarlo aparece el aviso «Conexión a internet requerida»."""
+        """Without internet the AI cannot be asked (except the simulated one): the buttons look disabled and
+        trying to use them shows the notice "Conexión a internet requerida"."""
         self.internet_online = online
         if self.status_badge.text() in ("Listo", "sin internet"):
             self._set_status("Listo", "ok")
@@ -839,12 +839,12 @@ class CopilotPanel(QFrame):
         self.messages.insertWidget(0, self.empty_hint)
         self.empty_hint.show()
 
-    # ------------------------------------------------------------------ casos y fotos
+    # ------------------------------------------------------------------ cases and photos
     def set_case_services(self, cases: CaseManager, media: MediaService, vin: Callable[[], str | None]) -> None:
         self._cases, self._media, self._vin = cases, media, vin
 
     def _case_id(self) -> int | None:
-        """Caso activo; si no hay, se abre uno (con el VIN conectado si se conoce)."""
+        """Active case; if there is none, one is opened (with the connected VIN if known)."""
         if self._cases is None:
             return None
         had = self._cases.active_case_id
@@ -854,7 +854,7 @@ class CopilotPanel(QFrame):
         return case.id
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # Como en Claude Desktop: Enter envía y Shift+Enter hace un salto de línea (Ctrl+Enter también envía).
+        # As in Claude Desktop: Enter sends and Shift+Enter inserts a line break (Ctrl+Enter also sends).
         if watched is self.input and event.type() == QEvent.Type.KeyPress and isinstance(event, QKeyEvent) \
                 and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
@@ -905,7 +905,7 @@ class CopilotPanel(QFrame):
         self._store(lambda case_id: [self._require_media().store_file(case_id, path) for path in paths])
 
     def _store(self, work: Callable[[int], list[ChatAttachment]]) -> None:
-        """Guarda fotos en el caso activo (hilo de trabajo) y las deja pendientes para el próximo envío."""
+        """Save photos in the active case (worker thread) and leave them pending for the next message."""
         case_id = self._case_id()
         if case_id is None:
             self._photo_error(tr("No hay caso activo para guardar la foto."))
@@ -965,7 +965,7 @@ class CopilotPanel(QFrame):
         self._refresh_pending()
 
     def clear_for_switch(self) -> None:
-        """Vacía el chat al cambiar de carro: nada del auto anterior queda a la vista ni pendiente."""
+        """Empty the chat when switching car: nothing from the previous car stays in sight or pending."""
         self._generation += 1
         self.new_conversation()
         self.clear_snapshot()
@@ -974,7 +974,7 @@ class CopilotPanel(QFrame):
         self.disabled_photo_info.setText("")
 
     def restore_case(self, state: CaseState) -> None:
-        """Dibuja de nuevo el chat del caso (con sus fotos) para seguir donde se quedó."""
+        """Redraw the case's chat (with its photos) to continue where it was left."""
         self.clear_for_switch()
         case = state.case
         info = self._add_bubble(MessageBubble("assistant", "info", case.label))
@@ -1033,12 +1033,12 @@ class CopilotPanel(QFrame):
         for notice in notices:
             self._add_bubble(MessageBubble("assistant", "warn", "Aviso")).set_markdown(notice)
 
-    # ------------------------------------------------------------------ envío
+    # ------------------------------------------------------------------ sending
     def _send_clicked(self) -> None:
         if self._busy or self._copilot is None:
-            return            # la IA está respondiendo: el texto se queda en la caja para enviarlo después
+            return            # the AI is answering: the text stays in the box to be sent later
         if self._blocked_offline():
-            return            # sin internet: el texto se queda en la caja para cuando vuelva la red
+            return            # no internet: the text stays in the box for when the network is back
         text = self.input.toPlainText().strip()
         if not text and self._pending:
             text = PHOTO_QUESTION
@@ -1068,13 +1068,13 @@ class CopilotPanel(QFrame):
         self._obd_runner, self._obd_connected = runner, is_connected
 
     def submit(self, question: str) -> None:
-        question = tr(question)          # las preguntas predefinidas se escriben en el idioma elegido
+        question = tr(question)          # predefined questions are written in the chosen language
         if self._copilot is None or self._busy or self._blocked_offline():
             return
         self._obd_rounds = 0
         needs_analysis = self._snapshot_json is not None and not self._snapshot_used
         if not needs_analysis and self._conversation_id is None:
-            self.snapshot_requested.emit(question)       # la ventana captura y llama a attach_snapshot()
+            self.snapshot_requested.emit(question)       # the window captures and calls attach_snapshot()
             return
         copilot = self._copilot
         provider = copilot.provider
@@ -1124,7 +1124,7 @@ class CopilotPanel(QFrame):
         self._stream_target.set_markdown("_Esperando respuesta…_")
         self._stream_timer.start()
 
-    def _on_chunk(self, chunk: str) -> None:          # hilo del TaskRunner
+    def _on_chunk(self, chunk: str) -> None:          # TaskRunner thread
         with self._stream_lock:
             self._stream_chunks.append(chunk)
 
@@ -1183,9 +1183,9 @@ class CopilotPanel(QFrame):
         self._set_busy(False)
         self._handle_obd_requests(requests)
 
-    # ------------------------------------------------------------------ lecturas pedidas por la IA
+    # ------------------------------------------------------------------ readings requested by the AI
     def _authorize(self, requests: list[ValidatedRequest], connected: bool) -> list[ValidatedRequest] | None:
-        """Diálogo modal: None = «No autorizar»; si no, las lecturas marcadas (puede ser lista vacía)."""
+        """Modal dialog: None = "No autorizar"; otherwise the ticked readings (may be an empty list)."""
         dialog = OBDRequestDialog(requests, self.provider_label, connected, self)
         return dialog.authorized() if dialog.exec() == OBDRequestDialog.DialogCode.Accepted else None
 
@@ -1208,7 +1208,7 @@ class CopilotPanel(QFrame):
         connected = self._obd_runner is not None and self._obd_connected()
         generation = self._generation
         authorized = self._authorize(validated, connected)
-        if generation != self._generation:          # se cambió de carro con el diálogo abierto
+        if generation != self._generation:          # the car was switched with the dialog open
             return
         if not authorized:
             note.set_markdown(listing + "\n\n**No autorizaste las lecturas:** no se ejecutó nada ni se envió nada "
@@ -1256,7 +1256,7 @@ class CopilotPanel(QFrame):
             self._runner.run(lambda: enqueue(error), on_done=lambda job_id: self._queued(job_id, error))
             return
         if photos:
-            # La consulta no se guardó: las fotos vuelven a quedar pendientes (siguen en el caso).
+            # The query was not stored: the photos become pending again (they remain in the case).
             self._pending = photos + [a for a in self._pending if a not in photos]
             self._refresh_pending()
         self._end_stream_with_error(exc)
@@ -1277,7 +1277,7 @@ class CopilotPanel(QFrame):
         self._set_status("error", "crit")
         self._set_busy(False)
 
-    # ------------------------------------------------------------------ cola offline
+    # ------------------------------------------------------------------ offline queue
     def flush_queue(self) -> None:
         if self._busy:
             return

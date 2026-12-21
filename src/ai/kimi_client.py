@@ -1,13 +1,13 @@
-"""Adaptador de Kimi / Moonshot AI (API compatible con OpenAI, https://api.moonshot.ai/v1).
+"""Kimi / Moonshot AI adapter (OpenAI-compatible API, https://api.moonshot.ai/v1).
 
-- Modelo por defecto `kimi-k3.1-pro`. Las keys de platform.moonshot.ai (internacional) no sirven
-  en otras plataformas regionales: si usas una de ellas cambia el endpoint con
+- Default model `kimi-k3.1-pro`. Keys from platform.moonshot.ai (international) do not work
+  on other regional platforms: if you use one of those, change the endpoint with
   `vektor config --provider kimi --set-base-url <url>`.
-- Kimi usa `max_completion_tokens` (`max_tokens` está obsoleto) y `reasoning_effort`, cuyo
-  default en la serie K3 es "max"; aquí se fija "high" para que la tarjeta no tarde minutos.
-- Errores propios: 429 `exceeded_current_quota_error` = sin saldo (no se reintenta);
-  `rate_limit_reached_error` / `engine_overloaded_error` = se reintenta respetando Retry-After.
-- Visión: la serie K3 (y K2.5/K2.6) acepta fotos como `image_url` con data URL en base64.
+- Kimi uses `max_completion_tokens` (`max_tokens` is deprecated) and `reasoning_effort`, whose
+  default in the K3 series is "max"; here it is set to "high" so the card does not take minutes.
+- Own errors: 429 `exceeded_current_quota_error` = out of balance (not retried);
+  `rate_limit_reached_error` / `engine_overloaded_error` = retried honoring Retry-After.
+- Vision: the K3 series (and K2.5/K2.6) accepts photos as `image_url` with a base64 data URL.
 """
 
 from __future__ import annotations

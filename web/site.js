@@ -1,12 +1,13 @@
-// Descargas: si hay una versión publicada en GitHub, enlaza cada instalador directamente.
+// T: texts in the page's language (written by build.py).
+// Downloads: if a version is published on GitHub, link each installer directly.
 const go = document.getElementById("go");
 if (go) {
-  const kinds = [["_amd64.deb", "Linux (.deb)"], ["-setup.exe", "Windows (.exe)"], ["-arm64.dmg", "macOS, chip M (.dmg)"]];
+  const kinds = [["_amd64.deb", "Linux (.deb)"], ["-setup.exe", "Windows (.exe)"], ["-arm64.dmg", `${T["macOS, chip M"]} (.dmg)`]];
   const os = /Win/.test(navigator.userAgent) ? 1 : /Mac/.test(navigator.userAgent) ? 2 : 0;
   fetch("https://api.github.com/repos/adavidarevalo/Vektor-odb/releases/latest").then(r => {
     if (r.status === 404) {
-      document.getElementById("relnote").textContent = "La primera versión pública aún no está publicada.";
-      go.querySelector("a").lastChild.textContent = "Ver Releases en GitHub";
+      document.getElementById("relnote").textContent = T["La primera versión pública aún no está publicada."];
+      go.querySelector("a").lastChild.textContent = T["Ver Releases en GitHub"];
     }
     return r.ok ? r.json() : null;
   }).then(rel => {
@@ -15,7 +16,7 @@ if (go) {
     if (!links.length) return;
     links.sort((x, y) => (y.i === os) - (x.i === os));
     document.getElementById("ver").textContent = rel.tag_name;
-    document.getElementById("relnote").textContent = "Windows, macOS con chip M y Linux";
+    document.getElementById("relnote").textContent = T["Windows, macOS con chip M y Linux"];
     go.replaceChildren(...links.map((x, n) => {
       const a = document.createElement("a");
       a.className = n ? "btn" : "btn main";
@@ -26,7 +27,7 @@ if (go) {
   }).catch(() => {});
 }
 
-// Documentación: copiar comandos, sección activa y búsqueda.
+// Documentation: copy commands, active section and search.
 const toc = document.getElementById("toc");
 if (toc) {
   const small = matchMedia("(max-width:940px)");
@@ -35,10 +36,10 @@ if (toc) {
 
   for (const pre of document.querySelectorAll(".code pre")) {
     const b = document.createElement("button");
-    b.type = "button"; b.textContent = "Copiar";
+    b.type = "button"; b.textContent = T["Copiar"];
     b.onclick = () => navigator.clipboard.writeText(pre.textContent.trimEnd())
-      .then(() => { b.textContent = "Copiado"; }, () => { b.textContent = "No se pudo"; })
-      .finally(() => setTimeout(() => { b.textContent = "Copiar"; }, 1600));
+      .then(() => { b.textContent = T["Copiado"]; }, () => { b.textContent = T["No se pudo"]; })
+      .finally(() => setTimeout(() => { b.textContent = T["Copiar"]; }, 1600));
     pre.after(b);
   }
 

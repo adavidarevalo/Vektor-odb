@@ -1,7 +1,7 @@
-"""Proveedor simulado (`--mock-ai`): prueba análisis, chat y cola offline sin red ni tokens.
+"""Simulated provider (`--mock-ai`): exercises analysis, chat and the offline queue with no network or tokens.
 
-Las respuestas salen del propio snapshot (patrón de trims, DTCs, voltajes, DIDs, notas y
-comparación) y se emiten en trozos para ejercitar el streaming de la UI y el CLI.
+Answers are derived from the snapshot itself (trim pattern, DTCs, voltages, DIDs, notes and
+comparison) and emitted in chunks to exercise streaming in the UI and the CLI.
 """
 
 from __future__ import annotations
@@ -35,8 +35,8 @@ _MISSING_HOWTO: dict[str, tuple[str, str]] = {
 
 
 class MockAIProvider(BaseAIProvider):
-    """Respuestas deterministas derivadas del snapshot: prueba el pipeline sin gastar tokens.
-    Se hace pasar por el proveedor elegido (`mock-claude`, `mock-deepseek`, `mock-kimi`)."""
+    """Deterministic answers derived from the snapshot: tests the pipeline without spending tokens.
+    Poses as the chosen provider (`mock-claude`, `mock-deepseek`, `mock-kimi`)."""
 
     simulated = True
 
@@ -50,7 +50,7 @@ class MockAIProvider(BaseAIProvider):
 
     @property
     def supports_vision(self) -> bool:
-        """Igual que el modelo real por defecto de ese proveedor (Claude y Kimi K3 sí; DeepSeek Pro no)."""
+        """Same as that provider's real default model (Claude and Kimi K3 yes; DeepSeek Pro no)."""
         return model_supports_vision(self.provider, PROVIDER_DEFAULTS[self.provider].model)
 
     def _stream(self, messages: list[Message], structured: bool, on_text: TextCallback) -> CompletionResult:
@@ -170,7 +170,7 @@ class MockAIProvider(BaseAIProvider):
             tests.append({"name": "Caída de tensión en circuito de carga", "procedure": "Multímetro B+ alternador a "
                           "B+ batería a 2000 rpm con carga eléctrica.", "expected_result": "< 0.3 V",
                           "tools": ["Multímetro"]})
-        # --- Fase 4: DIDs, notas del técnico y comparación -----------------------------------
+        # --- Phase 4: DIDs, technician notes and comparison ----------------------------------
         for ext in snapshot.get("extended", []):
             if ext.get("key", "").startswith("misfire") and ext.get("max", 0) > ext.get("min", 0):
                 evidence.append({"pid": f"{ext.get('module')} 22{ext.get('did')}",
@@ -209,7 +209,7 @@ class MockAIProvider(BaseAIProvider):
 
     @staticmethod
     def _requests(snapshot: dict[str, Any]) -> list[dict[str, str]]:
-        """Simula que la IA quiere confirmar los trims y el voltaje en este momento (con autorización)."""
+        """Simulates the AI wanting to confirm trims and voltage right now (with authorization)."""
         supported = set(snapshot.get("capabilities", {}).get("supported_pids", []))
         wanted = [("0106", "STFT banco 1 ahora: si sigue > +10 % en ralentí caliente, apoya fuga de vacío"),
                   ("0107", "LTFT banco 1 ahora, para ver si la corrección ya se aprendió"),

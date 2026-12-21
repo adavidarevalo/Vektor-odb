@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vektor-obd"
 version = "0.1.0"
-description = "Vektor OBD — diagnóstico OBD-II/UDS/CAN con copiloto IA (Claude, DeepSeek o Kimi) para el adaptador vLinker FS USB"
+description = "Vektor OBD — OBD-II/UDS/CAN diagnostics with an AI copilot (Claude, DeepSeek or Kimi) for the vLinker FS USB adapter"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -26,7 +26,7 @@ vektor-obd = "vektor_obd.cli:main"
 vektor = "vektor_obd.cli:main"
 
 [tool.setuptools]
-# El código vive en src/ pero se instala como el paquete `vektor_obd`.
+# The code lives in src/ but is installed as the `vektor_obd` package.
 package-dir = { "vektor_obd" = "src" }
 packages = [
     "vektor_obd",
@@ -44,9 +44,9 @@ packages = [
 ]
 
 [tool.setuptools.package-data]
-# Semilla OBDex (CC0) cargada sin red en la primera apertura.
+# OBDex seed (CC0) loaded offline on first launch.
 "vektor_obd.services" = ["obdex_seed.json"]
-# Traducciones de la interfaz (portugués e inglés).
+# Interface translations (Portuguese and English).
 "vektor_obd.i18n" = ["catalog.json"]
 
 [tool.ruff]

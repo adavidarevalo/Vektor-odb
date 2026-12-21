@@ -1,4 +1,4 @@
-"""Modo banco: lo grabado de una conexión se reproduce igual sin el auto."""
+"""Bench mode: what was recorded from a connection replays the same without the car."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from vektor_obd.services.profile_loader import ProfileLibrary
 
 
 def _session(elm: ELM327) -> dict[str, str]:
-    """Lo que hace la app al conectar, en pequeño: Mode 01, VIN y un DID de otro módulo con ATSH."""
+    """What the app does on connect, in miniature: Mode 01, VIN and a DID from another module with ATSH."""
     out = {"rpm": elm.query(0x01, 0x0C).primary(0x01, 0x0C).hex, "vin": elm.request("0902").raw}
     library = ProfileLibrary(Path(tempfile.mkdtemp()), BUNDLED_PROFILES_DIR)
     spec = next(p.spec for p in library.reload() if p.spec is not None and p.spec.name == "simulador-sedan-i4")
@@ -51,7 +51,7 @@ class BenchTests(unittest.TestCase):
         self.assertTrue(path.name.endswith("GU000001.json"))
         data = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(data["meta"]["vehicle"], "Hyundai Elantra 2016")
-        self.assertTrue(any("ATSH7A5" in k or "7A5>" in k for k in data["responses"]))   # el DID de TPMS con su header
+        self.assertTrue(any("ATSH7A5" in k or "7A5>" in k for k in data["responses"]))   # the TPMS DID with its header
         transport = BenchTransport(path, latency_s=0.0)
         transport.open()
         elm = ELM327(transport, self.serial)
@@ -66,7 +66,7 @@ class BenchTests(unittest.TestCase):
         transport.open()
         elm = ELM327(transport, self.serial)
         elm.initialize()
-        with self.assertRaises(NoDataError):          # igual que un módulo que no contesta
+        with self.assertRaises(NoDataError):          # same as a module that does not answer
             elm.request("0151")
         self.assertIn("OK", transport.exchange("ATST64", 1.0))
         with self.assertRaises(TransportError):

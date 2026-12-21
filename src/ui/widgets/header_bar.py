@@ -1,4 +1,4 @@
-"""Barra superior: estado del vLinker FS, vehículo, caso de taller activo, odómetro, modo y Capture & Ask AI."""
+"""Top bar: vLinker FS state, vehicle, active workshop case, odometer, mode and Capture & Ask AI."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ SHORT_MODE_LABELS = {"parked": "Parked", "driving": "Driving"}
 
 
 def svg_pixmap(path: str, height: int, device_ratio: float) -> QPixmap | None:
-    """Rasteriza un SVG a la altura pedida respetando la densidad de pantalla (nítido en HiDPI)."""
+    """Rasterize an SVG to the requested height honoring the screen density (sharp on HiDPI)."""
     renderer = QSvgRenderer(path)
     if not renderer.isValid():
         return None
@@ -52,7 +52,7 @@ def svg_pixmap(path: str, height: int, device_ratio: float) -> QPixmap | None:
 
 
 def _case_name(case: DiagnosticCase) -> str:
-    """Placa primero; sin placa, «Caso #N». Sigue el auto y el cliente si se conocen."""
+    """Plate first; without a plate, "Caso #N". The car and customer follow if known."""
     name = case.label
     return name if case.plate else tr("Caso #{0}").format(case.id) + name.removeprefix(f"Caso #{case.id}")
 
@@ -63,15 +63,15 @@ class HeaderBar(QFrame):
     connect_requested = Signal()
     disconnect_requested = Signal()
     odometer_edit_requested = Signal()
-    copilot_toggled = Signal(bool)          # mostrar/ocultar la barra lateral del copiloto
-    case_switch_requested = Signal()        # «Guardar y cambiar carro…»
-    case_open_requested = Signal(int)       # abrir un caso reciente desde el menú
-    case_new_requested = Signal()           # caso nuevo (el auto se identifica al conectar)
-    case_details_requested = Signal()       # placa, cliente y notas del caso activo
-    case_delete_requested = Signal(int)     # eliminar un caso (la app pide confirmación)
+    copilot_toggled = Signal(bool)          # show/hide the copilot side bar
+    case_switch_requested = Signal()        # "Guardar y cambiar carro…"
+    case_open_requested = Signal(int)       # open a recent case from the menu
+    case_new_requested = Signal()           # new case (the car is identified on connection)
+    case_details_requested = Signal()       # plate, customer and notes of the active case
+    case_delete_requested = Signal(int)     # delete a case (the app asks for confirmation)
 
     def _brand(self) -> QLabel:
-        """Logo SVG (assets/vektor-obd-logo.svg); si falta el archivo, la marca en texto."""
+        """SVG logo (assets/vektor-obd-logo.svg); if the file is missing, the brand as text."""
         brand = QLabel()
         brand.setToolTip("Vektor OBD — Telemetry // AI")
         pixmap = svg_pixmap(str(LOGO_SVG), LOGO_HEIGHT_PX, self.devicePixelRatioF()) if LOGO_SVG.exists() else None
@@ -93,7 +93,7 @@ class HeaderBar(QFrame):
 
         row.addWidget(self._brand())
 
-        # --- adaptador ---------------------------------------------------------------
+        # --- adapter -----------------------------------------------------------------
         adapter = QVBoxLayout()
         adapter.setSpacing(2)
         line = QHBoxLayout()
@@ -102,7 +102,7 @@ class HeaderBar(QFrame):
         self.adapter_title = ElidedLabel("vLinker FS desconectado", 120)
         self.adapter_title.setStyleSheet("font-weight:700;")
         line.addWidget(self.dot)
-        line.addWidget(self.adapter_title, 1)   # recortable: ocupa el ancho disponible (sin espaciador)
+        line.addWidget(self.adapter_title, 1)   # can be cut: takes the available width (no spacer)
         adapter.addLayout(line)
         self.adapter_detail = ElidedLabel("Puerto — · Protocolo — · AT RV —", 120)
         self.adapter_detail.setFont(mono_font(8.5))
@@ -110,7 +110,7 @@ class HeaderBar(QFrame):
         adapter.addWidget(self.adapter_detail)
         row.addLayout(adapter, 3)
 
-        # --- vehículo ----------------------------------------------------------------
+        # --- vehicle -----------------------------------------------------------------
         vehicle = QVBoxLayout()
         vehicle.setSpacing(2)
         self.vehicle_title = ElidedLabel("Sin vehículo", 120)
@@ -123,7 +123,7 @@ class HeaderBar(QFrame):
         vehicle.addWidget(self.vin)
         row.addLayout(vehicle, 4)
 
-        # --- caso de taller ----------------------------------------------------------
+        # --- workshop case -----------------------------------------------------------
         case = QVBoxLayout()
         case.setSpacing(2)
         self.case_button = QPushButton("Sin caso ▾")
@@ -140,7 +140,7 @@ class HeaderBar(QFrame):
         row.addLayout(case, 2)
         self.set_cases(None, [])
 
-        # --- odómetro ----------------------------------------------------------------
+        # --- odometer ----------------------------------------------------------------
         odo = QVBoxLayout()
         odo.setSpacing(2)
         odo_top = QHBoxLayout()
@@ -169,7 +169,7 @@ class HeaderBar(QFrame):
 
         row.addStretch(1)
 
-        # --- REC + selector de modo ----------------------------------------------------
+        # --- REC + mode selector -------------------------------------------------------
         self.rec = Badge("● REC", "crit", solid=True)
         self.rec.hide()
         row.addWidget(self.rec)
@@ -218,10 +218,10 @@ class HeaderBar(QFrame):
         self._full_width = 0
         self._set_compact(False)
 
-    # ------------------------------------------------------------------ ancho: textos completos o cortos
+    # ------------------------------------------------------------------ width: full or short texts
     def _fit(self, button: QAbstractButton) -> None:
-        """Ancho fijo con la fuente YA estilizada y en negrita (el modo elegido se pinta en negrita): así el
-        texto nunca se corta al cambiar de modo ni al aplicar el tema."""
+        """Fixed width with the font ALREADY styled and in bold (the chosen mode is painted in bold): the
+        text is then never cut when changing mode or applying the theme."""
         button.ensurePolished()
         bold = QFont(button.font())
         bold.setBold(True)
@@ -241,12 +241,12 @@ class HeaderBar(QFrame):
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         if not self._full_width:
-            self._full_width = self.minimumSizeHint().width()       # lo que ocupa con los textos completos
+            self._full_width = self.minimumSizeHint().width()       # what it takes with the full texts
         self._set_compact(self.width() < self._full_width + 40)
 
     # ------------------------------------------------------------------ slots
     def set_cases(self, active: DiagnosticCase | None, recent: list[DiagnosticCase]) -> None:
-        """Caso activo en la barra y el menú: acciones + los casos recientes para cambiar en un clic."""
+        """Active case in the bar and the menu: actions + the recent cases to switch in one click."""
         if active is None:
             self.case_button.setText(tr("Sin caso") + " ▾")
             self.case_button.setToolTip(tr("Caso de taller activo: guardar y cambiar de carro, abrir un caso reciente"))
@@ -316,7 +316,7 @@ class HeaderBar(QFrame):
             self.adapter_detail.setText(info.message[:90] or "Puerto — · Protocolo — · AT RV —")
         self.connect_button.setText("Desconectar" if self._connected else "Conectar")
         self.connect_button.setEnabled(info.state != "connecting")
-        self.set_vehicle(self._vehicle)   # habilita/deshabilita «✎ Editar» según la conexión
+        self.set_vehicle(self._vehicle)   # enables/disables "✎ Editar" depending on the connection
 
     def set_odometer_unit(self, unit: OdometerUnit) -> None:
         self._odo_unit = unit

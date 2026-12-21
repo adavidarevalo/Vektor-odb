@@ -1,9 +1,9 @@
-"""Resuelve el proveedor de IA activo y construye su adaptador.
+"""Resolves the active AI provider and builds its adapter.
 
-Orden: `--provider` del CLI (o el que pase la UI) > `ai_provider` guardado en SettingsService.
-Regla de activación: si el proveedor resuelto no tiene SU propia API key, se lanza
-`AIUnavailableError` con el aviso de qué key falta; nada del flujo OBD-II depende de esto.
-`--mock-ai` construye el proveedor simulado del mismo nombre (sin red ni key).
+Order: CLI `--provider` (or the one passed by the UI) > `ai_provider` stored in SettingsService.
+Activation rule: if the resolved provider does not have ITS own API key, `AIUnavailableError` is
+raised saying which key is missing; nothing in the OBD-II flow depends on this.
+`--mock-ai` builds the simulated provider of the same name (no network or key).
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ def create_provider(
 
 
 class ProviderFactory:
-    """Crea (y reutiliza) un adaptador por proveedor; la cola offline lo usa para reintentar cada
-    consulta con el proveedor con que se hizo."""
+    """Creates (and reuses) one adapter per provider; the offline queue uses it to retry each
+    query with the provider it was made with."""
 
     def __init__(self, settings: SettingsService, db: Database, config: AIConfig, mock: bool = False,
                  force_offline: bool = False) -> None:
@@ -73,7 +73,7 @@ class ProviderFactory:
         return self._cache[name]
 
 
-# Nombre de la Fase 2.
+# Phase 2 name.
 def create_copilot(settings: SettingsService, db: Database, config: AIConfig, mock: bool = False,
                    force_offline: bool = False, provider: str | None = None) -> BaseAIProvider:
     return create_provider(settings, db, config, provider, mock, force_offline)

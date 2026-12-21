@@ -1,9 +1,9 @@
-"""Intérprete ELM327 (vLinker FS): inicialización AT, parseo de respuestas y ensamblado ISO-TP.
+"""ELM327 interpreter (vLinker FS): AT initialization, response parsing and ISO-TP assembly.
 
-Se trabaja siempre con cabeceras activas (ATH1) y espacios (ATS1) para:
-  * distinguir qué ECU respondió (7E8 motor, 7E9 transmisión, 18DAF110...),
-  * ver el PCI ISO-TP y ensamblar multiframe de forma determinista (VIN, listas de DTC largas).
-El parser también acepta el formato sin cabeceras ("014 / 0: .. / 1: ..") por robustez.
+It always works with headers on (ATH1) and spaces (ATS1) to:
+  * tell which ECU answered (7E8 engine, 7E9 transmission, 18DAF110...),
+  * see the ISO-TP PCI and assemble multiframe deterministically (VIN, long DTC lists).
+The parser also accepts the headerless format ("014 / 0: .. / 1: ..") for robustness.
 """
 
 from __future__ import annotations
@@ -20,19 +20,19 @@ log = logging.getLogger(__name__)
 
 
 class OBDError(Exception):
-    """Error de nivel OBD/ELM327."""
+    """OBD/ELM327-level error."""
 
 
 class NoDataError(OBDError):
-    """La ECU no respondió a la petición (PID no soportado o motor apagado)."""
+    """The ECU did not answer the request (PID not supported or engine off)."""
 
 
 class UnableToConnectError(OBDError):
-    """El ELM327 no logra hablar con ninguna ECU (ignición apagada / protocolo no detectado)."""
+    """The ELM327 cannot talk to any ECU (ignition off / protocol not detected)."""
 
 
 class AdapterError(OBDError):
-    """El intérprete devolvió un error (?, CAN ERROR, BUFFER FULL, STOPPED...)."""
+    """The interpreter returned an error (?, CAN ERROR, BUFFER FULL, STOPPED...)."""
 
 
 class ISOTPError(OBDError):
@@ -46,10 +46,10 @@ _ADAPTER_ERRORS = ("CAN ERROR", "BUFFER FULL", "STOPPED", "FB ERROR", "DATA ERRO
 _HEX_RE = re.compile(r"^[0-9A-F]+$")
 _FRAME_INDEX_RE = re.compile(r"^([0-9A-F]):(.*)$")
 
-# Prioridad para elegir la "respuesta principal": la ECU de motor.
+# Priority for choosing the "main response": the engine ECU.
 _PREFERRED_ECUS = ("7E8", "18DAF110", "10")
 
-# ATDPN → descripción estándar (por si ATDP no está disponible en algún clon).
+# ATDPN → standard description (in case ATDP is not available on some clone).
 PROTOCOL_NAMES: dict[str, str] = {
     "1": "SAE J1850 PWM (41.6 kbaud)",
     "2": "SAE J1850 VPW (10.4 kbaud)",
@@ -81,7 +81,7 @@ class OBDResponse:
     messages: list[ECUMessage] = field(default_factory=list)
 
     def matching(self, mode: int, pid: int | None = None) -> list[ECUMessage]:
-        """Mensajes positivos (mode + 0x40) para el PID indicado, descartando respuestas negativas 7F."""
+        """Positive messages (mode + 0x40) for the given PID, discarding 7F negative responses."""
         response_mode = mode + 0x40
         out = []
         for msg in self.messages:
@@ -104,7 +104,7 @@ class OBDResponse:
         return min(candidates, key=lambda m: m.ecu)
 
 
-# ---------------------------------------------------------------------------- parseo
+# ---------------------------------------------------------------------------- parsing
 def _clean_lines(raw: str) -> list[str]:
     lines: list[str] = []
     for line in re.split(r"[\r\n]+", raw):
@@ -134,7 +134,7 @@ def check_errors(raw: str) -> None:
 
 
 def isotp_assemble(frames: list[bytes]) -> list[bytes]:
-    """Ensambla tramas CAN ISO 15765-2 (con PCI) de UNA ECU en uno o más mensajes completos."""
+    """Assemble ISO 15765-2 CAN frames (with PCI) from ONE ECU into one or more complete messages."""
     messages: list[bytes] = []
     i = 0
     while i < len(frames):
@@ -169,7 +169,7 @@ def isotp_assemble(frames: list[bytes]) -> list[bytes]:
                 expected_seq = (expected_seq + 1) & 0x0F
                 i += 1
             messages.append(bytes(data[:total]))
-        elif pci_type == 0x3:  # Flow Control (no debería verse como respuesta): ignorar
+        elif pci_type == 0x3:  # Flow Control (should not be seen as a response): ignore
             i += 1
         else:
             raise ISOTPError(f"PCI desconocido o Consecutive Frame huérfano: {frame.hex(' ')}")
@@ -177,19 +177,19 @@ def isotp_assemble(frames: list[bytes]) -> list[bytes]:
 
 
 def _assemble_legacy(frames: list[bytes]) -> bytes:
-    """Une respuestas multi-línea de J1850/ISO9141/KWP (sin ISO-TP)."""
+    """Join multi-line J1850/ISO9141/KWP responses (without ISO-TP)."""
     if len(frames) == 1:
         return frames[0]
     first = frames[0]
     if first and first[0] == 0x49 and all(len(f) >= 3 for f in frames):
-        # Mode 09: [49, PID, nº de mensaje, 4 bytes de datos]; ordenar por nº de mensaje.
+        # Mode 09: [49, PID, message number, 4 data bytes]; sort by message number.
         ordered = sorted(frames, key=lambda f: f[2])
         return bytes([0x49, first[1]]) + b"".join(f[3:] for f in ordered)
     return first + b"".join(f[1:] for f in frames[1:])
 
 
 def parse_response(command: str, raw: str, protocol_number: str, headers_on: bool) -> OBDResponse:
-    """Convierte el texto del ELM327 en mensajes por ECU ya ensamblados."""
+    """Turn the ELM327 text into already assembled messages per ECU."""
     check_errors(raw)
     lines = _clean_lines(raw.upper())
     number = protocol_number.upper()
@@ -204,19 +204,19 @@ def parse_response(command: str, raw: str, protocol_number: str, headers_on: boo
         for line in lines:
             compact = line.replace(" ", "")
             if not _HEX_RE.match(compact):
-                log.debug("Línea ignorada (no hex): %r", line)
+                log.debug("Line ignored (not hex): %r", line)
                 continue
             if is_can:
                 if len(compact) <= header_hex_len:
                     continue
                 ecu, data_hex = compact[:header_hex_len], compact[header_hex_len:]
             else:
-                if len(compact) < 8:  # 3 bytes de cabecera + 1 de checksum como mínimo
+                if len(compact) < 8:  # at least 3 header bytes + 1 checksum byte
                     continue
-                ecu = compact[4:6]  # byte 3 de la cabecera = dirección origen (10 = motor)
-                data_hex = compact[6:-2]  # quitar cabecera y checksum
+                ecu = compact[4:6]  # header byte 3 = source address (10 = engine)
+                data_hex = compact[6:-2]  # strip header and checksum
             if len(data_hex) % 2:
-                log.debug("Línea con longitud impar ignorada: %r", line)
+                log.debug("Line with odd length ignored: %r", line)
                 continue
             if ecu not in per_ecu:
                 per_ecu[ecu] = []
@@ -231,7 +231,7 @@ def parse_response(command: str, raw: str, protocol_number: str, headers_on: boo
                 response.messages.append(ECUMessage(ecu, _assemble_legacy(frames)))
         return response
 
-    # Cabeceras desactivadas: "41 0C 1A F8" o bien "014 / 0: ... / 1: ...".
+    # Headers off: "41 0C 1A F8" or "014 / 0: ... / 1: ...".
     expected_len: int | None = None
     indexed: list[bytes] = []
     for line in lines:
@@ -249,9 +249,9 @@ def parse_response(command: str, raw: str, protocol_number: str, headers_on: boo
     return response
 
 
-# ---------------------------------------------------------------------------- intérprete
+# ---------------------------------------------------------------------------- interpreter
 class ELM327:
-    """Sesión de alto nivel con un intérprete ELM327 (vLinker FS)."""
+    """High-level session with an ELM327 interpreter (vLinker FS)."""
 
     def __init__(self, transport: Transport, config: SerialConfig) -> None:
         self.transport = transport
@@ -276,11 +276,11 @@ class ELM327:
         return float(match.group(1)) if match else None
 
     def initialize(self) -> ProtocolInfo:
-        """ATZ, ATE0, ATL0, ATS1, ATH1, ATAT1, ATSP0, AT RV, búsqueda de protocolo y AT DP/DPN."""
+        """ATZ, ATE0, ATL0, ATS1, ATH1, ATAT1, ATSP0, AT RV, protocol search and AT DP/DPN."""
         try:
             banner = self.send_at("ATZ", timeout=self.config.reset_timeout_s)
         except TransportTimeoutError:
-            # Algunos firmwares no reenvían el prompt tras ATZ si había basura en el buffer.
+            # Some firmwares do not resend the prompt after ATZ if there was garbage in the buffer.
             banner = self.send_at("ATZ", timeout=self.config.reset_timeout_s)
         self.send_at("ATE0", expect_ok=True)
         self.send_at("ATL0", expect_ok=True)
@@ -288,9 +288,9 @@ class ELM327:
         self.send_at("ATH1", expect_ok=True)
         self._headers_on = True
         try:
-            self.send_at("ATAT1", expect_ok=True)  # timing adaptativo
+            self.send_at("ATAT1", expect_ok=True)  # adaptive timing
         except AdapterError:
-            log.debug("ATAT1 no soportado; se continúa con timing fijo")
+            log.debug("ATAT1 not supported; continuing with fixed timing")
         self.send_at("ATSP0", expect_ok=True)
 
         version = self.send_at("ATI") or (banner.splitlines()[-1] if banner else "")
@@ -300,7 +300,7 @@ class ELM327:
             description = None
         voltage = self.read_voltage()
 
-        # Forzar la búsqueda automática de protocolo con la primera petición real.
+        # Force the automatic protocol search with the first real request.
         raw = self.transport.exchange("0100", self.config.protocol_search_timeout_s)
         check_errors(raw)
 
@@ -319,9 +319,9 @@ class ELM327:
             auto_detected=auto,
             voltage=voltage,
         )
-        # Validar que el parser entiende el formato de este protocolo.
+        # Check that the parser understands this protocol's format.
         parse_response("0100", raw, number, self._headers_on)
-        log.info("Protocolo detectado: %s (%s)", desc, number)
+        log.info("Protocol detected: %s (%s)", desc, number)
         return self.protocol
 
     # --- OBD ----------------------------------------------------------------------------
@@ -338,7 +338,7 @@ class ELM327:
     def close(self) -> None:
         try:
             if self.transport.is_open:
-                self.transport.exchange("ATPC", 1.0)  # cerrar protocolo para liberar el bus
-        except Exception:  # noqa: BLE001 - cierre best-effort, el puerto puede no existir ya
+                self.transport.exchange("ATPC", 1.0)  # close the protocol to release the bus
+        except Exception:  # noqa: BLE001 - best-effort close, the port may no longer exist
             pass
         self.transport.close()

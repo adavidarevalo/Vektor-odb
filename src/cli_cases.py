@@ -1,8 +1,8 @@
-"""Comandos de casos de taller: `vektor case list | show | new | save | switch | photo`.
+"""Workshop case commands: `vektor case list | show | new | save | switch | photo`.
 
-Comparten el caso ACTIVO con la app de escritorio (tabla settings). `case save` y `case switch` no
-necesitan el adaptador: el punto de control usa la última revisión de códigos y la última sesión
-grabada del VIN. Las fotos se adjuntan al chat con `vektor chat --image FOTO "pregunta"`.
+They share the ACTIVE case with the desktop app (settings table). `case save` and `case switch` do not
+need the adapter: the checkpoint uses the VIN's last code check and last recorded session. Photos are
+attached to the chat with `vektor chat --image PHOTO "question"`.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _cases_table(cases: list[DiagnosticCase], active_id: int | None, title: str)
 
 
 def _stored_checkpoint(db: Database, case: DiagnosticCase) -> CaseCheckpoint:
-    """Punto de control sin adaptador: última revisión de códigos del VIN y última sesión del caso."""
+    """Checkpoint without the adapter: the VIN's last code check and the case's last session."""
     sessions = db.case_session_ids(case.id)
     dtcs: list[str] = []
     mil: bool | None = None

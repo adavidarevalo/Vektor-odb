@@ -1,20 +1,20 @@
-"""Grabación de sesiones de telemetría en segundo plano.
+"""Background recording of telemetry sessions.
 
-Arquitectura (2 hilos + Queue):
-    [poller]  consulta SÓLO los PIDs soportados por el vehículo, separados en
-              frecuencia alta (RPM, velocidad, TPS, MAF/MAP, STFT/LTFT...) y baja
-              (ECT, IAT, combustible, voltaje...) → pone PIDReading en la cola.
-    [writer]  consume la cola y escribe en SQLite por lotes (executemany).
+Architecture (2 threads + Queue):
+    [poller]  queries ONLY the PIDs supported by the vehicle, split into
+              high rate (RPM, speed, TPS, MAF/MAP, STFT/LTFT...) and low rate
+              (ECT, IAT, fuel, voltage...) → puts PIDReading in the queue.
+    [writer]  consumes the queue and writes to SQLite in batches (executemany).
 
-Modos:
-    parked   intervalos largos, pensado para ralentí/KOEO y diagnóstico de batería.
-    driving  intervalo rápido para dinámica de manejo.
+Modes:
+    parked   long intervals, meant for idle/KOEO and battery diagnosis.
+    driving  fast interval for driving dynamics.
 
-Robustez:
-    * NO DATA aislado en un PID (mientras otros sí responden) → tras N fallos SEGUIDOS se excluye ese PID.
-    * Ciclos completos sin respuestas (NO DATA / UNABLE TO CONNECT) → "engine_off", cierre limpio.
-    * Desconexión USB (TransportDisconnectedError) → "usb_disconnected", cierre limpio.
-    * La sesión SIEMPRE se cierra en la BD (finally), cualquiera sea la causa.
+Robustness:
+    * Isolated NO DATA on a PID (while others do answer) → after N failures IN A ROW that PID is excluded.
+    * Full cycles without responses (NO DATA / UNABLE TO CONNECT) → "engine_off", clean close.
+    * USB disconnection (TransportDisconnectedError) → "usb_disconnected", clean close.
+    * The session is ALWAYS closed in the database (finally), whatever the cause.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class SessionLogger:
         persist: bool = True,
         extended: ExtendedPoller | None = None,
     ) -> None:
-        """`persist=False` sólo muestrea (vista en vivo sin grabar): no crea sesión ni escribe en SQLite."""
+        """`persist=False` only samples (live view without recording): it creates no session and writes nothing to SQLite."""
         self._elm = elm
         self._db = db
         self._caps = caps
@@ -64,8 +64,8 @@ class SessionLogger:
         self._cfg = config
         self._on_reading = on_reading
         self.persist = persist
-        # Fase 4: DIDs Mode 22 de un perfil. Los válidos viajan como "X:<key>" junto a los PIDs
-        # (gráficas, métricas, comparador); todas las lecturas, con NRC/NO DATA, van a extended_readings.
+        # Phase 4: Mode 22 DIDs from a profile. Valid ones travel as "X:<key>" together with the PIDs
+        # (charts, metrics, comparator); every reading, with NRC/NO DATA, goes to extended_readings.
         self.extended = extended
 
         if mode == "driving":
@@ -95,7 +95,7 @@ class SessionLogger:
         self.cycles = 0
         self.initial_dtcs: list[DTCCode] = []
 
-    # ------------------------------------------------------------------ API pública
+    # ------------------------------------------------------------------ public API
     def start(
         self,
         initial_dtcs: list[DTCCode] | None = None,
@@ -118,8 +118,8 @@ class SessionLogger:
             self._writer.start()
         self._poller = threading.Thread(target=self._poll_loop, name="vektor-poller", daemon=True)
         self._poller.start()
-        log.info("Muestreo %s (%s, %s): %d PIDs rápidos, %d lentos", self.session_id or "sin grabar", self.mode,
-                 "grabando" if self.persist else "sólo vista", len(self.fast_pids), len(self.slow_pids))
+        log.info("Sampling %s (%s, %s): %d fast PIDs, %d slow", self.session_id or "not recorded", self.mode,
+                 "recording" if self.persist else "view only", len(self.fast_pids), len(self.slow_pids))
         return self.session_id or 0
 
     def stop(self, reason: str = "user", timeout: float = 10.0) -> SessionRecord | None:
@@ -140,7 +140,7 @@ class SessionLogger:
         with self._snapshot_lock:
             return dict(self._snapshot)
 
-    # ------------------------------------------------------------------ hilos
+    # ------------------------------------------------------------------ threads
     def _emit(self, reading: PIDReading) -> None:
         with self._snapshot_lock:
             self._snapshot[reading.key] = reading
@@ -148,12 +148,12 @@ class SessionLogger:
             try:
                 self._queue.put_nowait(reading)
             except queue.Full:
-                log.warning("Cola de telemetría llena: se descarta una muestra")
+                log.warning("Telemetry queue full: dropping a sample")
         if self._on_reading is not None:
             try:
                 self._on_reading(reading)
             except Exception:
-                log.exception("Error en callback on_reading")
+                log.exception("Error in the on_reading callback")
 
     def _poll_loop(self) -> None:
         next_slow = 0.0
@@ -177,16 +177,16 @@ class SessionLogger:
                         msg = self._elm.query(0x01, pid).primary(0x01, pid)
                         self._emit(decode_mode01_payload(msg.payload, msg.ecu))
                         ok += 1
-                        self._pid_failures.pop(pid, None)   # sólo cuentan los fallos seguidos
+                        self._pid_failures.pop(pid, None)   # only consecutive failures count
                     except NoDataError:
                         no_data.append(pid)
                     except UnableToConnectError:
                         link_errors += 1
                     except (DecodeError, ISOTPError) as exc:
-                        log.debug("PID %02X respuesta inválida: %s", pid, exc)
+                        log.debug("PID %02X invalid response: %s", pid, exc)
                         no_data.append(pid)
                     except (AdapterError, TransportTimeoutError) as exc:
-                        log.debug("PID %02X error transitorio: %s", pid, exc)
+                        log.debug("PID %02X transient error: %s", pid, exc)
                         link_errors += 1
 
                 if include_slow and not self._stop_event.is_set():
@@ -196,7 +196,7 @@ class SessionLogger:
                             self._emit(PIDReading(key=VOLTAGE_KEY, name="Voltaje batería (pin 16)",
                                                   value=voltage, unit="V"))
                     except (AdapterError, TransportTimeoutError) as exc:
-                        log.debug("ATRV falló: %s", exc)
+                        log.debug("ATRV failed: %s", exc)
 
                 if self.extended is not None and not self._stop_event.is_set() and self.extended.due():
                     readings = self.extended.poll()
@@ -208,7 +208,7 @@ class SessionLogger:
                         try:
                             self._queue.put_nowait(readings)
                         except queue.Full:
-                            log.warning("Cola llena: se descartan %d lecturas extendidas", len(readings))
+                            log.warning("Queue full: dropping %d extended readings", len(readings))
 
                 self.cycles += 1
                 if ok > 0:
@@ -217,14 +217,14 @@ class SessionLogger:
                         self._pid_failures[pid] += 1
                         if self._pid_failures[pid] >= self._cfg.pid_failure_limit:
                             self.disabled_pids.add(pid)
-                            log.info("PID %02X excluido de la sesión tras %d NO DATA seguidos", pid, self._pid_failures[pid])
+                            log.info("PID %02X excluded from the session after %d NO DATA in a row", pid, self._pid_failures[pid])
                 elif pids:
                     failed_cycles += 1
-                    log.debug("Ciclo sin respuestas (%d/%d)", failed_cycles, self._cfg.max_failed_cycles)
+                    log.debug("Cycle without responses (%d/%d)", failed_cycles, self._cfg.max_failed_cycles)
                     if failed_cycles >= self._cfg.max_failed_cycles:
                         only_link_errors = link_errors > 0 and not no_data
                         self.end_reason = self.end_reason or ("ecu_unreachable" if only_link_errors else "engine_off")
-                        log.warning("La ECU dejó de responder: cerrando sesión (%s)", self.end_reason)
+                        log.warning("The ECU stopped answering: closing session (%s)", self.end_reason)
                         break
                 elif not pids:
                     self.end_reason = self.end_reason or "no_supported_pids"
@@ -235,13 +235,13 @@ class SessionLogger:
                     self._stop_event.wait(remaining)
         except TransportDisconnectedError as exc:
             self.end_reason = self.end_reason or "usb_disconnected"
-            log.error("Adaptador desconectado: %s", exc)
+            log.error("Adapter disconnected: %s", exc)
         except TransportError as exc:
             self.end_reason = self.end_reason or "transport_error"
-            log.error("Error de transporte: %s", exc)
+            log.error("Transport error: %s", exc)
         except Exception:
             self.end_reason = self.end_reason or "error"
-            log.exception("Error inesperado en el hilo de muestreo")
+            log.exception("Unexpected error in the sampling thread")
         finally:
             self._finalize()
 
@@ -257,13 +257,13 @@ class SessionLogger:
                 try:
                     self._db.insert_extended_readings(self.session_id, self._vin, ext_batch)
                 except Exception:
-                    log.exception("Error escribiendo %d lecturas extendidas", len(ext_batch))
+                    log.exception("Error writing %d extended readings", len(ext_batch))
                 ext_batch.clear()
             if batch:
                 try:
                     self.samples_written += self._db.insert_samples(self.session_id or 0, batch)
                 except Exception:
-                    log.exception("Error escribiendo %d muestras", len(batch))
+                    log.exception("Error writing %d samples", len(batch))
                 batch.clear()
             last_flush = time.monotonic()
 
@@ -292,8 +292,8 @@ class SessionLogger:
                 self._writer.join(timeout=15)
             if self.session_id is not None:
                 self._db.close_session(self.session_id, self.end_reason or "user", self.samples_written)
-                log.info("Sesión %s cerrada: %s, %d muestras", self.session_id, self.end_reason, self.samples_written)
+                log.info("Session %s closed: %s, %d samples", self.session_id, self.end_reason, self.samples_written)
         except Exception:
-            log.exception("Error cerrando la sesión")
+            log.exception("Error closing the session")
         finally:
             self._finished.set()

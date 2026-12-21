@@ -1,8 +1,8 @@
-"""Conocimiento técnico del vehículo (Fase 4): notas, mediciones, archivos locales y recalls NHTSA.
+"""Technical knowledge of the vehicle (Phase 4): notes, measurements, local files and NHTSA recalls.
 
-La columna «IA» marca notas que viajan sí o sí en el próximo snapshot; además, con
-«Adjuntar notas relevantes» el buscador FTS5 agrega las que coinciden con los DTCs y el patrón de
-trims del análisis. Las fijadas (📌) se adjuntan siempre.
+The "IA" column marks notes that always travel in the next snapshot; in addition, with
+"Adjuntar notas relevantes" the FTS5 search adds those matching the analysis's DTCs and trim
+pattern. Pinned ones (📌) are always attached.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ class KnowledgeView(QWidget):
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(12)
         layout.addWidget(self._build_top())
-        # Lista arriba y detalle abajo: así ninguna de las dos se corta a la derecha con el copiloto abierto.
+        # List above and detail below: neither gets cut off on the right with the copilot open.
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setChildrenCollapsible(False)
         splitter.addWidget(self._build_list())
@@ -73,7 +73,7 @@ class KnowledgeView(QWidget):
         layout.addWidget(splitter, 1)
         self._set_enabled(False)
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_top(self) -> Card:
         card = Card("Vehículo")
         self.vehicle_badge = Badge("sin vehículo", "na")
@@ -119,7 +119,7 @@ class KnowledgeView(QWidget):
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
         self.table.itemSelectionChanged.connect(self._selection_changed)
-        self.table.cellClicked.connect(lambda _r, _c: self._selection_changed())   # también la fila ya elegida
+        self.table.cellClicked.connect(lambda _r, _c: self._selection_changed())   # also the row already chosen
         self.table.itemChanged.connect(self._item_changed)
         card.body.addWidget(self.table, 1)
         return card
@@ -188,7 +188,7 @@ class KnowledgeView(QWidget):
                                   dim=True))
         return card
 
-    # ------------------------------------------------------------------ vehículo
+    # ------------------------------------------------------------------ vehicle
     def set_vehicles(self, vehicles: list[VehicleProfile], current_vin: str | None) -> None:
         self.vehicle_combo.blockSignals(True)
         self.vehicle_combo.clear()
@@ -220,7 +220,7 @@ class KnowledgeView(QWidget):
         for w in (self.save_button, self.file_button, self.new_button, self.recalls_button, self.search_edit):
             w.setEnabled(enabled)
 
-    # ------------------------------------------------------------------ lista
+    # ------------------------------------------------------------------ list
     def reload(self) -> None:
         key = self._key
         if key is None:
@@ -236,7 +236,7 @@ class KnowledgeView(QWidget):
     def _fill(self, notes: list[VehicleNote]) -> None:
         self._notes = notes
         self.table.blockSignals(True)
-        self.table.clearSelection()                       # la lista cambió: ninguna fila queda «pegada»
+        self.table.clearSelection()                       # the list changed: no row stays "stuck"
         self.table.setCurrentCell(-1, -1)
         self.table.setRowCount(len(notes))
         for row, n in enumerate(notes):
@@ -335,7 +335,7 @@ class KnowledgeView(QWidget):
 
         def done(note: VehicleNote) -> None:
             self.status.emit(tr("Nota #{0} guardada").format(note.id))
-            self._new()                                   # formulario limpio para la siguiente nota
+            self._new()                                   # clean form for the next note
             self.reload()
 
         self._runner.run(work, on_done=done, on_error=lambda exc: self._warn("No se pudo guardar", str(exc)))
@@ -401,6 +401,6 @@ class KnowledgeView(QWidget):
         self.status.emit(f"{title}: {text}")
         QMessageBox.warning(self, title, text)
 
-    # ------------------------------------------------------------------ para el snapshot
+    # ------------------------------------------------------------------ for the snapshot
     def extras(self) -> SnapshotExtras:
         return SnapshotExtras(note_ids=sorted(self._selected_for_ai), auto_notes=self.auto_check.isChecked())

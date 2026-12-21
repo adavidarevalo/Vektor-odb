@@ -1,4 +1,4 @@
-"""Ruedas/TPMS, transmisión y asistente por síntoma: roles de DIDs y hallazgos."""
+"""Wheels/TPMS, transmission and symptom assistant: DID roles and findings."""
 
 from __future__ import annotations
 

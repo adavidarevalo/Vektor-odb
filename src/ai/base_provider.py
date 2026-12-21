@@ -1,32 +1,32 @@
-"""Contrato común de los proveedores de IA del copiloto (Claude, DeepSeek, Kimi y el simulado).
+"""Common contract for the copilot's AI providers (Claude, DeepSeek, Kimi and the simulated one).
 
-Cada adaptador implementa sólo `_stream()`: envía el system prompt automotriz, el historial y el
-turno nuevo, emite el texto por `on_text` mientras llega (streaming) y devuelve un
-`CompletionResult`. Todo lo demás es común y vive aquí:
+Each adapter only implements `_stream()`: it sends the automotive system prompt, the history and the
+new turn, emits the text through `on_text` as it arrives (streaming) and returns a
+`CompletionResult`. Everything else is shared and lives here:
 
-  analyze()           primer turno: snapshot + pregunta → `DiagnosticCard` validada; crea la
-                      conversación (guardando proveedor y modelo).
-  ask()               seguimiento en Markdown con el historial guardado.
-  stream_diagnosis()  punto de entrada único hacia el proveedor (aplica --simulate-offline).
+  analyze()           first turn: snapshot + question → validated `DiagnosticCard`; creates the
+                      conversation (storing provider and model).
+  ask()               Markdown follow-up using the stored history.
+  stream_diagnosis()  single entry point to the provider (applies --simulate-offline).
 
-Historial: cada mensaje se guarda como lista de bloques `{"type": "text", "text": ...}` (Claude
-guarda además sus bloques de thinking). Los adaptadores OpenAI-compatibles se quedan sólo con
-los bloques de texto, así una conversación puede continuarse con otro proveedor.
+History: each message is stored as a list of `{"type": "text", "text": ...}` blocks (Claude also
+stores its thinking blocks). OpenAI-compatible adapters keep only the text blocks, so a
+conversation can be continued with another provider.
 
-Fotos (multimodal): `analyze()` y `ask()` aceptan `attachments` (fotos ya guardadas en el caso por
-MediaService). En el historial cada foto queda como un bloque de referencia
-`{"type": "vektor_image", "attachment_id": N, "media_type": ...}` —nunca el base64—; al enviar,
-`stream_diagnosis()` lo convierte en un bloque neutro `{"type": "image", "media_type", "data"}` que cada
-adaptador traduce a su formato. Si el modelo no tiene visión (`supports_vision == False`) o la foto ya
-no está en disco, el bloque se reemplaza por una nota de texto y el resultado trae un aviso
-(`CompletionResult.notices`): el chat sigue y la foto queda guardada en el caso. Para no gastar tokens,
-sólo viajan como imagen las `MAX_CONTEXT_IMAGES` fotos más recientes de la conversación.
+Photos (multimodal): `analyze()` and `ask()` accept `attachments` (photos already saved in the case by
+MediaService). In the history each photo is kept as a reference block
+`{"type": "vektor_image", "attachment_id": N, "media_type": ...}` —never the base64—; when sending,
+`stream_diagnosis()` turns it into a neutral `{"type": "image", "media_type", "data"}` block that each
+adapter translates to its own format. If the model has no vision (`supports_vision == False`) or the photo is
+no longer on disk, the block is replaced by a text note and the result carries a notice
+(`CompletionResult.notices`): the chat goes on and the photo stays saved in the case. To save tokens,
+only the `MAX_CONTEXT_IMAGES` most recent photos of the conversation travel as images.
 
-Errores normalizados (los tres proveedores lanzan sólo estos):
-  AIUnavailableError  el proveedor seleccionado no tiene API key (IA desactivada; nunca afecta al OBD).
-  AIOfflineError      sin red / DNS / timeout / 5xx tras reintentos → la consulta va a la cola offline.
-  AIRequestError      la API respondió con error definitivo: 401 key inválida, 402/429 sin saldo o
-                      cuota, modelo inexistente, respuesta truncada o que no cumple el esquema.
+Normalized errors (the three providers raise only these):
+  AIUnavailableError  the selected provider has no API key (AI disabled; never affects OBD).
+  AIOfflineError      no network / DNS / timeout / 5xx after retries → the query goes to the offline queue.
+  AIRequestError      the API answered with a final error: 401 invalid key, 402/429 out of balance or
+                      quota, unknown model, truncated response or one that does not match the schema.
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ class AIRequestError(AIError):
 
 @dataclass(frozen=True)
 class ProviderInfo:
-    """Metadatos del modelo que atiende la consulta (para la UI, el CLI y la base de datos)."""
+    """Metadata of the model answering the query (for the UI, the CLI and the database)."""
 
     provider: AIProviderName
     label: str
@@ -92,7 +92,7 @@ class CompletionResult:
     model: str
     input_tokens: int | None = None
     output_tokens: int | None = None
-    notices: list[str] = field(default_factory=list)   # avisos para el usuario (p. ej. «este modelo no ve fotos»)
+    notices: list[str] = field(default_factory=list)   # notices for the user (e.g. "this model cannot see photos")
 
 
 @dataclass
@@ -114,7 +114,7 @@ def _no_op(_: str) -> None:
 
 
 def text_of(content: Any) -> str:
-    """Texto plano de un contenido guardado (lista de bloques o string)."""
+    """Plain text of a stored content (list of blocks or string)."""
     if isinstance(content, str):
         return content
     if isinstance(content, list):
@@ -131,7 +131,7 @@ def attachment_note(attachment_id: Any, reason: str) -> dict[str, str]:
 
 
 def extract_json_object(text: str) -> str:
-    """Quita fences de Markdown o texto alrededor si el modelo los agregó pese al JSON mode."""
+    """Strip Markdown fences or surrounding text if the model added them despite JSON mode."""
     stripped = text.strip()
     if stripped.startswith("```"):
         stripped = stripped.split("\n", 1)[1] if "\n" in stripped else ""
@@ -141,7 +141,7 @@ def extract_json_object(text: str) -> str:
 
 
 class BaseAIProvider(ABC):
-    """Interfaz común `AIProvider`; la subclase sólo define el transporte (`_stream`)."""
+    """Common `AIProvider` interface; subclasses only define the transport (`_stream`)."""
 
     provider: AIProviderName
     model_name: str
@@ -152,12 +152,12 @@ class BaseAIProvider(ABC):
         self._db = db
         self._config = config
         self.force_offline = force_offline
-        self.media: MediaService | None = None     # lo asigna quien tenga la carpeta de fotos (UI / CLI)
-        self.case_id: int | None = None            # caso activo: las conversaciones nuevas se cuelgan de él
+        self.media: MediaService | None = None     # set by whoever owns the photo folder (UI / CLI)
+        self.case_id: int | None = None            # active case: new conversations are attached to it
 
     @property
     def supports_vision(self) -> bool:
-        """¿El modelo configurado acepta imágenes? Ver `config.model_supports_vision`."""
+        """Does the configured model accept images? See `config.model_supports_vision`."""
         return model_supports_vision(self.provider, self.model_name)
 
     def vision_notice(self, count: int) -> str:
@@ -172,16 +172,16 @@ class BaseAIProvider(ABC):
 
     @abstractmethod
     def _stream(self, messages: list[Message], structured: bool, on_text: TextCallback) -> CompletionResult:
-        """`messages`: [{"role": "user"|"assistant", "content": [bloques]}]. `structured`: análisis JSON."""
+        """`messages`: [{"role": "user"|"assistant", "content": [blocks]}]. `structured`: JSON analysis."""
 
     def check_connection(self) -> str:
-        """Prueba de estado sin gastar tokens (lista/consulta de modelos). Lanza los errores normalizados."""
+        """Status check that spends no tokens (model list/lookup). Raises the normalized errors."""
         return "Proveedor simulado: no hay conexión que probar."
 
     def stream_diagnosis(self, messages: list[Message], structured: bool, on_text: TextCallback = _no_op,
                          attachments: Sequence[ChatAttachment] | None = None) -> CompletionResult:
-        """Punto de entrada al proveedor. `attachments` se agregan al último turno del usuario (si no venían
-        ya como referencia); luego las referencias se expanden según la visión del modelo."""
+        """Entry point to the provider. `attachments` are added to the last user turn (if they were not
+        already there as references); references are then expanded according to the model's vision support."""
         if self.force_offline:
             raise AIOfflineError("Sin conexión (simulada con --simulate-offline)")
         if attachments:
@@ -198,7 +198,7 @@ class BaseAIProvider(ABC):
         return result
 
     def _expand_images(self, messages: list[Message]) -> tuple[list[Message], list[str]]:
-        """Referencias `vektor_image` → bloques `image` con base64 (o notas de texto si no se pueden enviar)."""
+        """`vektor_image` references → base64 `image` blocks (or text notes if they cannot be sent)."""
         refs = [b.get("attachment_id") for m in messages if isinstance(m["content"], list)
                 for b in m["content"] if isinstance(b, dict) and b.get("type") == "vektor_image"]
         if not refs:
@@ -254,7 +254,7 @@ class BaseAIProvider(ABC):
             content += [image_reference(a) for a in attachments]
         return content
 
-    # ------------------------------------------------------------------ análisis inicial
+    # ------------------------------------------------------------------ initial analysis
     def analyze(
         self,
         snapshot_json: str,
@@ -289,7 +289,7 @@ class BaseAIProvider(ABC):
         self._db.set_conversation_card(conversation_id, card.model_dump_json())
         return AnalysisResult(conversation_id, card, completion)
 
-    # ------------------------------------------------------------------ seguimiento
+    # ------------------------------------------------------------------ follow-up
     def history(self, conversation_id: int) -> list[Message]:
         return [{"role": msg.role, "content": content} for msg, content in self._db.get_ai_messages(conversation_id)]
 
@@ -307,5 +307,5 @@ class BaseAIProvider(ABC):
         return ChatResult(conversation_id, completion.text, completion)
 
 
-# Nombre de la Fase 2, usado por la cola offline y la UI.
+# Phase 2 name, used by the offline queue and the UI.
 DiagnosticCopilot = BaseAIProvider

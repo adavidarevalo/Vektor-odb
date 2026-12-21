@@ -1,20 +1,20 @@
-"""Borrar los códigos de UN módulo (airbag, ABS, carrocería…) con ClearDiagnosticInformation (0x14).
+"""Clear the codes of ONE module (airbag, ABS, body…) with ClearDiagnosticInformation (0x14).
 
-Es la única escritura que hace la app en los módulos, y sólo a pedido del usuario con confirmación. Lo que
-NO hace: abrir la sesión de programación (10 02), pedir acceso de seguridad (27), escribir datos (2E),
-accionar componentes (2F) ni correr rutinas (31). La política de la sesión (:data:`CLEAR_POLICY`) los
-bloquea aunque alguien los pida.
+It is the only write the app performs on modules, and only at the user's request with confirmation. What it
+does NOT do: open the programming session (10 02), request security access (27), write data (2E),
+drive components (2F) or run routines (31). The session policy (:data:`CLEAR_POLICY`) blocks them
+even if someone asks for them.
 
-Flujo para un módulo ya leído por el escaneo:
+Flow for a module already read by the scan:
 
-1. Header físico del módulo (ATSH/ATCRA) y, si contestó por MS-CAN, cambio de bus.
-2. UDS ``14 FF FF FF`` (todos los grupos) o KWP2000 ``14 FF 00``. Respuesta positiva: ``54``.
-3. Si el módulo pide otra sesión (NRC 0x7E/0x7F/0x80), abre la extendida ``10 03`` (UDS) o la estándar
-   ``10 81`` (KWP de Hyundai/Kia), repite el borrado y vuelve a ``10 01``.
-4. Vuelve a leer los códigos del módulo. Si alguno aparece de nuevo enseguida, la falla sigue presente:
-   el resultado lo dice en vez de dar el borrado por bueno.
+1. Physical header of the module (ATSH/ATCRA) and, if it answered on MS-CAN, a bus switch.
+2. UDS ``14 FF FF FF`` (all groups) or KWP2000 ``14 FF 00``. Positive response: ``54``.
+3. If the module asks for another session (NRC 0x7E/0x7F/0x80), it opens the extended ``10 03`` (UDS) or the
+   standard ``10 81`` (Hyundai/Kia KWP), repeats the clear and returns to ``10 01``.
+4. Reads the module's codes again. If any reappears right away, the fault is still present:
+   the result says so instead of accepting the clear as good.
 
-Un módulo cuyos códigos no se pudieron leer («NO LEÍDO») no se borra: no se borra a ciegas.
+A module whose codes could not be read ("NO LEÍDO") is not cleared: nothing is cleared blindly.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from .uds_session import CLEAR_POLICY, UDSReply, UDSSession
 
 log = logging.getLogger(__name__)
 
-# NRC que significan «el servicio existe, pero no en esta sesión».
+# NRCs meaning "the service exists, but not in this session".
 _NEEDS_SESSION = {0x7E, 0x7F, 0x80}
 UDS_CLEAR_ALL = "14FFFFFF"
 KWP_CLEAR_ALL = "14FF00"
@@ -43,7 +43,7 @@ def _is_airbag(entry: ModuleScanEntry) -> bool:
 
 
 def clear_warnings(entry: ModuleScanEntry) -> list[str]:
-    """Avisos para mostrar ANTES de confirmar el borrado (también los usa la línea de comandos)."""
+    """Warnings to show BEFORE confirming the clear (the command line uses them too)."""
     warnings: list[str] = []
     active = [d.label for d in entry.dtcs if d.state == "active"]
     if active:
@@ -64,9 +64,9 @@ class ModuleClearResult:
     module: str
     tx: str
     bus: str
-    accepted: bool                         # el módulo confirmó el borrado (0x54)
+    accepted: bool                         # the module confirmed the clear (0x54)
     before: list[ModuleDTC]
-    after: ModuleScanEntry | None          # relectura posterior (None si ya no contestó)
+    after: ModuleScanEntry | None          # later re-read (None if it no longer answered)
     message: str
     trace: list[str] = field(default_factory=list)
 
@@ -76,19 +76,19 @@ class ModuleClearResult:
 
     @property
     def cleared(self) -> list[str]:
-        """Códigos que estaban antes y ya no aparecen."""
+        """Codes that were there before and no longer appear."""
         left = {d.label for d in self.remaining}
         return [d.label for d in self.before if d.label not in left]
 
     @property
     def returned(self) -> list[str]:
-        """Códigos que siguen (o volvieron enseguida) después del borrado: la falla está presente."""
+        """Codes that remain (or came back right away) after the clear: the fault is present."""
         before = {d.label for d in self.before}
         return [d.label for d in self.remaining if d.label in before] if self.accepted else []
 
 
 class ModuleDTCClearer:
-    """Borra los códigos de un módulo del escaneo y los vuelve a leer."""
+    """Clear the codes of a scanned module and read them again."""
 
     def __init__(self, elm: ELM327, describe: Callable[[str], str | None] | None = None) -> None:
         self.elm = elm
@@ -127,7 +127,7 @@ class ModuleDTCClearer:
         trace = session.trace + ([f"Relectura: {t}" for t in after.trace] if after is not None else [])
         result = ModuleClearResult(entry.name, entry.tx, entry.bus, reply.ok, list(entry.dtcs), after, "", trace)
         result.message = self._message(result, reply)
-        log.info("Borrado de %s (%s %s): %s", entry.name, entry.bus, entry.tx, result.message)
+        log.info("Clearing %s (%s %s): %s", entry.name, entry.bus, entry.tx, result.message)
         return result
 
     @staticmethod

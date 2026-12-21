@@ -1,4 +1,4 @@
-"""Mantenimiento, seguimiento de códigos, prueba de batería y consumo por viaje."""
+"""Maintenance, code tracking, battery test and fuel consumption per trip."""
 
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ class HistoryTests(unittest.TestCase):
         alerts = {a.kind: a for a in analyze(db.diagnostic_checks(VIN))}
         self.assertEqual(alerts["monitor"].level, "warn")
         self.assertIn("EVAP", alerts["monitor"].text)
-        self.assertNotIn("resolved", alerts)          # P0300 desapareció dos revisiones atrás, no en la última
+        self.assertNotIn("resolved", alerts)          # P0300 disappeared two checks ago, not in the last one
 
     def test_module_scope_is_separate(self) -> None:
         db = _db()
@@ -144,7 +144,7 @@ class FuelEconomyTests(unittest.TestCase):
         self.assertAlmostEqual(trip.distance_km, 10.0, delta=0.1)
         self.assertAlmostEqual(trip.km_per_l or 0, 12.4, delta=0.3)
         self.assertEqual(trip.kind, "carretera")
-        self.assertIsNone(trip_economy(_drive(10, 60, 50), displacement_l=None))   # sin cilindrada no se estima
+        self.assertIsNone(trip_economy(_drive(10, 60, 50), displacement_l=None))   # without displacement there is no estimate
 
     def test_fuel_rate_and_trend_alert(self) -> None:
         samples = [PIDReading(key="015E", name="f", value=5.0, unit="L/h", timestamp=s.timestamp)

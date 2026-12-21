@@ -1,4 +1,4 @@
-"""Carpetas de usuario y detección de puertos en Linux, macOS y Windows."""
+"""User folders and port detection on Linux, macOS and Windows."""
 
 from __future__ import annotations
 

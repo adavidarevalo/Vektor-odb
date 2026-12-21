@@ -1,11 +1,12 @@
-"""Llantas/TPMS, velocidades de rueda y salud de la transmisión a partir de los DIDs de cualquier perfil.
+"""Tires/TPMS, wheel speeds and transmission health from the DIDs of any profile.
 
-Cada DID se reconoce por su **rol** («presión de la llanta delantera izquierda», «temperatura del ATF»…):
-primero por la etiqueta estándar de OBDb (`metric`, p. ej. `frontLeftTirePressure`) y, si no la trae, por el
-nombre (OBDb no etiqueta las velocidades de rueda ni el deslizamiento del convertidor). Un perfil de OBDb suele
-traer varias versiones del mismo dato (según año o módulo): gana la que contestó en ESTE auto.
+Each DID is recognized by its **role** ("front left tire pressure", "ATF temperature"…):
+first by OBDb's standard tag (`metric`, e.g. `frontLeftTirePressure`) and, if it has none, by its
+name (OBDb does not tag wheel speeds or converter slip). An OBDb profile usually carries several versions
+of the same value (by year or module): the one that answered on THIS car wins.
 
-Todo es puro (sin Qt ni bus): recibe definiciones y lecturas y devuelve hallazgos para la vista y el copiloto.
+Everything is pure (no Qt or bus): takes definitions and readings and returns findings for the view and the
+copilot.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ _METRIC_ROLES = {
     "engineSpeed": "engine_rpm", "engineOilTemperature": "oil_temp", "starterBatteryVoltage": "battery_voltage",
     "starterBatteryStateOfCharge": "battery_soc",
 }
-# Nombres en inglés (OBDb) y en español (perfiles propios / simulador).
+# Names in English (OBDb) and in Spanish (own profiles / simulator).
 _POS_PATTERNS = {
     "fl": r"(front[\s_-]*left|\bfl\b|delanter[ao] izquierd[ao])",
     "fr": r"(front[\s_-]*right|\bfr\b|delanter[ao] derech[ao])",
@@ -78,7 +79,7 @@ class RoleValue:
     role: str
     did: DIDDefinition
     reading: ExtendedReading | None
-    verification: str | None = None          # «verificada el … con manómetro…»
+    verification: str | None = None          # "verified on … with a pressure gauge…"
 
     @property
     def ok(self) -> bool:
@@ -105,10 +106,10 @@ def origin_label(did: DIDDefinition | None, verification: str | None = None) -> 
 
 def pick_roles(dids: Iterable[DIDDefinition], readings: Mapping[str, ExtendedReading],
                verifications: Mapping[str, str] | None = None) -> dict[str, RoleValue]:
-    """Para cada rol, la mejor candidata: calibrada > respondió OK > sin leer aún > falló.
+    """For each role, the best candidate: calibrated > answered OK > not read yet > failed.
 
-    Entre las que respondieron, gana la petición con más roles OK (las 4 presiones de la MISMA respuesta se
-    comparan mejor entre sí que mezcladas de dos módulos)."""
+    Among those that answered, the request with the most OK roles wins (the 4 pressures of the SAME response
+    compare better with each other than mixed from two modules)."""
     verifications = verifications or {}
     candidates: dict[str, list[DIDDefinition]] = {}
     for did in dids:
@@ -135,7 +136,7 @@ def pick_roles(dids: Iterable[DIDDefinition], readings: Mapping[str, ExtendedRea
     return out
 
 
-# ============================================================================ hallazgos
+# ============================================================================ findings
 @dataclass(frozen=True)
 class Finding:
     level: Level
@@ -159,10 +160,10 @@ def to_celsius(value: float, unit: str) -> float | None:
 
 @dataclass(frozen=True)
 class WheelThresholds:
-    spread_psi: float = 4.0          # diferencia entre llantas que merece revisarse
-    low_psi: float = 25.0            # por debajo, casi seguro hay una llanta baja (sin conocer la placa)
-    wheel_speed_pct: float = 2.0     # diferencia de giro respecto del promedio
-    min_speed_kmh: float = 20.0      # por debajo, las velocidades de rueda no se comparan
+    spread_psi: float = 4.0          # difference between tires worth checking
+    low_psi: float = 25.0            # below this there is almost certainly a low tire (without knowing the placard)
+    wheel_speed_pct: float = 2.0     # rotation difference from the average
+    min_speed_kmh: float = 20.0      # below this, wheel speeds are not compared
 
 
 @dataclass(frozen=True)
@@ -226,7 +227,7 @@ def analyze_wheels(roles: Mapping[str, RoleValue], vehicle_speed_kmh: float | No
     if len(speeds) >= 3 and (vehicle_speed_kmh or max(speeds.values())) >= t.min_speed_kmh:
         for pos, value in speeds.items():
             others = [v for p, v in speeds.items() if p != pos]
-            mean = sum(others) / len(others)        # contra las OTRAS ruedas: incluirla diluye su diferencia
+            mean = sum(others) / len(others)        # against the OTHER wheels: including it dilutes its difference
             pct = (value - mean) / mean * 100 if mean else 0.0
             if abs(pct) >= t.wheel_speed_pct:
                 findings.append(Finding(
@@ -247,7 +248,7 @@ def analyze_wheels(roles: Mapping[str, RoleValue], vehicle_speed_kmh: float | No
 class TransmissionThresholds:
     atf_warn_c: float = 110.0
     atf_crit_c: float = 120.0
-    slip_lockup_rpm: float = 100.0   # en crucero (>70 km/h) el convertidor suele ir bloqueado
+    slip_lockup_rpm: float = 100.0   # when cruising (>70 km/h) the converter is usually locked
     cruise_kmh: float = 70.0
 
 

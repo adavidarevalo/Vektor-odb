@@ -1,4 +1,4 @@
-"""Vista "Driving / Blackbox Recorder": lecturas grandes de alto contraste, REC, alertas y marcadores."""
+""""Driving / Blackbox Recorder" view: large high-contrast readings, REC, alerts and markers."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ _DERIVED = {"TFT1": ("0106", "0107"), "TFT2": ("0108", "0109")}
 
 
 class BigReadout(Card):
-    """Número enorme para leer de un vistazo (alto contraste, monoespaciado)."""
+    """Huge number to read at a glance (high contrast, monospace)."""
 
     def __init__(self, title: str, unit: str, parent: QWidget | None = None) -> None:
         super().__init__(title, parent)
@@ -69,7 +69,7 @@ def _fmt_duration(seconds: float) -> str:
 class DrivingView(QWidget):
     record_toggled = Signal(bool)
     marker_requested = Signal(str)
-    signals_changed = Signal(list)          # claves de las lecturas grandes (para guardarlas)
+    signals_changed = Signal(list)          # keys of the large readings (to store them)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -77,14 +77,14 @@ class DrivingView(QWidget):
         self._recording = RecordingInfo()
         self._caps: ECUCapabilities | None = None
         self._signals: list[str] = list(DRIVING_DEFAULT)
-        self._extra: dict[str, tuple[str, str]] = {}       # DIDs del perfil vistos: clave → (nombre, unidad)
+        self._extra: dict[str, tuple[str, str]] = {}       # profile DIDs seen: key → (name, unit)
         self._latest: dict[str, PIDReading] = {}
         self.readouts: dict[str, BigReadout] = {}
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 12, 14, 12)
         root.setSpacing(10)
 
-        # --- banda REC ----------------------------------------------------------------------
+        # --- REC band -----------------------------------------------------------------------
         self.rec_bar = QWidget()
         self.rec_bar.setObjectName("RecBar")
         rec = QHBoxLayout(self.rec_bar)
@@ -112,7 +112,7 @@ class DrivingView(QWidget):
         self._blink_timer.timeout.connect(self._tick)
         self._blink_timer.start()
 
-        # --- lecturas grandes (el usuario elige cuáles) ----------------------------------------
+        # --- large readings (the user chooses which) -------------------------------------------
         head = QHBoxLayout()
         head.setContentsMargins(2, 0, 0, 0)
         self.readouts_label = muted("", dim=True)
@@ -127,7 +127,7 @@ class DrivingView(QWidget):
         root.addLayout(self.grid, 3)
         self._build_readouts()
 
-        # --- alertas + marcadores --------------------------------------------------------------
+        # --- alerts + markers ------------------------------------------------------------------
         bottom = QHBoxLayout()
         bottom.setSpacing(10)
         alerts_card = Card("Alertas")
@@ -141,7 +141,7 @@ class DrivingView(QWidget):
         self.alert_banner.hide()
         alerts_card.body.addWidget(self.alert_banner)
         self.alert_list = QListWidget()
-        self.alert_list.setMinimumHeight(90)           # ocupa el alto de la tarjeta; los umbrales quedan al pie
+        self.alert_list.setMinimumHeight(90)           # takes the card's height; the thresholds stay at the bottom
         alerts_card.body.addWidget(self.alert_list, 1)
         self.thresholds_label = muted("", dim=True)
         alerts_card.body.addWidget(self.thresholds_label)
@@ -171,14 +171,14 @@ class DrivingView(QWidget):
         presets.addStretch(1)
         marker_card.body.addLayout(presets)
         self.marker_list = QListWidget()
-        self.marker_list.setMinimumHeight(90)          # absorbe el alto sobrante (la tarjeta iguala a Alertas)
+        self.marker_list.setMinimumHeight(90)          # absorbs the spare height (the card matches Alerts)
         marker_card.body.addWidget(self.marker_list, 1)
         bottom.addWidget(marker_card, 1)
         root.addLayout(bottom, 2)
         self.set_thresholds(self._thresholds)
         self.set_recording(self._recording)
 
-    # ------------------------------------------------------------------ lecturas elegibles
+    # ------------------------------------------------------------------ selectable readings
     def catalog(self) -> list[SignalInfo]:
         supported = None if self._caps is None else set(self._caps.mode01)
         return available_signals(supported, self._extra)
@@ -229,7 +229,7 @@ class DrivingView(QWidget):
         if self._latest:
             self.update_readings(self._latest)
 
-    # ------------------------------------------------------------------ eventos de UI
+    # ------------------------------------------------------------------ UI events
     def clear_alerts(self) -> None:
         self.alert_list.clear()
         self.alert_banner.hide()
@@ -249,7 +249,7 @@ class DrivingView(QWidget):
             self.rec_detail.setText(f"SQLite · sesión #{self._recording.session_id} · {_fmt_duration(elapsed)} · "
                                     f"{self._recording.samples:,} muestras")
 
-    # ------------------------------------------------------------------ estado
+    # ------------------------------------------------------------------ state
     def set_capabilities(self, caps: ECUCapabilities | None) -> None:
         self._caps = caps
         self._build_readouts()
@@ -297,7 +297,7 @@ class DrivingView(QWidget):
         new_extra = {k: (r.name, r.unit) for k, r in latest.items() if k.startswith("X:") and k not in self._extra}
         if new_extra:
             self._extra.update(new_extra)
-            if any(k in new_extra for k in self._signals):      # ahora se conoce su nombre y unidad
+            if any(k in new_extra for k in self._signals):      # its name and unit are now known
                 self._build_readouts()
                 return
         t = self._thresholds
@@ -334,7 +334,7 @@ class DrivingView(QWidget):
         item = QListWidgetItem(f"{stamp}  {alert.message}")
         item.setForeground(QColor(STATE_FG[alert.level]))
         self.alert_list.insertItem(0, item)
-        # Aviso no intrusivo: banda de color que se desvanece sola a los 8 s, sin diálogos modales.
+        # Non-intrusive notice: a color band that fades on its own after 8 s, without modal dialogs.
         self.alert_banner.setText(f"⚠ {alert.message}")
         self.alert_banner.setStyleSheet(f"background:{STATE_BG[alert.level]}; color:{STATE_FG[alert.level]};"
                                         f"border:1px solid {STATE_FG[alert.level]}66; border-radius:6px;"

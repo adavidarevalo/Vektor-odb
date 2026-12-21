@@ -1,23 +1,23 @@
-"""Lecturas OBD que la IA puede pedir al auto, **siempre con autorización del usuario**.
+"""OBD readings the AI may request from the car, **always with the user's authorization**.
 
-La IA no tiene acceso directo al adaptador. Cuando un dato en vivo resolvería una duda, lo pide así:
+The AI has no direct access to the adapter. When a live value would settle a doubt, it asks for it:
 
-- en la tarjeta de análisis, en el campo ``obd_requests``;
-- en las respuestas de seguimiento, con un bloque al final::
+- in the analysis card, in the ``obd_requests`` field;
+- in follow-up answers, with a block at the end::
 
       ```vektor-obd
-      {"requests": [{"command": "0106", "reason": "STFT B1 en ralentí estable"},
-                    {"command": "221101", "module": "7E1", "reason": "temperatura del ATF"}]}
+      {"requests": [{"command": "0106", "reason": "STFT B1 at stable idle"},
+                    {"command": "221101", "module": "7E1", "reason": "ATF temperature"}]}
       ```
 
-La app valida cada comando contra una lista blanca de **lecturas** y le muestra al usuario qué se pide y por
-qué. Sólo se ejecuta lo que el usuario marca. Los resultados vuelven a la conversación como un mensaje del
-usuario, con el valor decodificado cuando se puede.
+The app validates each command against an allowlist of **reads** and shows the user what is requested and
+why. Only what the user ticks is executed. The results return to the conversation as a user message,
+with the decoded value when possible.
 
-Nunca se ejecutan, aunque el usuario quiera autorizarlos: borrar DTCs (04/14), pruebas de actuadores o
-control (08, 2F, 31), cambios de sesión o reset (10, 11), acceso de seguridad (27), escrituras (2E, 3B) ni
-descargas de software (34–37), ni comandos AT que cambien la configuración del adaptador. Tampoco se lee el
-VIN (0902): no se le envía a la IA.
+Never executed, even if the user wants to authorize them: clearing DTCs (04/14), actuator tests or
+control (08, 2F, 31), session changes or resets (10, 11), security access (27), writes (2E, 3B),
+software downloads (34–37), or AT commands that change the adapter configuration. The VIN (0902) is not
+read either: it is never sent to the AI.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from pydantic import ValidationError
 from ..models.diagnostics import OBDCommandRequest
 
 MAX_REQUESTS = 8
-MAX_ROUNDS = 3                      # rondas automáticas de lectura → respuesta por cada pregunta del usuario
+MAX_ROUNDS = 3                      # automatic read → answer rounds for each user question
 _BLOCK_RE = re.compile(r"```vektor-obd\s*(\{.*?\})\s*```", re.DOTALL)
 _HEX = re.compile(r"^[0-9A-F]+$")
 _MODULE_11 = re.compile(r"^7E[0-7]$|^7[0-9A-F]{2}$")
@@ -64,15 +64,15 @@ MODE_NAMES = {
 @dataclass
 class ValidatedRequest:
     request: OBDCommandRequest
-    command: str                    # normalizado
-    module: str | None = None       # header de envío normalizado
+    command: str                    # normalized
+    module: str | None = None       # normalized request header
     response_header: str | None = None
     allowed: bool = True
     blocked_reason: str | None = None
 
     @property
     def label(self) -> str:
-        """Descripción corta para el diálogo de autorización."""
+        """Short description for the authorization dialog."""
         if self.command == "ATRV":
             return "Voltaje de batería en el conector"
         mode = MODE_NAMES.get(self.command[:2], "comando")
@@ -85,7 +85,7 @@ class CommandResult:
     command: str
     module: str | None
     ok: bool
-    lines: list[str] = field(default_factory=list)      # valores decodificados o respuestas hex por ECU
+    lines: list[str] = field(default_factory=list)      # decoded values or hex responses per ECU
     error: str | None = None
 
 
@@ -94,7 +94,7 @@ def _blocked(req: OBDCommandRequest, command: str, reason: str) -> ValidatedRequ
 
 
 def validate(req: OBDCommandRequest) -> ValidatedRequest:
-    """Lista blanca de lecturas. Todo lo demás queda bloqueado con el motivo (se le informa a la IA)."""
+    """Allowlist of reads. Anything else is blocked with the reason (which is reported to the AI)."""
     command = re.sub(r"\s+", "", req.command).upper()
     if command in ("ATRV", "AT RV"):
         return ValidatedRequest(req, "ATRV")
@@ -141,7 +141,7 @@ def validate(req: OBDCommandRequest) -> ValidatedRequest:
 
 
 def parse_block(text: str) -> tuple[str, list[OBDCommandRequest]]:
-    """Separa el bloque ```vektor-obd``` de una respuesta en Markdown → (texto sin el bloque, pedidos)."""
+    """Split the ```vektor-obd``` block from a Markdown answer → (text without the block, requests)."""
     requests: list[OBDCommandRequest] = []
     for match in _BLOCK_RE.finditer(text):
         try:
@@ -162,7 +162,7 @@ def validate_all(requests: list[OBDCommandRequest]) -> list[ValidatedRequest]:
 
 def results_message(results: list[CommandResult], declined: list[ValidatedRequest],
                     blocked: list[ValidatedRequest], note: str | None = None) -> str:
-    """Mensaje que vuelve a la IA con lo leído. Pide interpretar y no volver a pedir lo rechazado."""
+    """Message sent back to the AI with what was read. Asks it to interpret and not re-request what was rejected."""
     lines = [("Resultados de las lecturas OBD que pediste (ejecutadas con autorización del usuario, ahora mismo, "
               "con el auto en el estado actual):")]
     for r in results:

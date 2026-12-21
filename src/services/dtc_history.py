@@ -1,13 +1,13 @@
-"""Seguimiento de códigos y monitores entre una revisión y la siguiente.
+"""Tracking of codes and monitors between one check and the next.
 
-Cada vez que la app lee los códigos (al conectar, al pulsar «Releer», al borrar o al escanear módulos)
-guarda una «revisión» en ``diagnostic_checks``. Comparándolas avisa de:
+Each time the app reads the codes (on connect, on "Releer", on clearing or on scanning modules)
+it stores a "check" in ``diagnostic_checks``. By comparing them it warns about:
 
-* un código NUEVO respecto a la revisión anterior del mismo tipo;
-* un código que VOLVIÓ después de borrarlo (la falla no estaba resuelta);
-* códigos que ya no aparecen (resueltos o borrados);
-* monitores de emisiones que no terminan después de varias revisiones (no pasará verificación);
-* el testigo check engine que se encendió.
+* a NEW code compared with the previous check of the same type;
+* a code that CAME BACK after being cleared (the fault was not solved);
+* codes that no longer appear (solved or cleared);
+* emission monitors that do not finish after several checks (it will not pass inspection);
+* the check engine light having come on.
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ from .diagnostics import DiagnosticReport
 AlertLevel = Literal["crit", "warn", "info"]
 Source = Literal["connect", "refresh", "clear", "module_scan", "module_clear"]
 
-MONITOR_STUCK_CHECKS = 3          # revisiones seguidas con el monitor incompleto
-MONITOR_STUCK_KM = 150.0          # …o este recorrido desde el borrado sin completarse
+MONITOR_STUCK_CHECKS = 3          # consecutive checks with the monitor incomplete
+MONITOR_STUCK_KM = 150.0          # …or this distance since the clear without completing
 
 
 @dataclass(frozen=True)
@@ -41,7 +41,7 @@ def report_dtcs(report: DiagnosticReport) -> list[dict[str, Any]]:
 
 
 def scan_dtcs(result: ModuleScanResult) -> list[dict[str, Any]]:
-    """Códigos de un escaneo de módulos (y, como entrada aparte, los módulos que no se pudieron leer)."""
+    """Codes from a module scan (and, as a separate entry, the modules that could not be read)."""
     return [{"code": d.code, "label": d.label, "kind": "module", "module": m.name, "address": m.tx,
              "state": STATE_LABELS[d.state], "lamp": d.lamp} for m, d in result.dtcs]
 
@@ -49,8 +49,8 @@ def scan_dtcs(result: ModuleScanResult) -> list[dict[str, Any]]:
 def record_check(db: Database, vin: str | None, source: Source, dtcs: Sequence[dict[str, Any]],
                  report: DiagnosticReport | None = None, odometer_km: float | None = None,
                  ts: datetime | None = None, unread_modules: Sequence[str] = ()) -> int | None:
-    """Guarda una revisión. En ``incomplete`` van los monitores sin completar o, en un escaneo de módulos,
-    los módulos que no se pudieron leer."""
+    """Store a check. ``incomplete`` holds the monitors not completed or, for a module scan,
+    the modules that could not be read."""
     if not vin:
         return None
     readiness = report.readiness if report is not None else None
@@ -68,7 +68,7 @@ def _scope(check: dict[str, Any]) -> str:
 
 
 def clear_dtcs(module: str, address: str, codes: Sequence[str]) -> list[dict[str, Any]]:
-    """Códigos borrados de UN módulo, para la revisión «module_clear»."""
+    """Codes cleared from ONE module, for the "module_clear" check."""
     return [{"code": code.split("-")[0], "label": code, "kind": "module", "module": module, "address": address}
             for code in codes]
 
@@ -77,7 +77,7 @@ _CLEARS = ("clear", "module_clear")
 
 
 def analyze(checks: Sequence[dict[str, Any]]) -> list[HistoryAlert]:
-    """Alertas para la revisión más reciente de cada tipo (motor y módulos), de más a menos grave."""
+    """Alerts for the most recent check of each type (engine and modules), most to least serious."""
     alerts: list[HistoryAlert] = []
     for scope in ("engine", "modules"):
         own = [c for c in checks if c["source"] not in _CLEARS and _scope(c) == scope]
@@ -86,7 +86,7 @@ def analyze(checks: Sequence[dict[str, Any]]) -> list[HistoryAlert]:
         latest = own[-1]
         current = _codes(latest)
         previous = own[-2] if len(own) >= 2 else None
-        # El borrado (Mode 04) sólo afecta al motor/transmisión; el de un módulo (14), sólo a ese módulo.
+        # Clearing (Mode 04) only affects the engine/transmission; a module clear (14), only that module.
         kind = "clear" if scope == "engine" else "module_clear"
         clears = [c for c in checks if c["source"] == kind and c["ts"] <= latest["ts"]]
         last_clear = clears[-1] if clears else None
@@ -97,7 +97,7 @@ def analyze(checks: Sequence[dict[str, Any]]) -> list[HistoryAlert]:
             before = set().union(*(_codes(c) for c in own if c["ts"] < last_clear["ts"])) if own else set()
             returned = current & before
         elif scope == "modules" and clears:
-            # Lo borrado en el último borrado de cada módulo que el escaneo más reciente vuelve a mostrar.
+            # What the last clear of each module erased and the most recent scan shows again.
             last_by_address: dict[Any, set[str]] = {}
             for c in clears:
                 for address in {d.get("address") for d in c["dtcs"]}:
@@ -152,5 +152,5 @@ def history_alerts(db: Database, vin: str | None) -> list[HistoryAlert]:
 
 
 def timeline(db: Database, vin: str, limit: int = 30) -> list[dict[str, Any]]:
-    """Revisiones recientes, la más nueva primero (para tablas y el PDF)."""
+    """Recent checks, newest first (for tables and the PDF)."""
     return list(reversed(db.diagnostic_checks(vin, limit)))

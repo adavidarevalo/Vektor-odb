@@ -1,14 +1,14 @@
-"""Topología lógica de la red: los módulos del último escaneo agrupados por bus (HS-CAN, MS-CAN).
+"""Logical network topology: the last scan's modules grouped by bus (HS-CAN, MS-CAN).
 
-No es el cableado real del auto (eso sólo lo sabe el diagrama del fabricante): es quién contestó, por qué
-bus y en qué estado. Cada módulo es un nodo:
+It is not the car's real wiring (only the manufacturer's diagram knows that): it is who answered, on which
+bus and in which state. Each module is a node:
 
-* verde: contestó y no tiene códigos;
-* rojo: tiene códigos activos o que encienden un testigo; ámbar: sólo guardados, pendientes o historial;
-* gris: contestó pero sus códigos no se pudieron leer, o es un módulo conocido de la marca que no contestó.
+* green: answered and has no codes;
+* red: has active codes or codes that turn on a warning light; amber: only stored, pending or history;
+* gray: answered but its codes could not be read, or it is a known module of the make that did not answer.
 
-Al hacer clic en un nodo se emite ``module_selected(tx, bus)``; la vista de Módulos muestra el detalle y los
-botones para releer o borrar sus códigos.
+Clicking a node emits ``module_selected(tx, bus)``; the Modules view shows the detail and the
+buttons to re-read or clear its codes.
 """
 
 from __future__ import annotations
@@ -33,12 +33,12 @@ from ..theme import COLORS, Fonts
 
 NODE_W, NODE_H = 190.0, 78.0
 GAP_X, GAP_Y = 18.0, 26.0
-KEY_ROLE = 0          # QGraphicsItem.data(0) = "tx|bus" en los nodos
+KEY_ROLE = 0          # QGraphicsItem.data(0) = "tx|bus" on the nodes
 
 
 @dataclass(frozen=True)
 class TopologyNode:
-    """Un nodo del diagrama: un módulo del escaneo o uno conocido de la marca que no contestó."""
+    """A node of the diagram: a module from the scan or a known one of the make that did not answer."""
 
     tx: str
     bus: BusName
@@ -62,8 +62,8 @@ def node_state(entry: ModuleScanEntry) -> str:
 
 
 def build_nodes(result: ModuleScanResult, make: str | None = None) -> dict[BusName, list[TopologyNode]]:
-    """Nodos por bus, en el orden de las direcciones. Agrega en gris los módulos conocidos de la marca que no
-    contestaron en el HS-CAN (sólo nombres de la tabla: no inventa módulos)."""
+    """Nodes per bus, in address order. Adds in gray the make's known modules that did not
+    answer on the HS-CAN (only names from the table: it does not make up modules)."""
     out: dict[BusName, list[TopologyNode]] = {bus: [] for bus in result.buses}
     for m in result.modules:
         state = node_state(m)
@@ -138,7 +138,7 @@ def _elide(text: str, limit: int) -> str:
 
 
 class TopologyView(QGraphicsView):
-    """Diagrama de la red del último escaneo. ``module_selected(tx, bus)`` al hacer clic en un módulo."""
+    """Network diagram of the last scan. ``module_selected(tx, bus)`` when a module is clicked."""
 
     module_selected = Signal(str, str)
 

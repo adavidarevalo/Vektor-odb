@@ -1,15 +1,15 @@
-"""Monitor controlado del bus CAN con el vLinker FS (ATMA + filtros ATCRA / ATCF / ATCM).
+"""Controlled CAN bus monitor with the vLinker FS (ATMA + ATCRA / ATCF / ATCM filters).
 
-Garantías de seguridad:
-- Ring buffer acotado (`collections.deque(maxlen=…)`): un bus activo nunca llena la memoria;
-  las tramas más antiguas se descartan y se cuentan en `evicted`.
-- Duración máxima por captura y reanudación automática tras "BUFFER FULL" (límite de veces).
-- La UI no recibe una señal por trama: consulta `view()` con su propio temporizador (throttle).
-- Todo ocurre dentro de `transport.exclusive()` y al final se restauran CAF, DLC y filtros, así el
-  siguiente Mode 01 / Mode 22 encuentra el adaptador en el estado por defecto.
+Safety guarantees:
+- Bounded ring buffer (`collections.deque(maxlen=…)`): a busy bus never fills the memory;
+  the oldest frames are dropped and counted in `evicted`.
+- Maximum duration per capture and automatic resume after "BUFFER FULL" (limited number of times).
+- The UI does not get one signal per frame: it polls `view()` with its own timer (throttle).
+- Everything happens inside `transport.exclusive()`, and CAF, DLC and filters are restored at the end, so
+  the next Mode 01 / Mode 22 finds the adapter in its default state.
 
-Los timestamps son del host (llegada de la línea por USB), no del controlador CAN: sirven para
-periodos y huecos de decenas de ms, no para medir jitter sub-milisegundo.
+Timestamps are from the host (arrival of the line over USB), not from the CAN controller: good for
+periods and gaps of tens of ms, not for measuring sub-millisecond jitter.
 """
 
 from __future__ import annotations
@@ -32,17 +32,17 @@ from .transport import TransportTimeoutError
 
 log = logging.getLogger(__name__)
 
-ELM_LINE_CAPACITY_FPS = 380.0  # ~115200 bps / ~30 caracteres por línea
+ELM_LINE_CAPACITY_FPS = 380.0  # ~115200 bps / ~30 characters per line
 _ERROR_LINES = ("CAN ERROR", "BUS ERROR", "<RX ERROR", "RX ERROR", "DATA ERROR", "<DATA ERROR", "FB ERROR",
                 "LV RESET", "ERR")
 _HEX2 = re.compile(r"^[0-9A-F]{2}$")
 _WILDCARD = re.compile(r"^[0-9A-FX]{3}$|^[0-9A-FX]{8}$")
 
 
-# ---------------------------------------------------------------------------- filtros
+# ---------------------------------------------------------------------------- filters
 @dataclass(frozen=True)
 class CanFilter:
-    """Filtro por IDs exactos, rango o comodín ELM ("7EX"). Vacío = todo el bus."""
+    """Filter by exact IDs, range or ELM wildcard ("7EX"). Empty = the whole bus."""
 
     extended: bool = False
     ids: tuple[int, ...] = ()
@@ -52,7 +52,7 @@ class CanFilter:
 
     @classmethod
     def parse(cls, text: str, extended: bool) -> CanFilter:
-        """Acepta "", "7E8", "0C9,1A0,3E9", "700-7FF" o "7EX"/"18DAF1XX"."""
+        """Accepts "", "7E8", "0C9,1A0,3E9", "700-7FF" or "7EX"/"18DAF1XX"."""
         cleaned = text.replace(" ", "").upper()
         if not cleaned or cleaned in {"*", "ALL", "TODO"}:
             return cls(extended=extended)
@@ -95,7 +95,7 @@ class CanFilter:
         return "sin filtro (todo el bus)"
 
     def _covering_mask(self, values: list[int]) -> tuple[int, int]:
-        """Filtro/máscara ATCF/ATCM más estrechos que dejan pasar todos los valores."""
+        """Narrowest ATCF/ATCM filter/mask that lets every value through."""
         full = (1 << self.bits) - 1
         common = full
         for value in values[1:]:
@@ -103,7 +103,7 @@ class CanFilter:
         return values[0] & common, common
 
     def hardware_commands(self) -> list[str]:
-        """Comandos AT para filtrar en el adaptador (reduce lo que viaja por USB)."""
+        """AT commands to filter in the adapter (reduces what travels over USB)."""
         if self.wildcard:
             return [f"ATCRA{self.wildcard}"]
         if len(self.ids) == 1:
@@ -119,7 +119,7 @@ class CanFilter:
         return [f"ATCF{value:0{self.width}X}", f"ATCM{mask:0{self.width}X}"]
 
     def accepts(self, can_id: int) -> bool:
-        """Filtro exacto en software (la máscara de hardware puede dejar pasar de más)."""
+        """Exact software filter (the hardware mask may let too much through)."""
         if self.wildcard:
             text = f"{can_id:0{self.width}X}"
             return all(w in ("X", t) for w, t in zip(self.wildcard, text, strict=True))
@@ -134,7 +134,7 @@ class CanFilter:
         return not (self.wildcard or self.ids or self.id_min is not None)
 
 
-# ---------------------------------------------------------------------------- estadísticas
+# ---------------------------------------------------------------------------- statistics
 @dataclass(slots=True)
 class RawFrame:
     t: float
@@ -152,7 +152,7 @@ class _IdStats:
     m2: float = 0.0  # Welford
     max_gap: float = 0.0
     last_data: bytes = b""
-    changing: int = 0  # bitmask de bytes que cambiaron alguna vez
+    changing: int = 0  # bitmask of bytes that ever changed
 
     def add(self, t: float, data: bytes) -> float | None:
         delta: float | None = None
@@ -179,7 +179,7 @@ class _IdStats:
 
 @dataclass
 class SnifferView:
-    """Copia inmutable para que la UI pinte sin tocar el estado del hilo de captura."""
+    """Immutable copy so the UI can paint without touching the capture thread's state."""
 
     running: bool
     elapsed_s: float
@@ -237,7 +237,7 @@ class CANSniffer:
         self._stop.set()
 
     def run(self, can_filter: CanFilter, max_duration_s: float | None = None) -> CanCaptureSummary:
-        """Bloqueante: llámalo desde un hilo de trabajo. Termina con stop(), duración máxima o error."""
+        """Blocking: call it from a worker thread. Ends with stop(), maximum duration or an error."""
         number = self.elm.protocol.protocol_number.upper() if self.elm.protocol else "?"
         if number not in {"6", "7", "8", "9", "A", "B", "C"}:
             raise AdapterError("El monitor CAN requiere un protocolo CAN (ISO 15765); el vehículo usa " + number)
@@ -287,9 +287,9 @@ class CANSniffer:
             try:
                 self.elm.send_at(command)
             except (AdapterError, TransportTimeoutError) as exc:
-                log.warning("No se pudo restaurar %s tras el monitor CAN: %s", command, exc)
+                log.warning("Could not restore %s after the CAN monitor: %s", command, exc)
 
-    # --- parseo --------------------------------------------------------------------------
+    # --- parsing -------------------------------------------------------------------------
     def parse_line(self, line: str) -> tuple[int, bytes] | None:
         upper = line.strip().upper()
         if not upper:
@@ -300,7 +300,7 @@ class CANSniffer:
             self.bus_errors += 1
             return None
         tokens = upper.split()
-        if len(tokens) == 1 and len(tokens[0]) > 3:  # sin espacios (ATS0): partir por ancho
+        if len(tokens) == 1 and len(tokens[0]) > 3:  # no spaces (ATS0): split by width
             compact = tokens[0]
             width = 8 if self.extended else 3
             tokens = [compact[:width]] + [compact[i : i + 2] for i in range(width, len(compact), 2)]
@@ -344,7 +344,7 @@ class CANSniffer:
             self._rate.append(t)
             self.total += 1
 
-    # --- lectura para UI / export --------------------------------------------------------
+    # --- reading for UI / export ---------------------------------------------------------
     def _fps(self, now: float) -> float:
         window = [t for t in self._rate if now - t <= 1.0]
         return float(len(window))
@@ -406,7 +406,7 @@ class CANSniffer:
                 bus_errors=self.bus_errors, top_ids=ids[:top], anomalies=anomalies[:12])
 
 
-# ---------------------------------------------------------------------------- exportación
+# ---------------------------------------------------------------------------- export
 def export_csv(frames: list[CANFrame], path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
@@ -419,7 +419,7 @@ def export_csv(frames: list[CANFrame], path: Path) -> Path:
 
 
 def export_candump(frames: list[CANFrame], path: Path, epoch: float = 0.0, interface: str = "vlinker0") -> Path:
-    """Formato `candump -l` (compatible con can-utils: canplayer, cansniffer, SavvyCAN)."""
+    """`candump -l` format (compatible with can-utils: canplayer, cansniffer, SavvyCAN)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as fh:
         for f in frames:

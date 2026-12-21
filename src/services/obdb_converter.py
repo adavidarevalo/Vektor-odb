@@ -1,26 +1,26 @@
-"""Convierte un signalset de OBDb (`signalsets/v3/default.json`) en un perfil de DIDs de Vektor.
+"""Converts an OBDb signalset (`signalsets/v3/default.json`) into a Vektor DID profile.
 
-OBDb (https://github.com/OBDb, CC BY-SA 4.0) describe, por marca y modelo, peticiones Mode 21/22 y cómo
-sacar cada señal de la respuesta:
+OBDb (https://github.com/OBDb, CC BY-SA 4.0) describes, per make and model, Mode 21/22 requests and how
+to extract each signal from the response:
 
     {"hdr": "7E1", "rax": "7E9", "cmd": {"22": "01A0"}, "filter": {"to": 2020},
      "signals": [{"id": "X_RPM", "name": "Engine RPM", "path": "Engine",
                   "fmt": {"bix": 32, "len": 16, "div": 4, "unit": "rpm"}}]}
 
-* `bix`/`len`: bits desde el primer byte DESPUÉS del eco del DID, el bit 0 es el más significativo;
-* `blsb`: bytes en orden little-endian; `sign`: complemento a dos;
-* valor = raw · mul / div + add; `map`: enumeración (se conserva el número crudo y la tabla).
-* `filter`/`years`: la v3 no usa archivos por año; cada comando dice a qué años aplica (unión de
-  `to` ≤ año, `from` ≥ año y la lista `years`). Sin `filter` aplica a todos.
+* `bix`/`len`: bits from the first byte AFTER the DID echo, bit 0 is the most significant;
+* `blsb`: bytes in little-endian order; `sign`: two's complement;
+* value = raw · mul / div + add; `map`: enumeration (the raw number and the table are kept).
+* `filter`/`years`: v3 does not use per-year files; each command says which years it applies to (union of
+  `to` ≤ year, `from` ≥ year and the `years` list). Without `filter` it applies to all.
 
-Cada señal se traduce a una fórmula de Vektor (A..H, N y operaciones de bits) que valida el mismo AST
-seguro que los perfiles escritos a mano: nada de OBDb se ejecuta como código. Lo que no se puede traducir
-con certeza (control de flujo especial `fcm1`, direccionamiento extendido, little-endian sin alinear a
-byte, campos de más de 8 bytes) se omite y se reporta, en vez de adivinar.
+Each signal is translated to a Vektor formula (A..H, N and bit operations) validated by the same safe AST
+as hand-written profiles: nothing from OBDb is executed as code. Whatever cannot be translated with
+certainty (special flow control `fcm1`, extended addressing, little-endian not aligned to a
+byte, fields over 8 bytes) is omitted and reported instead of guessed.
 
-Todas las señales salen con `source="obdb"`, `verified=False` y `rate="slow"`: son definiciones
-comunitarias que pueden no aplicar al motor conectado, y un perfil grande no debe quitarle tiempo
-de bus a la telemetría Mode 01.
+Every signal comes out with `source="obdb"`, `verified=False` and `rate="slow"`: they are community
+definitions that may not apply to the connected engine, and a large profile must not take bus time
+away from Mode 01 telemetry.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ OBDB_CONTACT = "obdb@clutch.engineering"
 OBDB_ORG_URL = "https://github.com/OBDb"
 OBDB_SOURCE = "obdb"
 
-# Unidades de OBDb → símbolo que muestra Vektor.
+# OBDb units → symbol shown by Vektor.
 UNITS: dict[str, str] = {
     "celsius": "°C", "fahrenheit": "°F", "kilometersPerHour": "km/h", "milesPerHour": "mph", "percent": "%",
     "volts": "V", "millivolts": "mV", "amps": "A", "milliamps": "mA", "rpm": "rpm", "kilopascal": "kPa",
@@ -51,7 +51,7 @@ UNITS: dict[str, str] = {
     "normal": "", "unknown": "",
 }
 
-# Tipo de ECU de OBDb (`ecu[].type`) o ruta de las señales → id corto del módulo.
+# OBDb ECU type (`ecu[].type`) or signal path → short module id.
 _ECU_TYPES = {
     "engine": "ECM", "transmission": "TCM", "abs": "ABS", "cluster": "IPC", "bodyControl": "BCM",
     "battery": "BMS", "hybridControl": "HCU", "airbag": "SRS", "steering": "EPS", "climate": "HVAC",
@@ -73,7 +73,7 @@ _KEY_CLEAN = re.compile(r"[^a-z0-9_]+")
 
 
 class OBDbError(ValueError):
-    """El archivo no es un signalset v3 de OBDb utilizable; el mensaje es para el usuario."""
+    """The file is not a usable OBDb v3 signalset; the message is for the user."""
 
 
 @dataclass
@@ -97,9 +97,9 @@ class ConversionResult:
         return len(self.profile.dids)
 
 
-# ---------------------------------------------------------------------------------------------- años
+# ---------------------------------------------------------------------------------------------- years
 def applies_to_year(filt: Mapping[str, Any] | None, year: int) -> bool:
-    """`filter` de OBDb: unión de `to` (≤), `from` (≥) y `years`. Vacío o ausente = todos los años."""
+    """OBDb `filter`: union of `to` (≤), `from` (≥) and `years`. Empty or absent = every year."""
     if not filt:
         return True
     hit = False
@@ -121,7 +121,7 @@ def _header(value: Any, what: str) -> str:
 
 
 def response_header(hdr: str, rax: Any | None) -> str:
-    """`rax` si viene; si no, la convención ISO 15765-4: 11 bits = petición + 8; 29 bits = 18DA<tx><rx>."""
+    """`rax` if present; otherwise the ISO 15765-4 convention: 11 bits = request + 8; 29 bits = 18DA<tx><rx>."""
     if rax:
         return _header(rax, "rax")
     if len(hdr) == 3:
@@ -131,9 +131,9 @@ def response_header(hdr: str, rax: Any | None) -> str:
     raise ValueError(f"No se puede deducir el header de respuesta de {hdr}; falta `rax`")
 
 
-# ---------------------------------------------------------------------------------------------- fórmulas
+# ---------------------------------------------------------------------------------------------- formulas
 def _num(value: float) -> str:
-    """Constante para la fórmula sin notación científica (el AST sólo acepta números)."""
+    """Constant for the formula without scientific notation (the AST only accepts numbers)."""
     if float(value).is_integer():
         return str(int(value))
     return f"{float(value):.12f}".rstrip("0").rstrip(".")
@@ -147,7 +147,7 @@ class Extraction:
 
 
 def build_extraction(fmt: Mapping[str, Any]) -> Extraction:
-    """Traduce `bix/len/blsb/sign/mul/div/add` a (start_byte, length, fórmula). ValueError si no se puede."""
+    """Translate `bix/len/blsb/sign/mul/div/add` to (start_byte, length, formula). ValueError if not possible."""
     try:
         bits = int(fmt["len"])
         bix = int(fmt.get("bix", 0))
@@ -196,7 +196,7 @@ def build_extraction(fmt: Mapping[str, Any]) -> Extraction:
     return Extraction(start, nbytes, expression)
 
 
-# ---------------------------------------------------------------------------------------------- módulos
+# ---------------------------------------------------------------------------------------------- modules
 def _module_type(hdr: str, ecu_types: Mapping[str, str], signals: list[Mapping[str, Any]]) -> str:
     if hdr in ecu_types:
         return _ECU_TYPES.get(ecu_types[hdr], "MOD")
@@ -233,7 +233,7 @@ def _describe(signal: Mapping[str, Any], fmt: Mapping[str, Any], repo: str) -> s
     return " · ".join(parts)
 
 
-# ---------------------------------------------------------------------------------------------- conversión
+# ---------------------------------------------------------------------------------------------- conversion
 def _metric(signal: Mapping[str, Any]) -> str | None:
     value = signal.get("suggestedMetric")
     return value[:60] if isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", value) else None
@@ -241,7 +241,7 @@ def _metric(signal: Mapping[str, Any]) -> str | None:
 
 def convert_signalset(document: Mapping[str, Any], *, repo: str, year: int, make: str | None = None,
                       model: str | None = None, source_url: str | None = None) -> ConversionResult:
-    """Convierte el JSON de un signalset v3 al perfil de Vektor para `year`. OBDbError si no es utilizable."""
+    """Convert the JSON of a v3 signalset to the Vektor profile for `year`. OBDbError if it is not usable."""
     if not isinstance(document, Mapping) or not isinstance(document.get("commands"), list):
         raise OBDbError("El archivo no tiene la estructura de un signalset v3 de OBDb (falta `commands`).")
     if not 1980 <= year <= 2100:

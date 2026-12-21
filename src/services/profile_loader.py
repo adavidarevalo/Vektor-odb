@@ -1,8 +1,8 @@
-"""Carga, valida y empareja perfiles declarativos de DIDs (YAML/JSON) con el vehículo conectado.
+"""Loads, validates and matches declarative DID profiles (YAML/JSON) with the connected vehicle.
 
-Orden de búsqueda: `~/.config/vektor-obd/profiles` (del usuario, gana en caso de nombre repetido),
-los descargados de OBDb (`<datos>/obdb/`) y luego `profiles/` del repositorio. Un archivo inválido no impide cargar los demás: se reporta
-con la ruta y la ubicación exacta del error.
+Search order: `~/.config/vektor-obd/profiles` (the user's, wins on repeated names),
+those downloaded from OBDb (`<data>/obdb/`) and then the repository's `profiles/`. An invalid file does
+not prevent the others from loading: it is reported with its path and the exact location of the error.
 """
 
 from __future__ import annotations
@@ -56,9 +56,9 @@ def _read_document(path: Path) -> Any:
         return json.loads(text)
     try:
         import yaml
-    except ImportError as exc:  # pragma: no cover - pyyaml es dependencia declarada
+    except ImportError as exc:  # pragma: no cover - pyyaml is a declared dependency
         raise ProfileError("Para perfiles YAML instala pyyaml (pip install pyyaml) o usa JSON") from exc
-    return yaml.safe_load(text)  # safe_load: nunca construye objetos Python arbitrarios
+    return yaml.safe_load(text)  # safe_load: never builds arbitrary Python objects
 
 
 def _format_validation(exc: ValidationError) -> str:
@@ -75,7 +75,7 @@ def load_profile_file(path: Path) -> VehicleProfileSpec:
         document = _read_document(path)
     except (OSError, json.JSONDecodeError) as exc:
         raise ProfileError(f"{path}: no se pudo leer: {exc}") from exc
-    except Exception as exc:  # yaml.YAMLError sin importar yaml en el módulo
+    except Exception as exc:  # yaml.YAMLError without importing yaml in the module
         raise ProfileError(f"{path}: YAML inválido: {exc}") from exc
     if not isinstance(document, dict):
         raise ProfileError(f"{path}: el perfil debe ser un objeto con name, modules y dids")
@@ -86,7 +86,7 @@ def load_profile_file(path: Path) -> VehicleProfileSpec:
 
 
 def discover_profiles(directories: list[Path], origins: list[str] | None = None) -> list[LoadedProfile]:
-    """Carga todos los perfiles de los directorios dados. El primero con un `name` gana."""
+    """Load every profile from the given directories. The first one with a given `name` wins."""
     result: list[LoadedProfile] = []
     seen: set[str] = set()
     for index, directory in enumerate(directories):
@@ -104,7 +104,7 @@ def discover_profiles(directories: list[Path], origins: list[str] | None = None)
                 result.append(LoadedProfile(path, None, str(exc), origin))
                 continue
             if spec.name in seen:
-                log.info("Perfil %r en %s ignorado: ya existe uno con ese nombre", spec.name, path)
+                log.info("Profile %r in %s ignored: one with that name already exists", spec.name, path)
                 continue
             seen.add(spec.name)
             result.append(LoadedProfile(path, spec, None, origin))
@@ -134,9 +134,9 @@ def _bus_bits(protocol_number: str | None) -> int | None:
 def match_profile(
     loaded: LoadedProfile, vehicle: VehicleProfile | None, caps: ECUCapabilities | None, protocol_number: str | None
 ) -> ProfileMatch | None:
-    """Puntúa un perfil contra el vehículo y lo cruza con lo que la ECU ya expone en Mode 01.
+    """Score a profile against the vehicle and cross it with what the ECU already exposes in Mode 01.
 
-    Devuelve None si el perfil excluye explícitamente a este vehículo."""
+    Returns None if the profile explicitly excludes this vehicle."""
     spec = loaded.spec
     if spec is None:
         return None
@@ -214,12 +214,12 @@ def match_profiles(
 
 @dataclass
 class ProfileLibrary:
-    """Fachada usada por CLI y UI."""
+    """Facade used by the CLI and the UI."""
 
     user_dir: Path
     bundled_dir: Path
     loaded: list[LoadedProfile] = field(default_factory=list)
-    obdb_dir: Path | None = None          # perfiles descargados de OBDb (comunitarios, sin verificar)
+    obdb_dir: Path | None = None          # profiles downloaded from OBDb (community, unverified)
 
     def reload(self) -> list[LoadedProfile]:
         directories = [self.user_dir] + ([self.obdb_dir] if self.obdb_dir else []) + [self.bundled_dir]
@@ -244,11 +244,11 @@ class ProfileLibrary:
         return [m for m in match_profiles(self.loaded, vehicle, caps, protocol_number) if m.compatible]
 
     def install(self, source: Path) -> Path:
-        """Valida y copia un perfil al directorio del usuario."""
+        """Validate and copy a profile to the user's directory."""
         spec = load_profile_file(source)
         self.user_dir.mkdir(parents=True, exist_ok=True)
         target = self.user_dir / source.name
         target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
-        log.info("Perfil %r instalado en %s", spec.name, target)
+        log.info("Profile %r installed in %s", spec.name, target)
         self.reload()
         return target

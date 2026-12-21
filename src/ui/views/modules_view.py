@@ -1,5 +1,5 @@
-"""Módulos / DIDs: códigos de todos los módulos (tabla y topología, releer y borrar por módulo), perfil de DIDs
-con lecturas Mode 22 en vivo y consola de lectura."""
+"""Modules / DIDs: codes of all modules (table and topology, re-read and clear per module), DID profile
+with live Mode 22 readings and read console."""
 
 from __future__ import annotations
 
@@ -52,18 +52,18 @@ COLUMNS = ("Módulo", "Petición", "Parámetro", "Valor", "Unidad", "Rango esper
 
 
 class ModulesView(QWidget):
-    profile_selected = Signal(str)       # 'auto', 'none' o nombre
+    profile_selected = Signal(str)       # 'auto', 'none' or a name
     sampling_toggled = Signal(bool)
     read_now = Signal()
     reload_profiles = Signal()
-    obdb_requested = Signal()            # «Descargar perfil de OBDb…»
-    calibrate_requested = Signal(str)    # key del DID: «Calibrar con una medición…»
-    forget_support_requested = Signal()  # olvidar los DIDs que «no existen» en este auto
+    obdb_requested = Signal()            # "Descargar perfil de OBDb…"
+    calibrate_requested = Signal(str)    # DID key: "Calibrar con una medición…"
+    forget_support_requested = Signal()  # forget the DIDs that "do not exist" on this car
     raw_requested = Signal(str, str, str)
-    scan_requested = Signal(bool, bool)  # (escaneo completo, incluir MS-CAN)
-    module_reread = Signal(str, str)     # (tx, bus): releer los códigos de un módulo
-    module_clear = Signal(str, str)      # (tx, bus): borrar los códigos de un módulo (ya confirmado)
-    ai_requested = Signal(str)           # pregunta para el copiloto (adjunta snapshot con módulos y DIDs)
+    scan_requested = Signal(bool, bool)  # (full scan, include MS-CAN)
+    module_reread = Signal(str, str)     # (tx, bus): re-read a module's codes
+    module_clear = Signal(str, str)      # (tx, bus): clear a module's codes (already confirmed)
+    ai_requested = Signal(str)           # question for the copilot (attaches a snapshot with modules and DIDs)
 
     def __init__(self, profiles_dir: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -82,18 +82,18 @@ class ModulesView(QWidget):
         self._connected = False
         self._scanning = False
         self._last_scan: ModuleScanResult | None = None
-        self._selected: tuple[str, str] | None = None     # (tx, bus) del módulo elegido
+        self._selected: tuple[str, str] | None = None     # (tx, bus) of the chosen module
         self._busy = False
         self._make: str | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 14)
         layout.setSpacing(12)
-        # Cada sección en su pestaña: códigos de módulos, DIDs del perfil y consola no compiten por el alto.
+        # Each section in its own tab: module codes, profile DIDs and console do not compete for height.
         self.sections = QTabWidget()
         self.sections.setObjectName("SectionTabs")
         self.sections.setDocumentMode(True)
         self.sections.tabBar().setDrawBase(False)
-        self._expanded: str | None = None             # 'dids' mientras la tabla de lecturas oculta el perfil
+        self._expanded: str | None = None             # 'dids' while the readings table hides the profile
         self._scan_card = self._build_scan_card()
         self.sections.addTab(self._scan_card, "Códigos de módulos")
         dids = QWidget()
@@ -114,7 +114,7 @@ class ModulesView(QWidget):
         escape.activated.connect(self._collapse)
         self.set_connected(False)
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_scan_card(self) -> Card:
         card = Card("Códigos de todos los módulos")
         card.setToolTip("Airbag, ABS, presión de llantas, carrocería, tablero…")
@@ -159,7 +159,7 @@ class ModulesView(QWidget):
         lamps.setHorizontalSpacing(6)
         lamps.setVerticalSpacing(6)
         self.lamp_buttons: list[QPushButton] = []
-        per_row = 5                                   # en filas: nunca obligan a la vista a ser más ancha
+        per_row = 5                                   # in rows: they never force the view to be wider
         for i, name in enumerate(WARNING_LAMPS):
             button = QPushButton(name)
             button.setObjectName("Lamp")
@@ -167,7 +167,7 @@ class ModulesView(QWidget):
             lamps.addWidget(button, i // per_row, i % per_row)
             self.lamp_buttons.append(button)
         width = max(b.sizeHint().width() for b in self.lamp_buttons) + 8
-        for button in self.lamp_buttons:               # mismo ancho: una cuadrícula pareja, no escalonada
+        for button in self.lamp_buttons:               # same width: an even grid, not a staggered one
             button.setFixedWidth(width)
         lamps.setColumnStretch(per_row, 1)
         card.body.addLayout(lamps)
@@ -210,9 +210,9 @@ class ModulesView(QWidget):
         self._update_module_actions()
         return card
 
-    # ------------------------------------------------------------------ módulo elegido
+    # ------------------------------------------------------------------ chosen module
     def set_make(self, make: str | None) -> None:
-        """Marca del auto conectado: decide si «Incluir MS-CAN» viene marcado."""
+        """Make of the connected car: decides whether "Incluir MS-CAN" comes ticked."""
         self._make = make
         self.ms_can_box.setChecked((make or "").upper() in MS_CAN_BRANDS)
 
@@ -263,7 +263,7 @@ class ModulesView(QWidget):
         if entry is None or not entry.read_ok:
             return
         codes = ", ".join(d.label for d in entry.dtcs) or tr("ninguno")
-        # Cada parte se traduce por separado: el texto completo mezcla listas y varias líneas.
+        # Each part is translated separately: the full text mixes lists and several lines.
         text = "\n\n".join([
             tr(f"¿Borrar los códigos de {tr(entry.name)} ({entry.bus} {entry.tx})?"),
             tr(f"Códigos: {codes}"),
@@ -331,7 +331,7 @@ class ModulesView(QWidget):
         self.scan_requested.emit(full, self.ms_can_box.isChecked())
 
     def start_scan(self, full: bool = False) -> None:
-        """Usado desde otras vistas (botón de Parked)."""
+        """Used from other views (Parked's button)."""
         if self._connected and not self._scanning:
             self._request_scan(full)
 
@@ -347,7 +347,7 @@ class ModulesView(QWidget):
         self.scan_status.setText(f"No se pudo escanear: {message}")
 
     def clear_scan(self) -> None:
-        """Al cambiar de carro: no dejar a la vista los módulos del auto anterior."""
+        """When switching car: do not leave the previous car's modules in sight."""
         self._last_scan = None
         self.scan_table.setRowCount(0)
         self.topology.show_message("Escanea los módulos para ver la red.")
@@ -368,7 +368,7 @@ class ModulesView(QWidget):
             state: State = "crit" if lamp else "warn"
             text = f"{len(dtcs)} código(s)" + (f" · {len(unread)} sin leer" if unread else "")
         elif unread:
-            # «Sin códigos» sería falso: esos módulos contestaron pero no entregaron sus códigos.
+            # "No codes" would be false: those modules answered but did not hand over their codes.
             state, text = "warn", f"{len(unread)} módulo(s) sin leer"
         else:
             state, text = "ok", "sin códigos"
@@ -397,7 +397,7 @@ class ModulesView(QWidget):
                     item.setToolTip(tip)
                 self.scan_table.setItem(r, c, item)
 
-        # Primero lo que enciende testigos, después códigos sin testigo, módulos limpios y los que no leen.
+        # First what turns on warning lights, then codes without a light, clean modules and unread ones.
         ordered = sorted(result.modules, key=lambda m: (not any(d.lamp for d in m.dtcs), not m.dtcs,
                                                        m.note is not None))
         for module in ordered:
@@ -491,8 +491,8 @@ class ModulesView(QWidget):
         self._fit_profile_card()
 
     def _fit_profile_card(self) -> None:
-        """La tarjeta del perfil nunca se comprime: con textos que se ajustan de línea, Qt no sabe su alto mínimo
-        hasta conocer el ancho. El divisor le quita alto a la tabla, no a los botones ni a la atribución."""
+        """The profile card is never compressed: with word-wrapped texts, Qt does not know its minimum height
+        until it knows the width. The splitter takes height from the table, not from the buttons or the attribution."""
         if self._expanded is not None:
             return
         layout = self._profile_card.layout()
@@ -533,7 +533,7 @@ class ModulesView(QWidget):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         header = self.table.horizontalHeader()
-        # Interactive + un ajuste al llenar: con ResizeToContents cada valor nuevo re-medía todas las filas.
+        # Interactive + one fit when filling: with ResizeToContents each new value re-measured every row.
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header.setSectionResizeMode(len(COLUMNS) - 1, QHeaderView.ResizeMode.Stretch)
         self.table.itemSelectionChanged.connect(self._update_calibrate_button)
@@ -541,7 +541,7 @@ class ModulesView(QWidget):
         card.body.addWidget(self.table, 1)
         return card
 
-    # ------------------------------------------------------------------ expandir una tabla
+    # ------------------------------------------------------------------ expanding a table
     def _expand_button(self, which: str) -> QPushButton:
         button = QPushButton("⤢ Expandir")
         button.setToolTip("Muestra sólo esta tabla, a toda la altura de la vista (Esc para volver)")
@@ -549,8 +549,8 @@ class ModulesView(QWidget):
         return button
 
     def _toggle_expand(self, which: str) -> None:
-        """Con pestañas, cada sección ya usa toda la altura; en «DIDs» expandir oculta el perfil para dejarle
-        todo el alto a la tabla de lecturas (Esc para volver)."""
+        """With tabs, each section already uses the full height; in "DIDs", expanding hides the profile to give
+        the readings table all the height (Esc to go back)."""
         if which != "dids":
             return
         if self._expanded == which:
@@ -567,7 +567,7 @@ class ModulesView(QWidget):
         self._expanded = None
         self._profile_card.setVisible(True)
         self.dids_expand_button.setText("⤢ Expandir")
-        self._profile_card.setMinimumHeight(0)       # obliga a recalcular el alto de la tarjeta del perfil
+        self._profile_card.setMinimumHeight(0)       # forces the profile card's height to be recomputed
         self._fit_profile_card()
 
     def _selected_key(self) -> str | None:
@@ -592,7 +592,7 @@ class ModulesView(QWidget):
             self.calibrate_requested.emit(key)
 
     def set_calibrating(self, busy: bool, text: str = "⏳ Abriendo…") -> None:
-        """Indicador de carga en el botón y cursor de espera mientras se abre el diálogo o se guarda."""
+        """Loading indicator in the button and wait cursor while the dialog opens or data is saved."""
         if busy == self._calibrating and not busy:
             return
         if busy and not self._calibrating:
@@ -603,13 +603,13 @@ class ModulesView(QWidget):
         self.calibrate_button.setText(text if busy else "Calibrar con una medición…")
         if busy:
             self.calibrate_button.setEnabled(False)
-            self.calibrate_button.repaint()           # que se vea ya, antes de abrir el diálogo
+            self.calibrate_button.repaint()           # make it visible now, before opening the dialog
         else:
             self._update_calibrate_button()
 
     def set_knowledge(self, verifications: dict[str, str], inventory: str, detail: str = "",
                       has_unsupported: bool = False) -> None:
-        """Calibraciones (key → resumen) e inventario de soporte del VIN conectado: una línea + detalle en tooltip."""
+        """Calibrations (key → summary) and support inventory of the connected VIN: one line + detail in a tooltip."""
         changed = verifications != self._verifications
         self._verifications = dict(verifications)
         self._inventory, self._inventory_detail = inventory, detail
@@ -646,7 +646,7 @@ class ModulesView(QWidget):
         card.body.addWidget(self.console, 1)
         return card
 
-    # ------------------------------------------------------------------ eventos
+    # ------------------------------------------------------------------ events
     def _open_folder(self) -> None:
         QDesktopServices.openUrl(QUrl.fromLocalFile(self._profiles_dir))
 
@@ -673,7 +673,7 @@ class ModulesView(QWidget):
     def show_raw_error(self, message: str) -> None:
         self.console.appendPlainText(f"  ✗ {message}")
 
-    # ------------------------------------------------------------------ estado entrante
+    # ------------------------------------------------------------------ incoming state
     def set_connected(self, connected: bool) -> None:
         self.read_button.setEnabled(connected and self._state.match is not None and not self.read_spinner.active)
         self._connected = connected
@@ -686,8 +686,8 @@ class ModulesView(QWidget):
         self._update_calibrate_button()
 
     def set_state(self, state: ExtendedState) -> None:
-        """Llega cada segundo mientras se muestrea: si sólo cambiaron las lecturas, actualiza esas celdas. Reconstruir
-        la tabla entera (cientos de filas con un perfil de OBDb) en cada lectura congelaba la interfaz."""
+        """Arrives every second while sampling: if only the readings changed, update those cells. Rebuilding
+        the whole table (hundreds of rows with an OBDb profile) on each reading froze the interface."""
         active = state.match
         structure = (tuple((m.spec.name, len(m.usable_dids)) for m in state.matches), state.active, state.enabled,
                      tuple(state.profile_errors), tuple(d.key for d in active.usable_dids) if active else ())
@@ -740,7 +740,7 @@ class ModulesView(QWidget):
         self._update_calibrate_button()
 
     def _show_profile_info(self) -> None:
-        """Una sola línea para el perfil y lo aprendido de este auto (el detalle por módulo va en el tooltip)."""
+        """A single line for the profile and what was learned about this car (per-module detail goes in the tooltip)."""
         text = self._profile_text + (f"\n{self._inventory}" if self._inventory else "")
         if text != self.profile_info.text():
             self.profile_info.setText(text)
@@ -842,7 +842,7 @@ class ModulesView(QWidget):
             self.updated_label.setText(f"última lectura {latest.astimezone():%H:%M:%S}")
 
     def update_live(self, latest: dict[str, PIDReading]) -> None:
-        """Valores 'X:<key>' que llegan con el muestreo (más frecuentes que el estado por DID)."""
+        """'X:<key>' values arriving with the sampling (more frequent than the per-DID state)."""
         for key, reading in latest.items():
             if not key.startswith("X:"):
                 continue

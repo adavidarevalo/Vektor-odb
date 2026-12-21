@@ -1,4 +1,4 @@
-"""Permite ejecutar `python -m src` (desde la raíz del repo) o `python -m vektor_obd` (instalado)."""
+"""Lets you run `python -m src` (from the repo root) or `python -m vektor_obd` (installed)."""
 
 from .cli import main
 

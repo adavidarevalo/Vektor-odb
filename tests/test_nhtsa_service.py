@@ -1,4 +1,4 @@
-"""Tests del servicio NHTSA sin red (httpx.MockTransport) y de la importación de TSBs con un archivo sintético."""
+"""Tests of the NHTSA service without a network (httpx.MockTransport) and of the TSB import with a synthetic file."""
 
 from __future__ import annotations
 
@@ -82,14 +82,14 @@ class NHTSAServiceTests(unittest.TestCase):
         self.assertIn("sin conexión", result.error or "")
 
     def test_summary_is_bounded_filtered_and_cites_refs(self) -> None:
-        # P0171 (mezcla pobre) hace relevante el recall de la bomba de combustible; el de carrocería no.
+        # P0171 (lean mixture) makes the fuel pump recall relevant; the body one is not.
         ctx = self.service.summarize("acme", "roadster", 2019, ["P0171", "P0300"],
                                      {"P0171": "System Too Lean Bank 1", "P0300": "Random Misfire"}, limit=5)
         self.assertEqual((ctx.recalls_total, ctx.complaints_total), (2, 4))
-        self.assertEqual([r.ref for r in ctx.recalls], ["Recall 21V215000"])          # el de carrocería no aplica
-        self.assertEqual(ctx.recalls[0].summary, "The low-pressure fuel pump may fail.")  # sin texto de relleno
+        self.assertEqual([r.ref for r in ctx.recalls], ["Recall 21V215000"])          # the body one does not apply
+        self.assertEqual(ctx.recalls[0].summary, "The low-pressure fuel pump may fail.")  # no filler text
         refs = [c.ref for c in ctx.complaints_relevant]
-        self.assertEqual(len(refs), 1)                    # la duplicada, la corta y la de airbag quedan fuera
+        self.assertEqual(len(refs), 1)                    # the duplicate, the short one and the airbag one are left out
         self.assertIn("menciona P0300", ctx.complaints_relevant[0].why or "")
         self.assertIn("hipótesis", ctx.note)
         self.assertIn("tsbs: no importados (vektor nhtsa import-tsbs)", ctx.unavailable)
@@ -108,7 +108,7 @@ class NHTSAServiceTests(unittest.TestCase):
             zf.write(txt, txt.name)
         rows = self.service.import_tsbs(archive, makes=["acme"], models=["roadster"])
         self.assertEqual(rows, 2)
-        self.assertEqual(self.service.import_tsbs(archive, makes=["acme"], models=["roadster"]), 2)  # idempotente
+        self.assertEqual(self.service.import_tsbs(archive, makes=["acme"], models=["roadster"]), 2)  # idempotent
         tsbs = self.service.tsbs("acme", "roadster", 2019)
         self.assertEqual(len(tsbs), 2)
         merged = next(t for t in tsbs if t.document_id == "A18-025")
@@ -167,7 +167,7 @@ class VehiclePreloadTests(unittest.TestCase):
             profile = VehicleProfile(vin="1ACME000000000001", year=2019, make="Acme", model="Roadster")
             self.assertEqual(preloader.pending(profile), ["recalls", "complaints", "tsbs"])
             offline = VehiclePreloader(db, cfg, offline=True, data_dir=root / "data", nhtsa=nhtsa)
-            self.assertEqual(offline.pending(profile), ["tsbs"])      # sin red: sólo lo local
+            self.assertEqual(offline.pending(profile), ["tsbs"])      # no network: local data only
             nhtsa.download_tsbs = lambda period, target: (_ for _ in ()).throw(  # type: ignore[method-assign]
                 AssertionError("no debe descargar"))
             report = offline.preload(profile)
@@ -175,11 +175,11 @@ class VehiclePreloadTests(unittest.TestCase):
             self.assertEqual(len(nhtsa.tsbs("acme", "roadster", 2019)), 1)
             report = preloader.preload(profile)
             self.assertEqual([(s.name, s.status) for s in report.steps], [("recalls", "ok"), ("complaints", "ok")])
-            self.assertEqual(preloader.pending(profile), [])           # segunda conexión: nada que hacer
+            self.assertEqual(preloader.pending(profile), [])           # second connection: nothing to do
             self.assertEqual(len(calls), 2)
             other = VehicleProfile(vin="2OTHR000000000002", year=2019, make="Other", model="Coupe")
             self.assertIn("tsbs", offline.pending(other))
-            db.nhtsa_tsb_make_done(ALL_MAKES, 1, "todas")                # importadas todas las marcas
+            db.nhtsa_tsb_make_done(ALL_MAKES, 1, "todas")                # all makes imported
             self.assertNotIn("tsbs", offline.pending(other))
             client.close()
             db.close()

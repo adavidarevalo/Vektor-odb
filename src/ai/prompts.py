@@ -1,9 +1,9 @@
-"""Prompt de sistema del copiloto de diagnóstico y esquema de salida estructurada.
+"""System prompt of the diagnostic copilot and structured output schema.
 
-El prompt de sistema es estático (sin fechas ni IDs) para que el prefijo se pueda cachear.
-Todo lo variable (snapshot, pregunta) va en los mensajes de usuario. Es el MISMO para los tres
-proveedores; a DeepSeek y Kimi (JSON mode sin esquema impuesto) se les agrega
-`JSON_MODE_INSTRUCTIONS` con el esquema y un ejemplo, que esas APIs exigen en el prompt.
+The system prompt is static (no dates or IDs) so the prefix can be cached.
+Everything variable (snapshot, question) goes in the user messages. It is the SAME for the three
+providers; DeepSeek and Kimi (JSON mode without an enforced schema) also get
+`JSON_MODE_INSTRUCTIONS` with the schema and an example, which those APIs require in the prompt.
 """
 
 from __future__ import annotations
@@ -166,7 +166,7 @@ def _str(description: str) -> dict[str, Any]:
     return {"type": "string", "description": description}
 
 
-# Esquema JSON de DiagnosticCard (sin restricciones numéricas: no las admite la API).
+# JSON schema of DiagnosticCard (no numeric constraints: the API does not support them).
 DIAGNOSTIC_CARD_SCHEMA: dict[str, Any] = _obj({
     "summary": _str("Diagnóstico en 2-4 frases con los valores medidos más relevantes"),
     "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
@@ -219,7 +219,7 @@ DIAGNOSTIC_CARD_SCHEMA: dict[str, Any] = _obj({
 })
 
 
-# Ejemplo mínimo (válido contra el esquema) para los proveedores con JSON mode sin esquema.
+# Minimal example (valid against the schema) for providers whose JSON mode has no schema.
 DIAGNOSTIC_CARD_EXAMPLE: dict[str, Any] = {
     "summary": "Mezcla pobre en ambos bancos: total trim B1 +18.1 % en ralentí vs. +11.4 % con carga.",
     "severity": "medium",
@@ -260,13 +260,13 @@ JSON_MODE_INSTRUCTIONS = (
 
 
 def localized(prompt: str) -> str:
-    """Pide responder en el idioma elegido en Configuración (las instrucciones siguen en español)."""
+    """Asks to answer in the language chosen in Settings (the instructions stay in Spanish)."""
     from ..i18n import AI_LANGUAGE_SENTENCE, current_language
     sentence = AI_LANGUAGE_SENTENCE[current_language()]
     return prompt.replace(AI_LANGUAGE_SENTENCE["es"], sentence, 1)
 
 
 def system_prompt(json_mode: bool) -> str:
-    """Prompt compartido; `json_mode` añade esquema + ejemplo para DeepSeek/Kimi."""
+    """Shared prompt; `json_mode` adds schema + example for DeepSeek/Kimi."""
     base = localized(SYSTEM_PROMPT)
     return base + JSON_MODE_INSTRUCTIONS if json_mode else base

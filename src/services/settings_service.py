@@ -1,14 +1,14 @@
-"""Configuración de la aplicación: proveedor de IA activo y una API key por proveedor.
+"""Application settings: active AI provider and one API key per provider.
 
-Proveedores: Claude (`anthropic_api_key`), DeepSeek (`deepseek_api_key`) y Kimi (`kimi_api_key`).
-Orden de almacenamiento de cada key:
-  1. keyring del sistema (GNOME Keyring / KWallet vía Secret Service en Ubuntu).
-  2. Fallback: tabla `settings` de SQLite (archivo con permisos 0600) si no hay backend activo
-     (p.ej. servidor sin sesión gráfica, contenedor, SSH).
+Providers: Claude (`anthropic_api_key`), DeepSeek (`deepseek_api_key`) and Kimi (`kimi_api_key`).
+Storage order of each key:
+  1. system keyring (GNOME Keyring / KWallet through Secret Service on Ubuntu).
+  2. Fallback: SQLite `settings` table (file with 0600 permissions) if there is no active backend
+     (e.g. server without a graphical session, container, SSH).
 
-`ai_provider` (no es secreto) vive en la tabla `settings`. Regla de activación: el copiloto sólo
-está habilitado si el proveedor SELECCIONADO tiene su propia key. `is_ai_enabled()` y `ai_status()`
-nunca lanzan excepciones, de modo que ninguna función OBD-II depende de este servicio.
+`ai_provider` (not a secret) lives in the `settings` table. Activation rule: the copilot is only
+enabled if the SELECTED provider has its own key. `is_ai_enabled()` and `ai_status()`
+never raise, so no OBD-II feature depends on this service.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from ..storage.database import Database
 log = logging.getLogger(__name__)
 
 PROVIDER_SETTING = "ai_provider"
-API_KEY_NAME = PROVIDER_DEFAULTS["claude"].key_name   # compatibilidad con la Fase 2
+API_KEY_NAME = PROVIDER_DEFAULTS["claude"].key_name   # compatibility with Phase 2
 SECRET_NAMES = frozenset(spec.key_name for spec in PROVIDER_DEFAULTS.values())
 KeyBackend = Literal["keyring", "sqlite"]
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
@@ -44,8 +44,8 @@ class AIStatus:
     keyring_usable: bool
     model: str
     base_url: str
-    active: bool                  # es el proveedor seleccionado
-    reason: str                   # texto para el aviso cuando está deshabilitado
+    active: bool                  # it is the selected provider
+    reason: str                   # text for the notice when it is disabled
 
     @property
     def set_key_command(self) -> str:
@@ -70,7 +70,7 @@ def validate_api_key(key: str) -> str:
 
 
 def key_warning(provider: AIProviderName, key: str) -> str | None:
-    """Aviso (no bloqueante) cuando la key parece de otro proveedor, p.ej. una de Anthropic pegada en DeepSeek."""
+    """(Non-blocking) notice when the key looks like another provider's, e.g. an Anthropic one pasted in DeepSeek."""
     spec = PROVIDER_DEFAULTS[provider]
     cleaned = key.strip()
     if provider != "claude" and cleaned.startswith(PROVIDER_DEFAULTS["claude"].key_prefix):
@@ -81,9 +81,9 @@ def key_warning(provider: AIProviderName, key: str) -> str | None:
 
 
 def is_safe_base_url(url: str) -> bool:
-    """https:// con cualquier host, o http:// sólo si el host es exactamente el propio equipo.
+    """https:// with any host, or http:// only if the host is exactly this machine.
 
-    Se compara el host completo: «http://localhost.otrositio.com» no es local y recibiría la API key sin cifrar."""
+    The full host is compared: "http://localhost.othersite.com" is not local and would receive the API key unencrypted."""
     try:
         parts = urlsplit(url)
         host = parts.hostname
@@ -105,7 +105,7 @@ class SettingsService:
         self._db = db
         self._service = keyring_service
 
-    # --- settings genéricos -----------------------------------------------------------
+    # --- generic settings -------------------------------------------------------------
     def get(self, key: str, default: str | None = None) -> str | None:
         if key in SECRET_NAMES:
             raise ValueError("Usa get_api_key() para leer una API key")
@@ -117,13 +117,13 @@ class SettingsService:
             raise ValueError("Usa set_api_key() para guardar una API key")
         self._db.set_setting(key, value)
 
-    # --- proveedor activo ---------------------------------------------------------------
+    # --- active provider ----------------------------------------------------------------
     def get_provider(self) -> AIProviderName:
         try:
             stored = self._db.get_setting(PROVIDER_SETTING)
             return parse_provider(stored) if stored else DEFAULT_AI_PROVIDER
-        except (ValueError, Exception) as exc:  # noqa: BLE001 - un valor corrupto no debe romper la app
-            log.debug("ai_provider inválido (%s); usando %s", exc, DEFAULT_AI_PROVIDER)
+        except (ValueError, Exception) as exc:  # noqa: BLE001 - a corrupt value must not break the app
+            log.debug("invalid ai_provider (%s); using %s", exc, DEFAULT_AI_PROVIDER)
             return DEFAULT_AI_PROVIDER
 
     def set_provider(self, provider: str) -> AIProviderName:
@@ -132,23 +132,23 @@ class SettingsService:
         return name
 
     def resolve_provider(self, override: str | None = None) -> AIProviderName:
-        """`--provider` del CLI (si se pasó) o el proveedor guardado."""
+        """The CLI's `--provider` (if given) or the stored provider."""
         return parse_provider(override) if override else self.get_provider()
 
-    # --- modelo / base_url por proveedor --------------------------------------------------
+    # --- model / base_url per provider ----------------------------------------------------
     def get_model(self, provider: AIProviderName) -> str:
         return self._db.get_setting(_model_setting(provider)) or PROVIDER_DEFAULTS[provider].model
 
     def get_base_url(self, provider: AIProviderName) -> str:
         default = PROVIDER_DEFAULTS[provider].base_url.rstrip("/")
         stored = (self._db.get_setting(_base_url_setting(provider)) or "").rstrip("/")
-        if stored and not is_safe_base_url(stored):      # guardado por una versión anterior, menos estricta
-            log.warning("Endpoint guardado de %s no es seguro; se usa el oficial", provider)
+        if stored and not is_safe_base_url(stored):      # stored by an earlier, less strict version
+            log.warning("Stored endpoint for %s is not secure; using the official one", provider)
             return default
         return stored or default
 
     def set_model(self, provider: AIProviderName, model: str | None) -> None:
-        """`None` o vacío vuelve al modelo por defecto de config.py."""
+        """`None` or empty goes back to the default model in config.py."""
         if model and model.strip():
             if any(ch.isspace() for ch in model.strip()):
                 raise ValueError("El nombre del modelo no puede contener espacios")
@@ -170,7 +170,7 @@ class SettingsService:
     def keyring_backend_name() -> str:
         try:
             backend = keyring.get_keyring()
-        except Exception as exc:  # noqa: BLE001 - keyring puede fallar al importar backends
+        except Exception as exc:  # noqa: BLE001 - keyring may fail when importing backends
             return f"error: {exc}"
         return f"{type(backend).__module__}.{type(backend).__name__}"
 
@@ -195,21 +195,21 @@ class SettingsService:
         try:
             return keyring.get_password(self._service, name)
         except (KeyringError, NoKeyringError, RuntimeError) as exc:
-            log.debug("keyring no disponible al leer: %s", exc)
+            log.debug("keyring not available when reading: %s", exc)
             return None
 
-    # --- API keys por proveedor -----------------------------------------------------------
+    # --- API keys per provider ------------------------------------------------------------
     def set_api_key(self, provider: AIProviderName, key: str) -> KeyBackend:
         cleaned = validate_api_key(key)
         name = PROVIDER_DEFAULTS[provider].key_name
         if self.keyring_usable():
             try:
                 keyring.set_password(self._service, name, cleaned)
-                # Evitar copias desfasadas en SQLite.
+                # Avoid outdated copies in SQLite.
                 self._db.delete_setting(name)
                 return "keyring"
             except (KeyringError, NoKeyringError, RuntimeError) as exc:
-                log.warning("keyring falló (%s); usando fallback SQLite", exc)
+                log.warning("keyring failed (%s); using the SQLite fallback", exc)
         self._db.set_setting(name, cleaned)
         return "sqlite"
 
@@ -232,12 +232,12 @@ class SettingsService:
                     keyring.delete_password(self._service, name)
                     removed.append("keyring")
             except (PasswordDeleteError, KeyringError, NoKeyringError, RuntimeError) as exc:
-                log.debug("No se pudo borrar de keyring: %s", exc)
+                log.debug("Could not delete from keyring: %s", exc)
         if self._db.delete_setting(name):
             removed.append("sqlite")
         return removed
 
-    # Alias de la Fase 2 (Claude).
+    # Phase 2 aliases (Claude).
     def set_claude_key(self, key: str) -> KeyBackend:
         return self.set_api_key("claude", key)
 
@@ -247,14 +247,14 @@ class SettingsService:
     def clear_claude_key(self) -> list[KeyBackend]:
         return self.clear_api_key("claude")
 
-    # --- regla de activación ------------------------------------------------------------
+    # --- activation rule ----------------------------------------------------------------
     def is_ai_enabled(self, provider: str | None = None) -> bool:
-        """True sólo si el proveedor (el seleccionado, por defecto) tiene su propia key."""
+        """True only if the provider (the selected one by default) has its own key."""
         try:
             name = parse_provider(provider) if provider else self.get_provider()
             return self.get_api_key(name) is not None
-        except Exception as exc:  # noqa: BLE001 - la IA nunca debe romper el flujo OBD
-            log.debug("is_ai_enabled() -> False por error: %s", exc)
+        except Exception as exc:  # noqa: BLE001 - the AI must never break the OBD flow
+            log.debug("is_ai_enabled() -> False due to an error: %s", exc)
             return False
 
     def ai_status(self, provider: str | None = None) -> AIStatus:

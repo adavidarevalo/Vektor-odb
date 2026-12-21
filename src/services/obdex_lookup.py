@@ -1,7 +1,7 @@
-"""Consulta local OBDex: descripción de DTCs, vínculos entre códigos del escaneo y salud de PIDs.
+"""Local OBDex lookup: DTC descriptions, links between the scan's codes and PID health.
 
-Todo sale de SQLite (índices por clave primaria): sin red, sin IA, sin tokens. Una consulta típica tarda
-bastante menos de 1 ms; un escaneo con varios códigos se resuelve con dos consultas `IN (…)`.
+Everything comes from SQLite (primary key indexes): no network, no AI, no tokens. A typical query takes
+well under 1 ms; a scan with several codes is resolved with two `IN (…)` queries.
 """
 
 from __future__ import annotations
@@ -32,14 +32,14 @@ class PIDAlert:
         return f"{self.pid_hex} {self.name}: {self.value:g} {self.unit} {sign} normal {limit:g}".replace("  ", " ")
 
 
-# El vínculo más informativo gana cuando un par aparece varias veces.
+# The most informative link wins when a pair appears several times.
 _RELATION_RANK = {"root-cause": 0, "consequence": 1, "co-occurring": 2, "related": 3}
 RELATION_LABELS = {"root-cause": "posible causa raíz", "consequence": "posible consecuencia",
                    "co-occurring": "suelen aparecer juntos", "related": "relacionado"}
 
 
 def cluster_summaries(reports: Sequence[EnrichedDTCReport]) -> list[str]:
-    """Una línea por grupo de códigos vinculados, indicando por dónde empezar si hay causa raíz."""
+    """One line per group of linked codes, saying where to start if there is a root cause."""
     clusters: dict[int, list[EnrichedDTCReport]] = {}
     for r in reports:
         if r.cluster is not None:
@@ -78,9 +78,9 @@ class OBDexLookup:
         return self._db.obdex_search(text.strip(), limit)
 
     def find_related_clusters(self, codes: Iterable[str]) -> list[list[str]]:
-        """Agrupa los códigos del escaneo que están vinculados entre sí (componentes conexos, ambos sentidos).
+        """Group the scan's codes that are linked to each other (connected components, both directions).
 
-        Sólo devuelve grupos de 2 o más códigos: un código aislado no forma clúster.
+        Only returns groups of 2 or more codes: an isolated code does not form a cluster.
         """
         wanted = sorted({normalize_code(c) for c in codes})
         parent = {c: c for c in wanted}
@@ -101,9 +101,9 @@ class OBDexLookup:
         return [g for g in groups.values() if len(g) > 1]
 
     def analyze_dtc_set(self, codes: Iterable[str] | Sequence[DTCCode]) -> list[EnrichedDTCReport]:
-        """Ficha OBDex de cada código + qué otros códigos del mismo escaneo están vinculados a él.
+        """OBDex entry of each code + which other codes of the same scan are linked to it.
 
-        Acepta códigos sueltos o los `DTCCode` del diagnóstico (agrupa almacenado/pendiente/permanente).
+        Accepts plain codes or the diagnosis's `DTCCode` objects (groups stored/pending/permanent).
         """
         kinds: dict[str, list[str]] = {}
         for item in codes:
@@ -122,7 +122,7 @@ class OBDexLookup:
             report = EnrichedDTCReport(code=code, kinds=kinds[code], info=infos.get(code),
                                        manufacturer_specific=not is_generic_code(code), cluster=cluster_of.get(code))
             for rel in relations:
-                # (X, Y, root-cause) = «Y puede ser la causa raíz de X»: para X, Y es causa; para Y, X es consecuencia.
+                # (X, Y, root-cause) = "Y may be the root cause of X": for X, Y is a cause; for Y, X is a consequence.
                 if rel.dtc_code == code:
                     other = rel.related_code
                     label: str = rel.relation_type
@@ -144,7 +144,7 @@ class OBDexLookup:
         return reports
 
     def dtc_context(self, codes: Iterable[str] | Sequence[DTCCode], top_causes: int = 3) -> dict[str, DTCContext]:
-        """Resumen compacto por código para el snapshot de IA (título, top causas, vínculos en el escaneo)."""
+        """Compact per-code summary for the AI snapshot (title, top causes, links in the scan)."""
         context: dict[str, DTCContext] = {}
         for r in self.analyze_dtc_set(codes):
             oem = True if r.manufacturer_specific else None
@@ -152,7 +152,7 @@ class OBDexLookup:
                 context[r.code] = DTCContext(title=r.info.title, causes=r.info.top_causes(top_causes),
                                              related_active=r.related_active, severity=r.info.severity, oem=oem)
             elif r.manufacturer_specific:
-                # Sin ficha: se marca igual, para que la IA no le aplique un significado genérico.
+                # No entry: it is marked anyway, so the AI does not give it a generic meaning.
                 context[r.code] = DTCContext(title="Código del fabricante sin ficha genérica", oem=True)
         return context
 
@@ -164,7 +164,7 @@ class OBDexLookup:
         return self._db.obdex_pids([key]).get(key)
 
     def decode_pid(self, pid_hex: str, raw_bytes: Sequence[int]) -> list[tuple[str | None, float]]:
-        """Aplica la fórmula OBDex (evaluador seguro) a los bytes de datos (sin el eco 41 xx)."""
+        """Apply the OBDex formula (safe evaluator) to the data bytes (without the 41 xx echo)."""
         spec = self.get_pid_spec(pid_hex)
         if spec is None:
             raise FormulaError(f"PID {pid_hex} no está en la base OBDex")
@@ -183,7 +183,7 @@ class OBDexLookup:
         return "normal"
 
     def pid_alerts(self, values: Mapping[str, float], units: Mapping[str, str] | None = None) -> list[PIDAlert]:
-        """PIDs fuera de su rango normal curado (sólo las que tienen rango: el resto es «unknown» y se omite)."""
+        """PIDs outside their curated normal range (only those with a range: the rest are "unknown" and omitted)."""
         specs = self._db.obdex_pids(values)
         alerts: list[PIDAlert] = []
         for key in sorted(values):

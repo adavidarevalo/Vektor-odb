@@ -1,8 +1,8 @@
-"""Adaptador de Anthropic Claude para el copiloto (SDK oficial `anthropic`, streaming).
+"""Anthropic Claude adapter for the copilot (official `anthropic` SDK, streaming).
 
-Usa salida estructurada con JSON Schema (`output_config.format`) para la `DiagnosticCard`,
-caché de prompt y el fallback del lado del servidor ante rechazos de los clasificadores.
-El historial se re-envía con los bloques exactos que devolvió la API (incluido thinking).
+Uses structured output with JSON Schema (`output_config.format`) for the `DiagnosticCard`,
+prompt caching and the server-side fallback when the classifiers refuse.
+The history is re-sent with the exact blocks the API returned (thinking included).
 """
 
 from __future__ import annotations
@@ -27,8 +27,8 @@ _REPLAY_DROP_BEFORE_FALLBACK = {"thinking", "redacted_thinking", "tool_use", "se
 
 
 def sanitize_for_replay(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Tras un fallback a mitad de respuesta, la API pide omitir thinking/tool_use previos al
-    último bloque `fallback` (que se conserva en su posición). Sin fallback, todo queda igual."""
+    """After a mid-response fallback, the API asks to omit thinking/tool_use blocks before the
+    last `fallback` block (which keeps its position). Without a fallback, everything stays the same."""
     last_fallback = max((i for i, b in enumerate(blocks) if b.get("type") == "fallback"), default=-1)
     if last_fallback < 0:
         return blocks
@@ -37,20 +37,20 @@ def sanitize_for_replay(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _for_claude(messages: list[Message]) -> list[Message]:
-    """Los turnos escritos por otros proveedores son bloques de texto: Claude los acepta tal cual.
-    Sólo se descartan bloques vacíos (la API rechaza `text` vacío)."""
+    """Turns written by other providers are text blocks: Claude accepts them as they are.
+    Only empty blocks are dropped (the API rejects empty `text`)."""
     out: list[Message] = []
     for m in messages:
         blocks = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": str(m["content"])}]
         blocks = [b for b in blocks if not (b.get("type") == "text" and not str(b.get("text", "")).strip())]
-        # Fotos: bloque neutro {"type": "image", "media_type", "data"} → bloque image de la API de Anthropic.
+        # Photos: neutral block {"type": "image", "media_type", "data"} → Anthropic API image block.
         blocks = [{"type": "image", "source": {"type": "base64", "media_type": b["media_type"], "data": b["data"]}}
                   if b.get("type") == "image" and "data" in b else b for b in blocks]
         out.append({"role": m["role"], "content": sanitize_for_replay(blocks) or [{"type": "text", "text": "…"}]})
     return out
 
 
-# ============================================================================ Claude real
+# ============================================================================ real Claude
 class ClaudeClient(BaseAIProvider):
     provider: AIProviderName = "claude"
 
@@ -80,8 +80,8 @@ class ClaudeClient(BaseAIProvider):
         if structured:
             output_config["format"] = {"type": "json_schema", "schema": DIAGNOSTIC_CARD_SCHEMA}
         try:
-            # Fallback del lado del servidor: si un clasificador de seguridad rechaza la petición
-            # (falso positivo), la API la re-ejecuta en el modelo adecuado dentro de la misma llamada.
+            # Server-side fallback: if a safety classifier refuses the request (false positive),
+            # the API re-runs it on the appropriate model within the same call.
             with self._client.beta.messages.stream(
                 model=self.model_name,
                 max_tokens=self._config.max_tokens,
@@ -95,7 +95,7 @@ class ClaudeClient(BaseAIProvider):
                 for text in stream.text_stream:
                     on_text(text)
                 final = stream.get_final_message()
-        except anthropic.APIConnectionError as exc:  # incluye APITimeoutError (DNS, sin red, timeout)
+        except anthropic.APIConnectionError as exc:  # includes APITimeoutError (DNS, no network, timeout)
             raise AIOfflineError(f"Sin conexión con la API de Anthropic: {exc}") from exc
         except anthropic.AuthenticationError as exc:
             raise AIRequestError(

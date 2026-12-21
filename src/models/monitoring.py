@@ -1,4 +1,4 @@
-"""Resultados de pruebas de automonitoreo (OBD-II Mode 06)."""
+"""Self-monitoring test results (OBD-II Mode 06)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-# pass: dentro de límites con margen · near: dentro pero cerca del límite (fallo incipiente)
-# fail: fuera de límites · incomplete: la ECU aún no corrió la prueba (valor y límites en 0)
+# pass: within limits with margin · near: within but close to the limit (incipient fault)
+# fail: out of limits · incomplete: the ECU has not run the test yet (value and limits at 0)
 TestStatus = Literal["pass", "near", "fail", "incomplete"]
 
 
@@ -36,7 +36,7 @@ class MonitorTestResult(BaseModel):
 
     @property
     def trend(self) -> float | None:
-        """Cambio del valor medido respecto a la lectura guardada anterior (None si no hay anterior)."""
+        """Change of the measured value versus the previous stored reading (None if there is none)."""
         if self.previous_value is None:
             return None
         return self.value - self.previous_value
@@ -56,14 +56,14 @@ class MonitorReport(BaseModel):
 
     @property
     def alerts(self) -> list[MonitorTestResult]:
-        """Pruebas fuera de límites o cerca del límite, las más críticas primero."""
+        """Tests out of limits or near the limit, most critical first."""
         order = {"fail": 0, "near": 1}
         flagged = [t for t in self.tests if t.status in order]
         return sorted(flagged, key=lambda t: (order[t.status], t.margin_pct if t.margin_pct is not None else 0.0))
 
 
 def fmt(value: float) -> str:
-    """Decimales según la magnitud: 0.469, 23.0, 450."""
+    """Decimals according to the magnitude: 0.469, 23.0, 450."""
     magnitude = abs(value)
     if magnitude >= 100 or value == int(value):
         return f"{value:,.0f}" if magnitude >= 100 else f"{value:g}"

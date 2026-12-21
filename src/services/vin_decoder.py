@@ -1,7 +1,7 @@
-"""Decodificación de VIN con NHTSA vPIC + caché persistente en SQLite.
+"""VIN decoding with NHTSA vPIC + persistent SQLite cache.
 
-Tras la primera consulta exitosa, el VIN se resuelve 100% offline desde `vin_cache`.
-Si no hay red y tampoco caché, se devuelve un perfil con `decoded=False` (nunca lanza).
+After the first successful query, the VIN is resolved 100% offline from `vin_cache`.
+With neither network nor cache, a profile with `decoded=False` is returned (never raises).
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _to_float(value: Any) -> float | None:
 
 
 def parse_vpic_result(result: dict[str, Any]) -> dict[str, Any]:
-    """Normaliza un elemento de `Results` de DecodeVinValues."""
+    """Normalize an item from DecodeVinValues' `Results`."""
     return {
         "year": _to_int(result.get("ModelYear")),
         "make": _clean(result.get("Make")),
@@ -80,7 +80,7 @@ class VinDecoderService:
         if not is_valid_vin(vin):
             raise ValueError(f"VIN inválido: {vin!r}")
         if not vin_check_digit_ok(vin):
-            log.info("El dígito verificador del VIN no coincide (normal en VINs fuera de Norteamérica)")
+            log.info("The VIN check digit does not match (normal for VINs outside North America)")
 
         cached = self._db.get_vin_cache(vin)
         if cached is not None:
@@ -92,17 +92,17 @@ class VinDecoderService:
         try:
             raw = self._fetch(vin)
         except (httpx.HTTPError, ValueError) as exc:
-            log.warning("NHTSA vPIC no disponible (%s); se continúa sin decodificar", exc)
+            log.warning("NHTSA vPIC not available (%s); continuing without decoding", exc)
             return VehicleProfile(vin=vin, decoded=False, source="offline")
 
         results = raw.get("Results") or []
         if not results or not isinstance(results[0], dict):
-            log.warning("Respuesta vPIC sin resultados para %s", vin)
+            log.warning("vPIC response without results for %s", vin)
             return VehicleProfile(vin=vin, decoded=False, source="offline")
 
         decoded = parse_vpic_result(results[0])
         if decoded["make"] is None and decoded["year"] is None:
-            log.warning("vPIC no reconoció el VIN %s: %s", vin, decoded.get("error_text"))
+            log.warning("vPIC did not recognize VIN %s: %s", vin, decoded.get("error_text"))
             return VehicleProfile(vin=vin, decoded=False, source="offline")
         self._db.put_vin_cache(vin, decoded, raw, decoded.get("error_code"))
         return self._profile(vin, decoded, "nhtsa")

@@ -1,10 +1,10 @@
-"""Diagnóstico: readiness (0101), DTCs (03/07/0A), freeze frame (Mode 02) y borrado de DTCs (Mode 04).
+"""Diagnostics: readiness (0101), DTCs (03/07/0A), freeze frame (Mode 02) and DTC clearing (Mode 04).
 
-El borrado (Mode 04) apaga la MIL y borra los códigos almacenados y pendientes, el freeze frame y
-los resultados de los monitores de emisiones (readiness vuelve a «Incomplete» hasta completar ciclos
-de manejo). También reinicia 0131 (distancia desde el borrado): el odómetro estimado se re-ancla
-solo. Los códigos PERMANENTES (0A) no se pueden borrar con Mode 04: la ECU los quita sola cuando el
-monitor que los generó vuelve a pasar.
+Clearing (Mode 04) turns off the MIL and erases stored and pending codes, the freeze frame and
+the emission monitor results (readiness goes back to "Incomplete" until driving cycles are
+completed). It also resets 0131 (distance since clear): the estimated odometer re-anchors
+itself. PERMANENT codes (0A) cannot be cleared with Mode 04: the ECU removes them on its own when the
+monitor that set them passes again.
 """
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ class DiagnosticReport:
     permanent: list[DTCCode] = field(default_factory=list)
     freeze_frame: FreezeFrame | None = None
     errors: list[str] = field(default_factory=list)
-    # Desde el último borrado de códigos o corte de batería (PID → valor): 0x30 calentamientos,
-    # 0x31 km, 0x4E minutos de motor encendido. Explican por qué los monitores están «Incomplete».
+    # Since the last code clear or battery disconnection (PID → value): 0x30 warm-ups,
+    # 0x31 km, 0x4E minutes with the engine running. They explain why the monitors are "Incomplete".
     since_cleared: dict[int, float] = field(default_factory=dict)
 
     @property
@@ -48,7 +48,7 @@ class DiagnosticReport:
         return [*self.stored, *self.pending, *self.permanent]
 
     def to_json(self) -> str:
-        """Readiness + freeze frame serializados (se guardan en sessions.diagnostic_json)."""
+        """Serialized readiness + freeze frame (stored in sessions.diagnostic_json)."""
         payload = {
             "readiness": self.readiness.model_dump(mode="json") if self.readiness else None,
             "freeze_frame": self.freeze_frame.model_dump(mode="json") if self.freeze_frame else None,
@@ -59,7 +59,7 @@ class DiagnosticReport:
 
 SINCE_CLEARED_PIDS = (0x30, 0x31, 0x4E)
 
-# Códigos de respuesta negativa (7F 04 xx) que una ECU puede dar al Mode 04.
+# Negative response codes (7F 04 xx) an ECU may give to Mode 04.
 CLEAR_NRC: dict[int, str] = {
     0x11: "la ECU no soporta el borrado por OBD-II",
     0x12: "subfunción no soportada",
@@ -71,20 +71,20 @@ CLEAR_NRC: dict[int, str] = {
     0x72: "fallo al escribir la memoria de la ECU",
 }
 
-CLEAR_TIMEOUT_S = 8.0          # algunas ECUs tardan varios segundos en confirmar el borrado
-SETTLE_S = 1.5                 # espera antes de releer para que la ECU actualice sus tablas
+CLEAR_TIMEOUT_S = 8.0          # some ECUs take several seconds to confirm the clear
+SETTLE_S = 1.5                 # wait before re-reading so the ECU updates its tables
 
 
 class ClearDTCError(OBDError):
-    """Ninguna ECU confirmó el borrado (sin respuesta o todas lo rechazaron)."""
+    """No ECU confirmed the clear (no response, or all of them rejected it)."""
 
 
 @dataclass
 class ClearResult:
     before: DiagnosticReport
     after: DiagnosticReport
-    acknowledged: list[str]                  # ECUs que respondieron 44 (borrado aceptado)
-    rejected: dict[str, str]                 # ECU → motivo (respuesta negativa 7F 04 xx)
+    acknowledged: list[str]                  # ECUs that answered 44 (clear accepted)
+    rejected: dict[str, str]                 # ECU → reason (negative response 7F 04 xx)
 
     @staticmethod
     def _codes(dtcs: list[DTCCode]) -> set[str]:
@@ -92,14 +92,14 @@ class ClearResult:
 
     @property
     def cleared(self) -> list[str]:
-        """Códigos almacenados/pendientes que estaban antes y ya no aparecen."""
+        """Stored/pending codes that were there before and no longer appear."""
         before = self._codes(self.before.stored + self.before.pending)
         after = self._codes(self.after.stored + self.after.pending)
         return sorted(before - after)
 
     @property
     def remaining(self) -> list[str]:
-        """Almacenados/pendientes que siguen tras el borrado (la falla sigue activa o la ECU no borró)."""
+        """Stored/pending ones that remain after the clear (the fault is still active or the ECU did not clear)."""
         return sorted(self._codes(self.after.stored + self.after.pending))
 
     @property
@@ -115,7 +115,7 @@ class ClearResult:
         return self.after.readiness.mil_on if self.after.readiness else None
 
     def summary(self) -> str:
-        """Texto corto en español para la UI, la CLI y la nota del vehículo."""
+        """Short Spanish text for the UI, the CLI and the vehicle note."""
         lines = [f"ECU que confirmaron el borrado: {', '.join(self.acknowledged)}"]
         if self.rejected:
             lines.append("Rechazado por: " + "; ".join(f"{ecu} ({why})" for ecu, why in self.rejected.items()))
@@ -148,8 +148,8 @@ class DiagnosticsService:
         return decode_readiness(msg.payload[2:])
 
     def read_since_cleared(self, caps: ECUCapabilities | None) -> dict[int, float]:
-        """Calentamientos (0130), km (0131) y minutos (014E) desde el último borrado de códigos. Sólo los PIDs
-        que la ECU anuncia; los que no responde se omiten."""
+        """Warm-ups (0130), km (0131) and minutes (014E) since the last code clear. Only the PIDs the
+        ECU announces; those that do not answer are omitted."""
         values: dict[int, float] = {}
         for pid in SINCE_CLEARED_PIDS:
             if caps is not None and caps.mode01 and not caps.supports(pid):
@@ -161,7 +161,7 @@ class DiagnosticsService:
         return values
 
     def read_dtcs(self, mode: int) -> list[DTCCode]:
-        """mode: 0x03 almacenados, 0x07 pendientes, 0x0A permanentes. Combina todas las ECUs."""
+        """mode: 0x03 stored, 0x07 pending, 0x0A permanent. Combines all ECUs."""
         try:
             response = self._elm.query(mode)
         except NoDataError:
@@ -183,7 +183,7 @@ class DiagnosticsService:
         if trigger is None:
             return None
 
-        # PIDs disponibles en el freeze frame: bitmap 0200 si existe, si no los de Mode 01.
+        # PIDs available in the freeze frame: bitmap 0200 if it exists, otherwise the Mode 01 ones.
         candidates: set[int]
         try:
             msg = self._elm.query(0x02, 0x00, b"\x00").primary(0x02, 0x00)
@@ -220,9 +220,9 @@ class DiagnosticsService:
         return report
 
     def clear_dtcs(self, caps: ECUCapabilities | None) -> ClearResult:
-        """Mode 04: lee antes, borra, espera y relee para informar qué se borró de verdad.
+        """Mode 04: read before, clear, wait and re-read to report what was really cleared.
 
-        Lanza `ClearDTCError` si ninguna ECU confirma (NO DATA o todas responden 7F 04 xx).
+        Raises `ClearDTCError` if no ECU confirms (NO DATA or all answer 7F 04 xx).
         """
         before = self.full_report(caps, include_freeze_frame=False)
         try:
@@ -239,7 +239,7 @@ class DiagnosticsService:
         if not acknowledged:
             reasons = "; ".join(f"{ecu}: {why}" for ecu, why in rejected.items()) or f"respuesta {response.raw.strip()!r}"
             raise ClearDTCError(f"La ECU no aceptó el borrado ({reasons}).")
-        log.info("Mode 04 aceptado por %s; rechazado por %s", acknowledged, rejected or "ninguna")
+        log.info("Mode 04 accepted by %s; rejected by %s", acknowledged, rejected or "none")
         time.sleep(SETTLE_S)
         after = self.full_report(caps, include_freeze_frame=False)
         return ClearResult(before=before, after=after, acknowledged=acknowledged, rejected=rejected)

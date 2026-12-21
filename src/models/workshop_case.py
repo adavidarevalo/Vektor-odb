@@ -1,10 +1,10 @@
-"""Casos de taller: un caso agrupa todo lo de UN auto en una visita (sesiones, chat con la IA, fotos y notas).
+"""Workshop cases: a case groups everything about ONE car in a visit (sessions, AI chat, photos and notes).
 
-El flujo de taller multi-vehículo es «guardar y cambiar de carro»: el caso activo se pausa con un
-punto de control (último snapshot, códigos y notas), la vista se limpia y se abre otro caso. Al
-volver, `CaseState` trae todo lo necesario para seguir donde se quedó, incluido el chat con sus fotos.
+The multi-vehicle shop flow is "save and switch car": the active case is paused with a
+checkpoint (last snapshot, codes and notes), the view is cleared and another case is opened. When
+coming back, `CaseState` brings everything needed to resume, including the chat with its photos.
 
-`VehicleProfile` (VIN decodificado) vive en `models.vehicle` y se reexporta aquí por comodidad.
+`VehicleProfile` (decoded VIN) lives in `models.vehicle` and is re-exported here for convenience.
 """
 
 from __future__ import annotations
@@ -34,17 +34,17 @@ CASE_STATUS_LABELS: dict[str, str] = {"open": "abierto", "paused": "en pausa", "
 
 
 class CaseCheckpoint(BaseModel):
-    """Lo que se consolida al pausar un caso: basta para saber cómo quedó el auto sin reconectarlo."""
+    """What is consolidated when pausing a case: enough to know the car's condition without reconnecting it."""
 
     saved_at: datetime = Field(default_factory=utcnow)
-    snapshot_json: str | None = None          # último TelemetrySnapshot compacto (si se capturó)
+    snapshot_json: str | None = None          # last compact TelemetrySnapshot (if one was captured)
     dtcs: list[str] = Field(default_factory=list)
-    module_dtcs: list[str] = Field(default_factory=list)   # «ABS (7D1): C1234 · Activo» del último escaneo
-    sample_count: int | None = None           # lecturas guardadas en la sesión del punto de control
+    module_dtcs: list[str] = Field(default_factory=list)   # "ABS (7D1): C1234 · Activo" from the last scan
+    sample_count: int | None = None           # readings stored in the checkpoint's session
     mil_on: bool | None = None
     odometer_km: float | None = None
-    session_id: int | None = None             # última sesión grabada del caso
-    conversation_id: int | None = None        # conversación con la IA abierta al pausar
+    session_id: int | None = None             # last recorded session of the case
+    conversation_id: int | None = None        # AI conversation open when pausing
 
     @property
     def dtc_count(self) -> int:
@@ -60,29 +60,29 @@ class DiagnosticCase(BaseModel):
     status: CaseStatus = "open"
     notes: str = ""
     checkpoint: CaseCheckpoint | None = None
-    vehicle_name: str | None = None           # «2016 HYUNDAI Elantra» si el VIN está decodificado
+    vehicle_name: str | None = None           # "2016 HYUNDAI Elantra" if the VIN is decoded
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 
     @property
     def short_label(self) -> str:
-        """Cómo se nombra el caso de un vistazo: la placa; sin placa, «Caso #N»."""
+        """How the case is named at a glance: the plate; without a plate, "Caso #N"."""
         return self.plate or f"Caso #{self.id}"
 
     @property
     def label(self) -> str:
-        """Nombre en listas y mensajes: placa (o «Caso #N» si no tiene) · vehículo · cliente."""
+        """Name in lists and messages: plate (or "Caso #N" if there is none) · vehicle · customer."""
         vehicle = self.vehicle_name or self.title or (f"VIN …{self.vin[-6:]}" if self.vin else None)
         parts = [self.short_label, *(p for p in (vehicle, self.customer) if p)]
         return " · ".join(parts)
 
 
 class ChatAttachment(BaseModel):
-    """Foto adjunta al chat. `file_path` es relativo a la carpeta de fotos (`<caso>/<uuid>.<ext>`)."""
+    """Photo attached to the chat. `file_path` is relative to the photo folder (`<case>/<uuid>.<ext>`)."""
 
     id: int
     case_id: int
-    message_id: int | None = None             # None = guardada en el caso pero todavía no enviada a la IA
+    message_id: int | None = None             # None = saved in the case but not sent to the AI yet
     file_path: str
     mime_type: Literal["image/jpeg", "image/png", "image/webp"]
     width: int
@@ -97,18 +97,18 @@ class ChatAttachment(BaseModel):
 class CaseConversation(BaseModel):
     conversation: ConversationRecord
     messages: list[ChatMessage]
-    attachments: dict[int, list[ChatAttachment]] = Field(default_factory=dict)   # message_id → fotos
+    attachments: dict[int, list[ChatAttachment]] = Field(default_factory=dict)   # message_id → photos
     card_json: str | None = None
 
 
 class CaseState(BaseModel):
-    """Todo lo de un caso para restaurarlo en la app (o mostrarlo en el CLI)."""
+    """Everything about a case needed to restore it in the app (or show it in the CLI)."""
 
     case: DiagnosticCase
     conversations: list[CaseConversation] = Field(default_factory=list)
     pending_attachments: list[ChatAttachment] = Field(default_factory=list)
     session_ids: list[int] = Field(default_factory=list)
-    last_check: dict[str, Any] | None = None  # última revisión de códigos del VIN (diagnostic_checks)
+    last_check: dict[str, Any] | None = None  # last code check of the VIN (diagnostic_checks)
 
     @property
     def active_conversation(self) -> CaseConversation | None:

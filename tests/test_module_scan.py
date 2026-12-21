@@ -1,4 +1,4 @@
-"""Escaneo de códigos de todos los módulos (airbag, ABS, TPMS) y borrado de sesiones."""
+"""Code scan of all modules (airbag, ABS, TPMS) and session deletion."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from vektor_obd.storage.database import Database
 
 class DecodeTests(unittest.TestCase):
     def test_uds_ignores_not_completed_and_reads_lamp(self) -> None:
-        # B1620-00 activo con testigo, C0035-13 guardado, P0300 sólo «prueba no completada» (0x50).
+        # B1620-00 active with warning light, C0035-13 stored, P0300 only "test not completed" (0x50).
         payload = bytes.fromhex("5902FF" "962000" "89" "40351328" "03000050")
         dtcs = decode_uds_dtcs(payload)
         self.assertEqual([d.label for d in dtcs], ["B1620", "C0035-13"])
@@ -37,7 +37,7 @@ class DecodeTests(unittest.TestCase):
         self.assertIn("carrocería", dtcs[0].system)
 
     def test_uds_lamp_or_failed_this_cycle_alone_is_active(self) -> None:
-        # Sólo «testigo solicitado» (0x80) o «falló en este ciclo» (0x02): sigue siendo una falla actual.
+        # Only "warning requested" (0x80) or "failed this cycle" (0x02): it is still a current fault.
         payload = bytes.fromhex("590AFF" "962000" "80" "96210002")
         self.assertEqual([(d.code, d.state, d.lamp) for d in decode_uds_dtcs(payload)],
                          [("B1620", "active", True), ("B1621", "active", False)])
@@ -94,7 +94,7 @@ class ScannerTests(unittest.TestCase):
         found = self._scan("sedan-i4-map", make="HYUNDAI")
         self.assertEqual(found["7D2"], [("B1620", "active", True), ("B1404-13", "stored", False)])
         self.assertEqual(found["7A5"], [("C1611", "active", True)])
-        # ABS: 19 02 FF dice «sin códigos», pero 19 0A revela C1611 con el testigo pedido (estado 0x82).
+        # ABS: 19 02 FF says "no codes", but 19 0A reveals C1611 with the warning light requested (status 0x82).
         self.assertEqual(found["7D1"], [("C1611", "active", True)])
 
     def test_airbag_needs_extended_session_and_unread_is_reported(self) -> None:
@@ -109,12 +109,12 @@ class ScannerTests(unittest.TestCase):
             self.assertTrue(srs.extended_session)
             self.assertEqual(srs.trace[0], "19 02 FF → NRC 0x7F ese servicio no está disponible en la sesión actual")
             self.assertIn("10 03 → 50 03 00 32 01 F4", srs.trace)
-            self.assertTrue(srs.trace[-1].startswith("10 01 → 50 01"))       # siempre vuelve a la sesión normal
+            self.assertTrue(srs.trace[-1].startswith("10 01 → 50 01"))       # always returns to the normal session
             sent = " ".join(t for m in result.modules for t in m.trace)
             self.assertNotIn("10 02", sent)
             self.assertNotIn("14 ", sent)
             unread = {m.tx for m in result.unread}
-            self.assertIn("7D4", unread)                                      # contesta pero no entrega códigos
+            self.assertIn("7D4", unread)                                      # answers but does not hand over codes
             self.assertNotIn("7D2", unread)
             self.assertIn("NRC 0x11", next(m for m in result.modules if m.tx == "7D4").note or "")
             self.assertIn("[7D2→7DA] Airbag (SRS) · UDS · 2 DTC", result.technical_detail())
@@ -134,7 +134,7 @@ class ScannerTests(unittest.TestCase):
         elm.initialize()
         try:
             ModuleDTCScanner(elm).scan()
-            # El header funcional se restauró: el modo 01 sigue respondiendo el motor.
+            # The functional header was restored: Mode 01 is still answered by the engine.
             self.assertTrue(elm.query(0x01, 0x0C).messages)
         finally:
             elm.close()
@@ -148,10 +148,10 @@ class DeleteSessionsTests(unittest.TestCase):
         db.insert_samples(a, [PIDReading(key="010C", pid=0x0C, name="RPM", value=800, unit="rpm", timestamp=now)])
         db.add_marker(a, "prueba")
         db.close_session(a, "user", 1)
-        b = db.create_session(None, "driving", "6", 12.5)      # sigue abierta (grabando)
+        b = db.create_session(None, "driving", "6", 12.5)      # still open (recording)
         with self.assertRaises(ValueError):
             db.delete_sessions([a, b])
-        self.assertIsNotNone(db.get_session(a))                # nada se borró a medias
+        self.assertIsNotNone(db.get_session(a))                # nothing was half deleted
         self.assertEqual(db.delete_sessions([a]), 1)
         self.assertIsNone(db.get_session(a))
         self.assertEqual(db.get_session_samples(a), [])
@@ -195,7 +195,7 @@ class HyundaiDialectTests(unittest.TestCase):
 
 
 class HyundaiAirbagQuirkTests(unittest.TestCase):
-    """Airbag como el del Elantra 2016 real: 19 02 FF → «59 02 89» vacío y 19 0A → NRC 0x12."""
+    """Airbag like the real 2016 Elantra's: 19 02 FF → empty "59 02 89" and 19 0A → NRC 0x12."""
 
     def _srs(self, **overrides: object) -> ModuleScanEntry:
         from dataclasses import replace

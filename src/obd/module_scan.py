@@ -1,24 +1,24 @@
-"""Códigos de falla de TODOS los módulos (airbag, ABS, TPMS, carrocería…), no sólo motor/emisiones.
+"""Fault codes from ALL modules (airbag, ABS, TPMS, body…), not just engine/emissions.
 
-El OBD-II genérico (modos 03/07/0A) sólo habla con el motor y la transmisión, por eso un testigo de
-airbag o de presión de llantas no aparece ahí: esos códigos viven en su propio módulo. Este escáner
-pregunta a cada dirección CAN física con servicios de SÓLO LECTURA:
+Generic OBD-II (modes 03/07/0A) only talks to the engine and transmission, so an airbag or tire
+pressure warning light does not show up there: those codes live in their own module. This scanner
+asks each physical CAN address with READ-ONLY services:
 
-* UDS (ISO 14229) ``19 02 FF`` — reportDTCByStatusMask → ``59 02 <máscara> [DTC(3) estado]…``
-  (si rechaza la máscara: ``19 02 09`` / ``19 02 08``; si dice «sin códigos»: ``19 0A``, la lista de
-  todos los DTC que soporta con su estado, para no perder uno con un estado poco común).
-* KWP2000 sobre CAN (ISO 14230) ``18 02 FF 00`` — readDTCByStatus → ``58 <n> [DTC(2) estado]…``
-  (muchos módulos de carrocería de Hyundai/Kia 2010-2018 siguen hablando KWP).
-* Si el módulo exige otra sesión (el airbag suele hacerlo), abre la sesión EXTENDIDA ``10 03``, repite
-  las lecturas y vuelve siempre a ``10 01``.
+* UDS (ISO 14229) ``19 02 FF`` — reportDTCByStatusMask → ``59 02 <mask> [DTC(3) status]…``
+  (if the mask is rejected: ``19 02 09`` / ``19 02 08``; if it says "no codes": ``19 0A``, the list of
+  every supported DTC with its status, so one with an unusual status is not missed).
+* KWP2000 over CAN (ISO 14230) ``18 02 FF 00`` — readDTCByStatus → ``58 <n> [DTC(2) status]…``
+  (many 2010-2018 Hyundai/Kia body modules still speak KWP).
+* If the module requires another session (the airbag usually does), it opens the EXTENDED session ``10 03``,
+  repeats the reads and always returns to ``10 01``.
 
-Nunca envía borrado (14), sesión de programación (10 02), seguridad (27) ni nada que escriba:
-``_assert_read_only`` lo bloquea aunque alguien lo pida. Borrar los códigos de un módulo es otra clase,
-:class:`~vektor_obd.obd.module_clear.ModuleDTCClearer`, que sólo se usa a pedido del usuario.
+It never sends a clear (14), programming session (10 02), security access (27) or anything that writes:
+``_assert_read_only`` blocks it even if someone asks for it. Clearing a module's codes is another class,
+:class:`~vektor_obd.obd.module_clear.ModuleDTCClearer`, used only at the user's request.
 
-Con ``buses=["HS-CAN", "MS-CAN"]`` repite el escaneo en el MS-CAN del conector (Ford, Mazda…): ver
-:mod:`~vektor_obd.obd.bus_manager`. Para no pisar IDs de respuesta, en 11 bits
-sólo se pregunta a 7x0–7x7 (la respuesta llega en +8: 7x8–7xF).
+With ``buses=["HS-CAN", "MS-CAN"]`` the scan is repeated on the connector's MS-CAN (Ford, Mazda…): see
+:mod:`~vektor_obd.obd.bus_manager`. To avoid overlapping response IDs, on 11 bits
+only 7x0–7x7 are asked (the response arrives at +8: 7x8–7xF).
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ STATE_LABELS: dict[ModuleDTCState, str] = {
 SYSTEM_HINT = {"P": "tren motriz", "C": "chasis (ABS, TPMS, dirección…)",
                "B": "carrocería (airbag, luces, confort…)", "U": "red / comunicación entre módulos"}
 
-# Direcciones de 11 bits conocidas. Los nombres sin «OBD» son los habituales del fabricante y se
-# muestran como «probable»: lo que cuenta es la dirección que respondió.
+# Known 11-bit addresses. Names without "OBD" are the manufacturer's usual ones and are shown
+# as "probable": what counts is the address that answered.
 KNOWN_11BIT: dict[str, str] = {
     "7E0": "Motor (ECM)", "7E1": "Transmisión (TCM)", "7E2": "Híbrido / motor eléctrico",
 }
@@ -69,7 +69,7 @@ KNOWN_29BIT: dict[str, str] = {"10": "Motor (ECM)", "18": "Transmisión (TCM)", 
                                "53": "Airbag (SRS)", "40": "Carrocería (BCM)", "60": "Tablero",
                                "30": "Dirección (EPS)", "A0": "TPMS"}
 
-# Escaneo rápido: grupos donde viven casi todos los módulos de seguridad/carrocería.
+# Quick scan: groups where nearly all safety/body modules live.
 QUICK_11BIT = [f"{base + i:03X}" for base in (0x7E0, 0x7D0, 0x7A0, 0x7B0, 0x7C0) for i in range(8)] + \
     ["760", "737", "726", "720", "780", "740", "772", "745", "743", "750"]
 FULL_11BIT = [f"{base + i:03X}" for base in range(0x700, 0x7F0, 0x10) for i in range(8)]
@@ -79,11 +79,11 @@ FULL_29BIT = [f"{i:02X}" for i in range(0x100) if i not in (0xF1, 0x33)]
 
 @dataclass(frozen=True)
 class ModuleDTC:
-    code: str            # «B1620»
-    ftb: int | None      # failure type byte de UDS (None en KWP)
+    code: str            # "B1620"
+    ftb: int | None      # UDS failure type byte (None on KWP)
     status: int
     state: ModuleDTCState
-    lamp: bool           # el módulo pide encender un testigo
+    lamp: bool           # the module requests a warning light on
     description: str | None = None
 
     @property
@@ -102,10 +102,10 @@ class ModuleScanEntry:
     name: str
     protocol: Literal["UDS", "KWP", "—"] = "—"
     dtcs: list[ModuleDTC] = field(default_factory=list)
-    note: str | None = None                     # no se pudieron leer sus códigos: por qué
-    trace: list[str] = field(default_factory=list)   # «19 02 FF → NRC 0x7F …» para depurar en autos reales
-    extended_session: bool = False              # se leyó tras abrir la sesión extendida (10 03)
-    bus: BusName = "HS-CAN"                     # bus por el que contestó
+    note: str | None = None                     # its codes could not be read: why
+    trace: list[str] = field(default_factory=list)   # "19 02 FF → NRC 0x7F …" for debugging on real cars
+    extended_session: bool = False              # read after opening the extended session (10 03)
+    bus: BusName = "HS-CAN"                     # bus it answered on
 
     @property
     def read_ok(self) -> bool:
@@ -124,7 +124,7 @@ class ModuleScanResult:
     seconds: float
     can_bits: int
     buses: list[BusName] = field(default_factory=lambda: ["HS-CAN"])
-    notes: list[str] = field(default_factory=list)     # p. ej. «MS-CAN no disponible en este adaptador»
+    notes: list[str] = field(default_factory=list)     # e.g. "MS-CAN no disponible en este adaptador"
 
     @property
     def dtcs(self) -> list[tuple[ModuleScanEntry, ModuleDTC]]:
@@ -136,7 +136,7 @@ class ModuleScanResult:
 
     @property
     def unread(self) -> list[ModuleScanEntry]:
-        """Módulos que contestan pero cuyos códigos NO se pudieron leer: «sin códigos» sería mentira."""
+        """Modules that answer but whose codes could NOT be read: "no codes" would be a lie."""
         return [m for m in self.modules if not m.read_ok]
 
     def technical_detail(self) -> str:
@@ -153,8 +153,8 @@ class ModuleScanResult:
 
 def save_technical_detail(result: ModuleScanResult, directory: Path, keep: int = 30,
                           vehicle: str | None = None) -> Path:
-    """Guarda el detalle técnico del escaneo en ``<directory>/AAAAMMDD-HHMMSS.txt`` (conserva los ``keep``
-    más recientes): así un escaneo hecho en el auto se puede revisar después sin copiarlo a mano."""
+    """Save the technical detail of the scan to ``<directory>/YYYYMMDD-HHMMSS.txt`` (keeps the ``keep``
+    most recent): a scan done in the car can then be reviewed later without copying it by hand."""
     directory.mkdir(parents=True, exist_ok=True)
     now = datetime.now()
     path = directory / f"{now:%Y%m%d-%H%M%S}.txt"
@@ -165,9 +165,9 @@ def save_technical_detail(result: ModuleScanResult, directory: Path, keep: int =
     return path
 
 
-# ---------------------------------------------------------------------------- decodificación
+# ---------------------------------------------------------------------------- decoding
 def _uds_state(status: int) -> ModuleDTCState | None:
-    # bit 0 testFailed, bit 1 testFailedThisOperationCycle, bit 7 warningIndicatorRequested: falla actual.
+    # bit 0 testFailed, bit 1 testFailedThisOperationCycle, bit 7 warningIndicatorRequested: current fault.
     if status & 0x83:
         return "active"
     if status & 0x08:
@@ -176,11 +176,11 @@ def _uds_state(status: int) -> ModuleDTCState | None:
         return "pending"
     if status & 0x20:
         return "history"
-    return None          # sólo «prueba no completada»: no es una falla
+    return None          # only "test not completed": not a fault
 
 
 def decode_uds_dtcs(payload: bytes) -> list[ModuleDTC]:
-    """``59 02|0A <máscara> [H M L estado]…`` → DTCs con falla real (ignora «prueba no completada»)."""
+    """``59 02|0A <mask> [H M L status]…`` → DTCs with a real fault (ignores "test not completed")."""
     if len(payload) < 3 or payload[0] != 0x59 or payload[1] not in (0x02, 0x0A):
         raise ValueError(f"Respuesta UDS 19 02 inválida: {payload.hex(' ')}")
     out: list[ModuleDTC] = []
@@ -201,7 +201,7 @@ def decode_uds_dtcs(payload: bytes) -> list[ModuleDTC]:
 
 
 def decode_kwp_dtcs(payload: bytes) -> list[ModuleDTC]:
-    """``58 <n> [H L estado]…``; estado bits 5-6: 01 guardado, 10 pendiente, 11 presente; bit 7 testigo."""
+    """``58 <n> [H L status]…``; status bits 5-6: 01 stored, 10 pending, 11 present; bit 7 warning light."""
     if len(payload) < 2 or payload[0] != 0x58:
         raise ValueError(f"Respuesta KWP 18 inválida: {payload.hex(' ')}")
     out: list[ModuleDTC] = []
@@ -216,17 +216,17 @@ def decode_kwp_dtcs(payload: bytes) -> list[ModuleDTC]:
     return out
 
 
-# NRC que significan «el servicio existe, pero no en esta sesión / condición».
+# NRCs meaning "the service exists, but not in this session / condition".
 NEEDS_SESSION = {0x7E, 0x7F, 0x80, 0x22}
-# Rechazo de la máscara o del sub-servicio: probar otra máscara.
+# Mask or sub-service rejected: try another mask.
 BAD_MASK = {0x12, 0x31}
 
-# Servicios que NUNCA se envían desde el escáner: borrar (14), reset (11), seguridad (27), escrituras
-# (2E/2F/3B), rutinas (31), descargas (34-37), control de comunicación/DTC (28/85) y programación (10 02/85).
+# Services the scanner NEVER sends: clear (14), reset (11), security (27), writes
+# (2E/2F/3B), routines (31), downloads (34-37), communication/DTC control (28/85) and programming (10 02/85).
 _FORBIDDEN_SERVICES = {"11", "14", "27", "28", "2E", "2F", "31", "34", "35", "36", "37", "3B", "3D", "85"}
-# 10 01 default UDS · 10 03 extendida UDS · 10 81 sesión estándar KWP2000 (Hyundai/Kia de carrocería).
+# 10 01 UDS default · 10 03 UDS extended · 10 81 KWP2000 standard session (Hyundai/Kia body modules).
 _ALLOWED_SESSIONS = {"1001", "1003", "1081"}
-# Marcas cuyos módulos de carrocería/seguridad 2010-2018 suelen hablar KWP2000 sobre CAN.
+# Makes whose 2010-2018 body/safety modules usually speak KWP2000 over CAN.
 KWP_BRANDS = {"HYUNDAI", "KIA", "GENESIS"}
 
 
@@ -251,8 +251,8 @@ def _describe(payloads: list[bytes]) -> str:
 
 
 def _single_masks(available: int) -> list[int]:
-    """Máscaras para ``19 02`` cuando FF no trae nada: la de disponibilidad del módulo (si no es FF), falla
-    confirmada o actual (09) y cada bit útil por separado, sólo los que el módulo dice soportar."""
+    """Masks for ``19 02`` when FF returns nothing: the module's availability mask (if not FF), confirmed or
+    current fault (09) and each useful bit on its own, only those the module says it supports."""
     out: list[int] = []
     for mask in (available, 0x09, 0x08, 0x01, 0x80, 0x04, 0x20):
         mask &= available
@@ -265,10 +265,10 @@ def _nrc(payload: bytes, service: int) -> int | None:
     return payload[2] if len(payload) >= 3 and payload[0] == 0x7F and payload[1] == service else None
 
 
-# ---------------------------------------------------------------------------- escáner
+# ---------------------------------------------------------------------------- scanner
 def addresses_for(can_bits: int, full: bool, make: str | None = None,
                   extra: Iterable[tuple[str, str, str]] = ()) -> list[tuple[str, str, str]]:
-    """[(tx, rx, nombre)] a sondear. ``extra`` añade los módulos de un perfil de DIDs."""
+    """[(tx, rx, name)] to probe. ``extra`` adds the modules of a DID profile."""
     out: dict[str, tuple[str, str, str]] = {}
     if can_bits == 29:
         names = KNOWN_29BIT
@@ -285,7 +285,7 @@ def addresses_for(can_bits: int, full: bool, make: str | None = None,
 
 
 class ModuleDTCScanner:
-    """Recorre direcciones físicas y pide los DTCs de cada módulo que conteste."""
+    """Walks physical addresses and asks each module that answers for its DTCs."""
 
     def __init__(self, elm: ELM327, describe: Callable[[str], str | None] | None = None) -> None:
         self.elm = elm
@@ -303,12 +303,12 @@ class ModuleDTCScanner:
             response = self.elm.request(request, timeout=1.5)
             payloads = [m.payload for m in response.messages if m.payload]
             if payloads and all(_nrc(p, p[1] if len(p) > 1 else 0) == 0x78 for p in payloads):
-                # «responsePending»: el módulo pide más tiempo; una segunda vuelta suele traer la respuesta.
+                # "responsePending": the module asks for more time; a second round usually brings the response.
                 time.sleep(0.3)
                 payloads = [m.payload for m in self.elm.request(request, timeout=3.0).messages if m.payload]
         except NoDataError:
             payloads = []
-        # Un 0x78 seguido de la respuesta real llega en la misma lectura: el detalle debe mostrar la real.
+        # A 0x78 followed by the real response arrives in the same read: the detail must show the real one.
         final = [p for p in payloads if _nrc(p, p[1] if len(p) > 1 else 0) != 0x78]
         payloads = final or payloads
         if trace is not None:
@@ -320,7 +320,7 @@ class ModuleDTCScanner:
         return next((p for p in replies if p[:len(prefix)] == prefix), None)
 
     def _uds_dtcs(self, entry: ModuleScanEntry, first: list[bytes]) -> tuple[bytes | None, int | None]:
-        """19 02 FF (ya enviado: ``first``) → otras máscaras → 19 0A. Devuelve (respuesta positiva, NRC)."""
+        """19 02 FF (already sent: ``first``) → other masks → 19 0A. Returns (positive response, NRC)."""
         positive = self._positive(first, b"\x59\x02")
         nrc = _nrc(first[0], 0x19) if first and positive is None else None
         if positive is None and nrc in BAD_MASK:
@@ -330,7 +330,7 @@ class ModuleDTCScanner:
                 if positive is not None:
                     break
         if positive is not None and not decode_uds_dtcs(positive):
-            # «Sin códigos» con la máscara pedida: la lista completa con estado no deja escapar ninguno.
+            # "No codes" with the requested mask: the full list with status lets none slip through.
             supported = self._positive(self._ask("190A", entry.trace), b"\x59\x0A")
             if supported is not None and decode_uds_dtcs(supported):
                 positive = supported
@@ -339,11 +339,11 @@ class ModuleDTCScanner:
         return positive, nrc
 
     def _uds_by_single_masks(self, entry: ModuleScanEntry, empty: bytes) -> bytes:
-        """Último recurso cuando ``19 02 FF`` dice «sin códigos» y ``19 0A`` no existe (como el airbag de
-        Hyundai, que contesta ``59 02 89`` vacío y ``19 0A`` → NRC 0x12): hay módulos que sólo devuelven un
-        código si su estado tiene TODOS los bits de la máscara pedida, así que FF nunca coincide. Cuenta los
-        códigos con ``19 01`` (sólo para el detalle) y pregunta con la máscara de disponibilidad y con cada
-        uno de sus bits por separado; junta todo lo que aparezca. Devuelve ``empty`` si nada aparece."""
+        """Last resort when ``19 02 FF`` says "no codes" and ``19 0A`` does not exist (like Hyundai's
+        airbag, which answers an empty ``59 02 89`` and ``19 0A`` → NRC 0x12): some modules only return a
+        code if its status has ALL the bits of the requested mask, so FF never matches. It counts the
+        codes with ``19 01`` (only for the detail) and asks with the availability mask and with each of
+        its bits separately, gathering whatever appears. Returns ``empty`` if nothing does."""
         available = empty[2] if len(empty) > 2 else 0xFF
         self._ask(f"1901{available:02X}", entry.trace)
         bodies: list[bytes] = []
@@ -360,8 +360,8 @@ class ModuleDTCScanner:
         entry.dtcs = decode_uds_dtcs(positive)
 
     def _read_in_extended_session(self, entry: ModuleScanEntry) -> bool:
-        """Abre la sesión de diagnóstico EXTENDIDA (10 03: sólo habilita servicios de lectura; nunca la 10 02
-        de programación), repite las lecturas UDS y KWP y vuelve SIEMPRE a la sesión por defecto (10 01)."""
+        """Open the EXTENDED diagnostic session (10 03: only enables read services; never the 10 02
+        programming one), repeat the UDS and KWP reads and ALWAYS return to the default session (10 01)."""
         if entry.extended_session:
             return False
         opened = self._ask("1003", entry.trace)
@@ -380,13 +380,13 @@ class ModuleDTCScanner:
             self._ask("1001", entry.trace)
 
     def _kwp_if_it_finds_more(self, entry: ModuleScanEntry) -> None:
-        """UDS dijo «sin códigos»: prueba KWP 18 en la misma sesión y sólo se queda con él si trae códigos."""
+        """UDS said "no codes": try KWP 18 in the same session and keep it only if it brings codes."""
         protocol, dtcs = entry.protocol, entry.dtcs
         if not (self._read_kwp(entry) and entry.dtcs):
             entry.protocol, entry.dtcs = protocol, dtcs
 
     def _read_kwp(self, entry: ModuleScanEntry) -> bool:
-        # readDTCByStatus: tipo 02 (todos los identificados) y 00 (guardados), grupo FF00 (todos los sistemas).
+        # readDTCByStatus: type 02 (all identified) and 00 (stored), group FF00 (all systems).
         for request in ("1802FF00", "1800FF00"):
             replies = self._ask(request, entry.trace)
             positive = self._positive(replies, b"\x58")
@@ -395,12 +395,12 @@ class ModuleDTCScanner:
                 entry.dtcs = decode_kwp_dtcs(positive)
                 return True
             if not replies or _nrc(replies[0], 0x18) == 0x11:
-                break                       # KWP 18 no existe en este módulo: no insistir
+                break                       # KWP 18 does not exist in this module: do not insist
         return False
 
     def _read_in_kwp_session(self, entry: ModuleScanEntry) -> bool:
-        """Dialecto Hyundai/Kia: abre la sesión ESTÁNDAR de KWP2000 (10 81, sólo lectura) y repite las
-        lecturas KWP y UDS. Vuelve con 10 01 para dejar el módulo como estaba."""
+        """Hyundai/Kia dialect: open the KWP2000 STANDARD session (10 81, read-only) and repeat the
+        KWP and UDS reads. Returns with 10 01 to leave the module as it was."""
         opened = self._ask("1081", entry.trace)
         if not any(p[:2] == b"\x50\x81" for p in opened):
             return False
@@ -416,7 +416,7 @@ class ModuleDTCScanner:
             self._ask("1001", entry.trace)
 
     def _probe(self, tx: str, rx: str, name: str, bus: BusName = "HS-CAN") -> ModuleScanEntry | None:
-        self.client._set_headers(tx, rx)       # mismo manejo de ATSH/ATCP/ATCRA que los DIDs
+        self.client._set_headers(tx, rx)       # same ATSH/ATCP/ATCRA handling as the DIDs
         entry = ModuleScanEntry(tx, rx, name or f"Módulo {tx}", bus=bus)
         first = self._ask("1902FF", entry.trace)
         if not first:
@@ -427,7 +427,7 @@ class ModuleDTCScanner:
         elif nrc in NEEDS_SESSION:
             self._read_in_extended_session(entry)
         if not entry.read_ok and not self._read_kwp(entry):
-            # Último intento: hay módulos que contestan «no soportado» (0x11) en vez de «no en esta sesión».
+            # Last attempt: some modules answer "not supported" (0x11) instead of "not in this session".
             self._read_in_extended_session(entry)
         if not entry.read_ok and self.make in KWP_BRANDS:
             self._read_in_kwp_session(entry)
@@ -440,7 +440,7 @@ class ModuleDTCScanner:
 
     def read_module(self, tx: str, rx: str, name: str, bus: BusName = "HS-CAN",
                     make: str | None = None) -> ModuleScanEntry | None:
-        """Vuelve a leer los códigos de UN módulo (p. ej. después de borrarlos). None si no contesta."""
+        """Read the codes of ONE module again (e.g. after clearing them). None if it does not answer."""
         self.make = (make or "").upper() or None
         with self.elm.transport.exclusive():
             try:
@@ -486,7 +486,7 @@ class ModuleDTCScanner:
                                 try:
                                     entry = self._probe(tx, rx, name, bus)
                                 except (OBDError, TransportTimeoutError, ValueError) as exc:
-                                    log.debug("Módulo %s %s: %s", bus, tx, exc)
+                                    log.debug("Module %s %s: %s", bus, tx, exc)
                                     continue
                                 if entry is not None:
                                     found.append(entry)

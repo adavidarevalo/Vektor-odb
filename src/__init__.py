@@ -1,3 +1,3 @@
-"""Vektor OBD — núcleo de comunicación OBD-II para adaptadores vLinker FS (ELM327)."""
+"""Vektor OBD — OBD-II communication core for vLinker FS (ELM327) adapters."""
 
 __version__ = "0.1.0"

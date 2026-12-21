@@ -1,4 +1,4 @@
-"""Regresiones: PIDs intermitentes, timeouts del adaptador, fórmulas desmedidas y endpoints de IA inseguros."""
+"""Regressions: intermittent PIDs, adapter timeouts, runaway formulas and insecure AI endpoints."""
 
 from __future__ import annotations
 
@@ -17,11 +17,11 @@ from vektor_obd.storage.database import Database
 
 
 class FakeELM(Transport):
-    """ELM mínimo: si recibe algo mientras sigue ocupado, se interrumpe (STOPPED) y descarta lo recibido."""
+    """Minimal ELM: if it receives anything while still busy, it is interrupted (STOPPED) and drops what it got."""
 
     def __init__(self, late_reply: bool = False) -> None:
         super().__init__()
-        self.late_reply = late_reply        # la respuesta del DID llega justo después del timeout
+        self.late_reply = late_reply        # the DID response arrives right after the timeout
         self.busy = False
         self.header = "7DF"
         self.pending: str | None = None
@@ -49,7 +49,7 @@ class FakeELM(Transport):
             return
         command = data.decode("ascii").strip()
         if not data.endswith(b"\r"):
-            return                          # un espacio con el adaptador libre se ignora
+            return                          # a space with the adapter idle is ignored
         if command.startswith("22"):
             self.busy = True
         elif command.startswith("AT"):
@@ -85,8 +85,8 @@ class TimeoutResyncTest(unittest.TestCase):
                 with self.assertRaises(TransportTimeoutError):
                     UDSClient(_elm(transport)).read_raw("7E1", "7E9", "221101")
                 self.assertEqual(transport.header, "7DF")
-                self.assertEqual(transport.sent.count("221101\r"), 1)       # nunca se repite la petición
-                self.assertEqual(" " in transport.sent, not late)           # sólo interrumpe si sigue ocupado
+                self.assertEqual(transport.sent.count("221101\r"), 1)       # the request is never repeated
+                self.assertEqual(" " in transport.sent, not late)           # only interrupts if still busy
 
 
 class IntermittentPIDTest(unittest.TestCase):

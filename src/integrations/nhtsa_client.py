@@ -1,16 +1,16 @@
-"""Cliente de las APIs públicas de NHTSA (sin API key): decodificación vPIC del VIN y recalls por vehículo.
+"""Client for NHTSA's public APIs (no API key): vPIC VIN decoding and recalls per vehicle.
 
-- `decode_vin`: ``vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/{vin}`` → identidad y tren motriz
-  (año, marca, modelo, motor, combustible, transmisión, tracción…), con el `ErrorCode` de vPIC interpretado.
-- `get_recalls` / `recalls`: ``api.nhtsa.gov/recalls/recallsByVehicle`` → campañas de seguridad.
+- `decode_vin`: ``vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/{vin}`` → identity and powertrain
+  (year, make, model, engine, fuel, transmission, drivetrain…), with vPIC's `ErrorCode` interpreted.
+- `get_recalls` / `recalls`: ``api.nhtsa.gov/recalls/recallsByVehicle`` → safety campaigns.
 
-**Alcance de los recalls**: la API consulta por año/marca/modelo. No dice si un VIN concreto está incluido en
-la campaña ni si ya se reparó; eso sólo lo confirma la búsqueda por VIN de nhtsa.gov/recalls o el
-concesionario. `RECALLS_SCOPE_NOTE` lo dice y viaja en cada resultado para la interfaz y el copiloto.
+**Scope of recalls**: the API queries by year/make/model. It does not say whether a specific VIN is included in
+the campaign or already repaired; only the VIN lookup at nhtsa.gov/recalls or the dealer confirms that.
+`RECALLS_SCOPE_NOTE` says so and travels in every result for the interface and the copilot.
 
-Caché en SQLite con vencimiento (`nhtsa_vin_cache`, `nhtsa_recalls_cache`), *offline-first*: caché vigente →
-red → caché vencida (marcada `stale`) si la red falla. Reintentos con backoff exponencial ante 429/5xx y
-errores de transporte, respetando `Retry-After`. Los logs enmascaran el VIN.
+SQLite cache with expiry (`nhtsa_vin_cache`, `nhtsa_recalls_cache`), *offline-first*: fresh cache →
+network → expired cache (marked `stale`) if the network fails. Retries with exponential backoff on 429/5xx and
+transport errors, honoring `Retry-After`. Logs mask the VIN.
 """
 
 from __future__ import annotations
@@ -41,13 +41,13 @@ log = logging.getLogger(__name__)
 VPIC_URL = "https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValuesExtended/{vin}"
 RECALLS_URL = "https://api.nhtsa.gov/recalls/recallsByVehicle"
 USER_AGENT = f"vektor-obd/{__version__} (diagnostico OBD-II; consultas publicas NHTSA)"
-VIN_TTL = timedelta(days=90)          # la ficha de un VIN casi nunca cambia
-RECALLS_TTL = timedelta(days=7)       # las campañas nuevas sí: una semana
+VIN_TTL = timedelta(days=90)          # a VIN's data sheet almost never changes
+RECALLS_TTL = timedelta(days=7)       # new campaigns do: one week
 RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
 MAX_RETRY_AFTER_S = 10.0
 
 
-# ErrorCode de vPIC (puede venir «1,5» con varios). 0 = limpio; el resto son avisos o errores.
+# vPIC ErrorCode (may come as "1,5" with several). 0 = clean; the rest are warnings or errors.
 _VPIC_ERRORS = {
     "1": "el dígito verificador no coincide (normal en VINs fuera de Norteamérica)",
     "2": "un carácter no es válido en esa posición",
@@ -63,7 +63,7 @@ _VPIC_ERRORS = {
     "400": "el VIN tiene caracteres no válidos",
 }
 
-# Campo normalizado → clave de vPIC (DecodeVinValuesExtended).
+# Normalized field → vPIC key (DecodeVinValuesExtended).
 _VPIC_FIELDS: dict[str, str] = {
     "make": "Make", "model": "Model", "trim": "Trim", "series": "Series", "body_class": "BodyClass",
     "vehicle_type": "VehicleType", "doors": "Doors", "manufacturer": "Manufacturer",
@@ -77,7 +77,7 @@ _EMPTY = {"", "not applicable", "null", "none", "n/a"}
 
 
 class NHTSAClientError(RuntimeError):
-    """Error con un mensaje pensado para el usuario."""
+    """Error with a message meant for the user."""
 
 
 class InvalidVINError(NHTSAClientError, ValueError):
@@ -118,7 +118,7 @@ def _float(value: Any) -> float | None:
 
 
 def _iso_date(value: Any) -> str | None:
-    """recallsByVehicle usa dd/mm/aaaa → aaaa-mm-dd."""
+    """recallsByVehicle uses dd/mm/yyyy → yyyy-mm-dd."""
     match = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", str(value or "").strip())
     if not match:
         return _text(value)
@@ -131,7 +131,7 @@ def error_codes(raw: str | None) -> list[str]:
 
 
 def parse_vpic(row: dict[str, Any]) -> dict[str, Any]:
-    """Fila de `Results` de vPIC → campos útiles para diagnóstico (texto o número; None si vPIC no lo sabe)."""
+    """vPIC `Results` row → fields useful for diagnosis (text or number; None if vPIC does not know)."""
     out: dict[str, Any] = {name: _text(row.get(key)) for name, key in _VPIC_FIELDS.items()}
     out.update({
         "year": _int(row.get("ModelYear")),
@@ -172,7 +172,7 @@ class VinDecodeResult:
     from_cache: bool = False
     stale: bool = False
     fetched_at: datetime | None = None
-    error: str | None = None                     # por qué se usó una caché vencida
+    error: str | None = None                     # why an expired cache was used
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
     def as_dict(self) -> dict[str, Any]:
@@ -209,7 +209,7 @@ class NHTSAClient:
         self._recalls_url = recalls_url
         self._sleep = sleep
 
-    # ------------------------------------------------------------------ HTTP con reintentos
+    # ------------------------------------------------------------------ HTTP with retries
     def _retry_delay(self, attempt: int, response: httpx.Response | None) -> float:
         header = response.headers.get("Retry-After") if response is not None else None
         if header and header.strip().isdigit():
@@ -217,7 +217,7 @@ class NHTSAClient:
         return float(self.backoff_s * (2 ** attempt))
 
     def get_json(self, url: str, params: dict[str, str], what: str) -> Any:
-        """GET con User-Agent, timeout y reintentos; NHTSAUnavailableError si no hay respuesta útil."""
+        """GET with User-Agent, timeout and retries; NHTSAUnavailableError if there is no useful response."""
         if self._client is not None:
             return self._get_with(self._client, url, params, what)
         with httpx.Client(timeout=self.timeout_s, follow_redirects=True,
@@ -244,14 +244,14 @@ class NHTSAClient:
                     raise NHTSAUnavailableError(f"NHTSA rechazó la consulta de {what} ({last}).")
             if attempt < self.max_retries:
                 delay = self._retry_delay(attempt, response)
-                log.info("NHTSA %s: %s; reintento %d/%d en %.1f s", what, last, attempt + 1, self.max_retries, delay)
+                log.info("NHTSA %s: %s; retry %d/%d in %.1f s", what, last, attempt + 1, self.max_retries, delay)
                 self._sleep(delay)
         raise NHTSAUnavailableError(f"NHTSA no respondió a la consulta de {what}: {last}.")
 
     # ------------------------------------------------------------------ vPIC
     def decode_vin(self, vin: str, model_year: int | None = None, force: bool = False) -> VinDecodeResult:
-        """Ficha técnica del VIN. InvalidVINError si el VIN está mal o vPIC no lo reconoce;
-        NHTSAUnavailableError si no hay red ni caché."""
+        """VIN data sheet. InvalidVINError if the VIN is wrong or vPIC does not recognize it;
+        NHTSAUnavailableError if there is neither network nor cache."""
         vin = (vin or "").strip().upper()
         if not vin:
             raise InvalidVINError("No hay VIN: conecta el auto o escríbelo.")
@@ -270,7 +270,7 @@ class NHTSAClient:
         try:
             data = self.get_json(self._vpic_url.format(vin=vin), params, "decodificación del VIN")
         except NHTSAUnavailableError as exc:
-            log.warning("vPIC sin respuesta para %s: %s", mask_vin(vin), exc)
+            log.warning("No vPIC response for %s: %s", mask_vin(vin), exc)
             return self._vin_fallback(vin, cached, str(exc))
         rows = data.get("Results") if isinstance(data, dict) else None
         if not rows or not isinstance(rows[0], dict):
@@ -283,7 +283,7 @@ class NHTSAClient:
         payload = {"decoded": decoded, "raw": rows[0]}
         if self._db is not None:
             self._db.nhtsa_vin_cache_put(vin, payload, now, now + VIN_TTL)
-        log.info("vPIC: VIN %s decodificado (%s %s %s)", mask_vin(vin), decoded["year"], decoded["make"],
+        log.info("vPIC: VIN %s decoded (%s %s %s)", mask_vin(vin), decoded["year"], decoded["make"],
                  decoded["model"])
         return self._vin_result(vin, payload, from_cache=False, stale=False, fetched_at=now)
 
@@ -292,7 +292,7 @@ class NHTSAClient:
             return self._vin_result(vin, cached[0], from_cache=True, stale=True, fetched_at=cached[1], error=reason)
         legacy = self._db.get_vin_cache_raw(vin) if self._db is not None else None
         rows = legacy.get("Results") if isinstance(legacy, dict) else None
-        if rows and isinstance(rows[0], dict):     # la identificación del auto ya guardó la respuesta de vPIC
+        if rows and isinstance(rows[0], dict):     # car identification already stored the vPIC response
             payload = {"decoded": parse_vpic(rows[0]), "raw": rows[0]}
             return self._vin_result(vin, payload, from_cache=True, stale=True, fetched_at=None, error=reason)
         raise NHTSAUnavailableError(f"Sin datos de NHTSA para este VIN ({reason}) y sin copia guardada.")
@@ -326,7 +326,7 @@ class NHTSAClient:
         try:
             data = self.get_json(self._recalls_url, params, "recalls")
         except NHTSAUnavailableError as exc:
-            log.warning("Recalls NHTSA sin respuesta para %s %s %s: %s", model_year, make_n, model_n, exc)
+            log.warning("No NHTSA recalls response for %s %s %s: %s", model_year, make_n, model_n, exc)
             if cached is not None:
                 return RecallsResult(make_n, model_n, model_year, list(cached[0]), True, True, cached[1], str(exc))
             raise
@@ -338,7 +338,7 @@ class NHTSAClient:
         return RecallsResult(make_n, model_n, model_year, items, False, False, now)
 
     def get_recalls(self, make: str, model: str, model_year: int) -> list[dict[str, Any]]:
-        """Lista de campañas (para usos simples). `recalls()` da además el origen (caché, vencida) y la nota."""
+        """List of campaigns (for simple uses). `recalls()` also gives the source (cache, expired) and the note."""
         return self.recalls(make, model, model_year).items
 
     def invalidate(self, vin: str | None = None, make: str | None = None, model: str | None = None,

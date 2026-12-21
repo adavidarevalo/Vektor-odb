@@ -1,8 +1,8 @@
-"""Diálogo para editar el odómetro con la lectura del tablero (km o millas).
+"""Dialog to edit the odometer with the dashboard reading (km or miles).
 
-La edición calibra la base de la estimación (`base = tablero − 0131`), así que el valor sigue
-avanzando solo mientras manejas. Si la ECU reporta 01A6, la lectura directa manda y la edición sólo
-ajusta la estimación de respaldo.
+The edit calibrates the base of the estimate (`base = dashboard − 0131`), so the value keeps
+moving on its own while you drive. If the ECU reports 01A6, the direct reading rules and the edit only
+adjusts the fallback estimate.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 from ...models.vehicle import OdometerReading
 
 OdometerUnit = Literal["km", "mi"]
-ODOMETER_UNIT_SETTING = "odometer_unit"     # preferencia de unidad para mostrar el odómetro
+ODOMETER_UNIT_SETTING = "odometer_unit"     # unit preference for showing the odometer
 MILES_TO_KM = 1.609344
 UNIT_LABELS: dict[OdometerUnit, str] = {"km": "km", "mi": "millas"}
 
@@ -41,7 +41,7 @@ def format_odometer(km: float, unit: OdometerUnit) -> str:
 
 
 class OdometerDialog(QDialog):
-    """Pide la lectura actual del tablero. `value_km()` y `unit()` tras `exec()` aceptado."""
+    """Asks for the current dashboard reading. `value_km()` and `unit()` after an accepted `exec()`."""
 
     def __init__(self, reading: OdometerReading | None, vin: str | None, unit: OdometerUnit,
                  parent: QWidget | None = None) -> None:
@@ -101,7 +101,7 @@ class OdometerDialog(QDialog):
                 "mientras manejas.")
 
     def _unit_changed(self, _index: int) -> None:
-        """Convierte el número escrito al cambiar de unidad, para no perder lo que ya se tecleó."""
+        """Convert the typed number when the unit changes, so what was already entered is not lost."""
         new = self.unit()
         km = self.value.value() * (MILES_TO_KM if self._shown_unit == "mi" else 1.0)
         self.value.setValue(km_to_unit(km, new))

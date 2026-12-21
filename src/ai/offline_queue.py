@@ -1,13 +1,13 @@
-"""Cola persistente (SQLite) de consultas al copiloto hechas sin conexión.
+"""Persistent queue (SQLite) of copilot queries made while offline.
 
-Cuando `analyze` o `chat` fallan por red (AIOfflineError), el snapshot se congela tal como
-estaba y se guarda con la pregunta y el PROVEEDOR solicitado (claude/deepseek/kimi) en
-`ai_offline_queue` con estado `pending`. `flush()` los procesa en orden al volver la conexión,
-cada uno con su proveedor; si la red sigue caída se detiene sin perder nada, y si ese proveedor
-ya no tiene key el trabajo queda pendiente (sin contar intento) hasta que se configure.
+When `analyze` or `chat` fail because of the network (AIOfflineError), the snapshot is frozen as it
+was and stored with the question and the requested PROVIDER (claude/deepseek/kimi) in
+`ai_offline_queue` with status `pending`. `flush()` processes them in order once the connection is back,
+each with its own provider; if the network is still down it stops without losing anything, and if that
+provider no longer has a key the job stays pending (no attempt counted) until one is configured.
 
-Cada trabajo guarda también el CASO y los ids de las FOTOS que acompañaban la consulta: al procesarlo
-se vuelven a leer de la carpeta del caso (si una ya no existe, la consulta sale con una nota).
+Each job also stores the CASE and the ids of the PHOTOS that went with the query: when processed they
+are read again from the case folder (if one no longer exists, the query goes out with a note).
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ class FlushReport:
     failed: list[tuple[OfflinePromptJob, str]] = field(default_factory=list)
     still_pending: int = 0
     stopped_offline: bool = False
-    # Trabajos que esperan la key de su proveedor: {proveedor: aviso}.
+    # Jobs waiting for their provider's key: {provider: notice}.
     unavailable: dict[str, str] = field(default_factory=dict)
 
 

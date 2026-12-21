@@ -1,13 +1,13 @@
-"""Modo banco: grabar las respuestas reales del auto y reproducirlas después sin el auto.
+"""Bench mode: record the car's real responses and replay them later without the car.
 
-`BenchRecorder` se engancha a `Transport.exchange()` y guarda, por cada comando y estado del adaptador
-(header ATSH, filtro ATCRA, protocolo, formato), las respuestas en bruto tal como llegaron. `BenchTransport`
-las devuelve en el mismo orden y en bucle, así la app entera (telemetría, DIDs, escaneo de módulos,
-copiloto) funciona en la mesa con datos de ESE auto: útil para probar un perfil, preparar un reporte o
-reproducir un problema sin volver al estacionamiento.
+`BenchRecorder` hooks into `Transport.exchange()` and stores, for each command and adapter state
+(ATSH header, ATCRA filter, protocol, format), the raw responses exactly as they arrived. `BenchTransport`
+returns them in the same order and in a loop, so the whole app (telemetry, DIDs, module scan,
+copilot) works on the bench with data from THAT car: useful to try a profile, prepare a report or
+reproduce a problem without going back to the parking lot.
 
-Las grabaciones contienen el VIN y los códigos del auto: se guardan sólo en la carpeta de datos del usuario y
-nunca se envían a ningún lado.
+Recordings contain the car's VIN and codes: they are stored only in the user's data folder and
+are never sent anywhere.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from .transport import PROMPT, MonitorEnd, Transport, TransportDisconnectedError
 
 FORMAT = "vektor-bench"
 VERSION = 1
-MAX_PER_KEY = 120            # respuestas distintas guardadas por comando (las lecturas cambian con el tiempo)
+MAX_PER_KEY = 120            # distinct responses stored per command (readings change over time)
 MAX_KEYS = 6000
 _RESETS = {"ATZ", "ATD", "ATWS"}
 _FLAGS = {"ATE": "e", "ATH": "h", "ATS": "s", "ATL": "l"}
@@ -38,7 +38,7 @@ def _normalize(command: str) -> str:
 
 
 class AdapterState:
-    """Lo que hace que la misma petición tenga otra respuesta: a quién se pregunta y con qué formato."""
+    """What makes the same request get a different response: who is asked and in which format."""
 
     def __init__(self) -> None:
         self.values = dict(_DEFAULTS)
@@ -90,7 +90,7 @@ class BenchRecording:
 
 
 class BenchRecorder:
-    """Se asigna a `transport.recorder`; cada `exchange()` le pasa el comando y la respuesta en bruto."""
+    """Assigned to `transport.recorder`; each `exchange()` passes it the command and the raw response."""
 
     def __init__(self) -> None:
         self._state = AdapterState()
@@ -114,7 +114,7 @@ class BenchRecorder:
             self.exchanges += 1
 
     def save(self, folder: Path, **meta: Any) -> Path | None:
-        """Escribe la grabación en `folder`; None si no hubo nada que guardar."""
+        """Write the recording to `folder`; None if there was nothing to save."""
         with self._lock:
             if not self.recording.responses:
                 return None
@@ -131,7 +131,7 @@ class BenchRecorder:
 
 
 def list_recordings(folder: Path) -> list[tuple[Path, dict[str, Any]]]:
-    """Grabaciones disponibles, más recientes primero, con su metadata (sin cargar las respuestas)."""
+    """Available recordings, newest first, with their metadata (without loading the responses)."""
     out: list[tuple[Path, dict[str, Any]]] = []
     if not folder.is_dir():
         return out
@@ -144,10 +144,10 @@ def list_recordings(folder: Path) -> list[tuple[Path, dict[str, Any]]]:
 
 
 class BenchTransport(Transport):
-    """Adaptador falso que responde con una grabación de banco.
+    """Fake adapter that answers from a bench recording.
 
-    Respuestas grabadas: en orden y en bucle por comando. Comandos AT no grabados: «OK». Peticiones al auto no
-    grabadas: «NO DATA» (lo mismo que un módulo que no contesta)."""
+    Recorded responses: in order and looped per command. AT commands not recorded: "OK". Car requests not
+    recorded: "NO DATA" (the same as a module that does not answer)."""
 
     def __init__(self, path: Path, latency_s: float = 0.004) -> None:
         super().__init__()

@@ -1,8 +1,8 @@
-"""Descarga bajo demanda de signalsets de OBDb y su conversión a perfiles de DIDs de Vektor.
+"""On-demand download of OBDb signalsets and their conversion to Vektor DID profiles.
 
-Nada de OBDb viaja dentro del repositorio ni del instalador: el usuario lo descarga desde la app para
-SU modelo, y el perfil convertido se guarda en `<datos del usuario>/obdb/`. Cada perfil lleva la
-atribución CC BY-SA 4.0 y el aviso de OBDb sobre productos comerciales.
+Nothing from OBDb ships inside the repository or the installer: the user downloads it from the app for
+THEIR model, and the converted profile is stored in `<user data>/obdb/`. Each profile carries the
+CC BY-SA 4.0 attribution and OBDb's notice about commercial products.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ ATTRIBUTION = (f"Datos de OBDb ({OBDB_ORG_URL}), licencia {OBDB_LICENSE}. Defini
 
 
 def suggest_repo(make: str | None, model: str | None) -> str:
-    """«HYUNDAI» + «Elantra» → «Hyundai-Elantra» (convención de nombres de OBDb). Vacío si falta algo."""
+    """"HYUNDAI" + "Elantra" → "Hyundai-Elantra" (OBDb naming convention). Empty if something is missing."""
     def part(text: str | None) -> str:
         plain = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode()
         words = re.split(r"[\s_/-]+", plain.strip())
@@ -46,7 +46,7 @@ def suggest_repo(make: str | None, model: str | None) -> str:
     if not make_part or not model_part:
         return ""
     if make_part.upper() not in _ACRONYM_MAKES:
-        make_part = "-".join(w.capitalize() for w in make_part.split("-"))   # «HYUNDAI» → «Hyundai»
+        make_part = "-".join(w.capitalize() for w in make_part.split("-"))   # "HYUNDAI" → "Hyundai"
     else:
         make_part = make_part.upper()
     return f"{make_part}-{model_part}"
@@ -60,17 +60,17 @@ def validate_repo(repo: str) -> str:
 
 
 def git_blob_sha(data: bytes) -> str:
-    """SHA-1 que git le da a un archivo: lo que la API de GitHub devuelve como «sha» del contenido."""
+    """SHA-1 git gives a file: what the GitHub API returns as the content's "sha"."""
     return hashlib.sha1(b"blob %d\0" % len(data) + data, usedforsecurity=False).hexdigest()
 
 
 @dataclass
 class Fetched:
     document: dict[str, Any]
-    commit: str | None          # commit exacto de OBDb (None si la API de GitHub no contestó)
+    commit: str | None          # exact OBDb commit (None if the GitHub API did not answer)
     commit_date: str | None
     sha256: str
-    verified: bool              # el SHA-1 de git del archivo coincide con el que publica GitHub para ese commit
+    verified: bool              # the file's git SHA-1 matches the one GitHub publishes for that commit
     warning: str | None = None
 
 
@@ -101,7 +101,7 @@ class DownloadResult:
 
 
 def read_revision(path: Path) -> tuple[str | None, str | None]:
-    """(commit, sha256) guardados en un perfil OBDb ya descargado; (None, None) si no hay o no se puede leer."""
+    """(commit, sha256) stored in an already downloaded OBDb profile; (None, None) if missing or unreadable."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -127,12 +127,12 @@ class OBDbService:
             raise OBDbError(f"No se pudo descargar {url}: {exc}") from exc
 
     def _resolve_commit(self, client: httpx.Client, repo: str) -> tuple[str, str | None] | None:
-        """Último commit que tocó el signalset (sha, fecha ISO); None si la API no contesta (p. ej. límite de uso)."""
+        """Last commit that touched the signalset (sha, ISO date); None if the API does not answer (e.g. rate limit)."""
         try:
             response = client.get(COMMITS_URL.format(repo=repo), headers={"Accept": "application/vnd.github+json"})
             data = response.json() if response.status_code == 200 else None
         except (httpx.HTTPError, ValueError) as exc:
-            log.info("API de GitHub sin respuesta para %s: %s", repo, exc)
+            log.info("No answer from the GitHub API for %s: %s", repo, exc)
             return None
         if not isinstance(data, list) or not data or not isinstance(data[0], dict):
             return None
@@ -157,10 +157,10 @@ class OBDbService:
         return sha if isinstance(sha, str) and _SHA.match(sha) else None
 
     def fetch_pinned(self, repo: str) -> Fetched:
-        """Descarga el signalset fijado a un commit exacto y verifica su checksum contra GitHub.
+        """Download the signalset pinned to an exact commit and verify its checksum against GitHub.
 
-        Si la API de GitHub no contesta (límite de 60 consultas/h sin cuenta, red filtrada), baja la versión de
-        `main` sin commit fijo y lo avisa: el sha256 del archivo queda guardado igual."""
+        If the GitHub API does not answer (limit of 60 queries/h without an account, filtered network), download the
+        `main` version without a pinned commit and say so: the file's sha256 is stored anyway."""
         repo = validate_repo(repo)
         if self.offline:
             raise OBDbError("Modo sin red activo: la descarga de OBDb necesita internet.")
@@ -219,14 +219,14 @@ class OBDbService:
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(path)
-        log.info("Perfil OBDb %s guardado en %s (%d DIDs)", conversion.profile.name, path, conversion.signal_count)
+        log.info("OBDb profile %s saved in %s (%d DIDs)", conversion.profile.name, path, conversion.signal_count)
         return path
 
     def download(self, repo: str, year: int, make: str | None = None, model: str | None = None) -> DownloadResult:
-        """Descarga, convierte para `year` y guarda. OBDbError con un mensaje para el usuario si algo falla."""
+        """Download, convert for `year` and save. OBDbError with a message for the user if something fails."""
         repo = validate_repo(repo)
         if not make or not model:
-            # Sin auto conectado: «Hyundai-Elantra» → HYUNDAI / ELANTRA, para que el perfil sólo aplique a ese modelo.
+            # No car connected: "Hyundai-Elantra" → HYUNDAI / ELANTRA, so the profile only applies to that model.
             head, _, tail = repo.partition("-")
             make, model = make or head.upper(), model or tail.replace("-", " ").upper() or None
         fetched = self.fetch_pinned(repo)
@@ -240,8 +240,9 @@ class OBDbService:
         return result
 
     def ensure(self, make: str | None, model: str | None, year: int | None) -> DownloadResult | None:
-        """Descarga automática: el perfil de ese auto si todavía no está guardado. None si ya estaba o si faltan
-        marca, modelo o año. OBDbError si OBDb no tiene el modelo o no hay red (quien llama decide si avisar)."""
+        """Automatic download: that car's profile if it is not stored yet. None if it already was or if make, model
+        or year is missing. OBDbError if OBDb does not have the model or there is no network (the caller decides
+        whether to tell the user)."""
         repo = suggest_repo(make, model)
         if not repo or year is None:
             return None

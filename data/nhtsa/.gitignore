@@ -1,4 +1,4 @@
-# Archivos masivos de TSBs de NHTSA (~70 MB comprimidos): no se versionan.
+# NHTSA bulk TSB files (~70 MB zipped): not versioned.
 *
 !.gitignore
 !README.md

@@ -1,4 +1,4 @@
-"""Piezas visuales pequeñas reutilizadas por vistas y widgets."""
+"""Small visual pieces reused by views and widgets."""
 
 from __future__ import annotations
 
@@ -13,11 +13,11 @@ from ..theme import COLORS, STATE_FG, State, badge_css, mono_font
 
 
 class ElidedLabel(QLabel):
-    """Etiqueta de una línea que se recorta con «…» en vez de ensanchar la ventana.
+    """Single-line label that is cut with "…" instead of widening the window.
 
-    Un QLabel normal exige como ancho mínimo el de todo su texto: con el nombre largo del
-    adaptador real o del vehículo, la cabecera obligaba a la ventana a crecer fuera de la pantalla.
-    El texto completo queda en el tooltip.
+    A normal QLabel requires the width of its whole text as its minimum: with the long name of the
+    real adapter or of the vehicle, the header forced the window to grow off the screen.
+    The full text stays in the tooltip.
     """
 
     def __init__(self, text: str = "", min_width: int = 60, parent: QWidget | None = None) -> None:
@@ -28,7 +28,7 @@ class ElidedLabel(QLabel):
         self.setText(text)
 
     def setText(self, text: str) -> None:
-        text = tr(text)              # sobrescribe QLabel.setText: traduce aquí
+        text = tr(text)              # overrides QLabel.setText: translate here
         self._full = text
         self.setToolTip(text)
         super().setText(text)
@@ -54,8 +54,8 @@ class ElidedLabel(QLabel):
 
 
 class WrappingStatusLabel(QLabel):
-    """Etiqueta de la barra de estado que nunca corta el texto: parte en varias líneas según su ancho real.
-    QStatusBar no hace «height for width», así que el alto se fija aquí cada vez que cambia el ancho o el texto."""
+    """Status bar label that never cuts the text: it wraps into several lines according to its real width.
+    QStatusBar does no "height for width", so the height is set here whenever the width or the text changes."""
 
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
         super().__init__(text, parent)
@@ -108,7 +108,7 @@ class StatusDot(QLabel):
 
 
 class Card(QFrame):
-    """Contenedor con fondo de superficie, borde sutil y título opcional en versalitas."""
+    """Container with surface background, subtle border and optional small-caps title."""
 
     def __init__(self, title: str | None = None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -127,7 +127,7 @@ class Card(QFrame):
 
 
 class KpiCard(Card):
-    """Indicador: título, valor grande monoespaciado, unidad, detalle y color semántico."""
+    """Indicator: title, large monospace value, unit, detail and semantic color."""
 
     def __init__(self, title: str, unit: str = "", value_pt: float = 22.0, parent: QWidget | None = None) -> None:
         super().__init__(title, parent)
@@ -174,8 +174,8 @@ def hline() -> QFrame:
 
 
 class ButtonSpinner:
-    """Animación de carga dentro de un botón: «⠋ Leyendo…» girando mientras la tarea trabaja. El botón queda
-    desactivado (no se puede pedir dos veces) y al terminar vuelve su texto y el estado que diga ``idle_enabled``."""
+    """Loading animation inside a button: "⠋ Leyendo…" spinning while the task works. The button is
+    disabled (it cannot be requested twice) and at the end its text returns, with the state given by ``idle_enabled``."""
 
     FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 
@@ -195,7 +195,7 @@ class ButtonSpinner:
         if self.active:
             return
         self._label = self._button.text()
-        self._button.setMinimumWidth(self._button.sizeHint().width())   # que no salte de ancho al cambiar
+        self._button.setMinimumWidth(self._button.sizeHint().width())   # so the width does not jump when it changes
         self._button.setEnabled(False)
         self._frame = 0
         self._tick()
@@ -214,7 +214,7 @@ class ButtonSpinner:
 
 
 class NoteLabel(QLabel):
-    """Nota de estado que se oculta mientras está vacía: así no deja un hueco en la tarjeta."""
+    """Status note hidden while empty: it then leaves no gap in the card."""
 
     def __init__(self, dim: bool = True, parent: QWidget | None = None) -> None:
         super().__init__("", parent)

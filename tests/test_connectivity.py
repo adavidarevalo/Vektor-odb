@@ -1,4 +1,4 @@
-"""Bloqueo de funciones en línea sin internet: aviso en lugar de la acción, y vuelta a la normalidad."""
+"""Blocking of online features without internet: notice instead of the action, and back to normal."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ class OnlineGateTest(unittest.TestCase):
         self.assertEqual(self.button.toolTip(), "Descarga recalls")
 
     def test_disabled_button_stays_silent(self) -> None:
-        self.button.setEnabled(False)               # p. ej. «sin vehículo»: ese motivo manda, sin aviso
+        self.button.setEnabled(False)               # e.g. "no vehicle": that reason rules, no notice
         with mock.patch.object(connectivity.QMessageBox, "information") as popup:
             QTest.mouseClick(self.button, Qt.MouseButton.LeftButton, pos=QPoint(5, 5))
         popup.assert_not_called()

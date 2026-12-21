@@ -1,10 +1,10 @@
-"""Comandos de dueño de auto: reporte PDF, mantenimiento, batería, consumo y seguimiento de códigos.
+"""Car owner commands: PDF report, maintenance, battery, fuel consumption and code tracking.
 
-    vektor report [-o reporte.pdf] [--vin VIN] [--anonymize]   PDF para el taller (con lo guardado)
+    vektor report [-o reporte.pdf] [--vin VIN] [--anonymize]   PDF for the shop (from stored data)
     vektor maintenance [--done aceite --km 85200] [--set aceite --every-km 10000 --every-months 12]
-    vektor battery                                            prueba guiada (necesita el adaptador)
-    vektor fuel                                               km/L por viaje grabado y tendencia
-    vektor history                                            códigos nuevos, que volvieron y monitores
+    vektor battery                                            guided test (needs the adapter)
+    vektor fuel                                               km/L per recorded trip and trend
+    vektor history                                            new codes, returning codes and monitors
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ LEVEL_STYLE = {"crit": "bold red", "warn": "yellow", "info": "dim"}
 
 
 def pick_vehicle(db: Database, vin: str | None) -> VehicleProfile | None:
-    """El auto pedido, o el de la sesión más reciente, o el único guardado."""
+    """The requested car, or the one from the most recent session, or the only stored one."""
     if vin:
         return db.get_vehicle(vin.upper())
     latest = next((s.vin for s in db.list_sessions(limit=50) if s.vin), None)
@@ -111,7 +111,7 @@ def cmd_maintenance(args: argparse.Namespace, cfg: AppConfig, db: Database) -> i
 
 # ---------------------------------------------------------------------------- battery
 def cmd_battery(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    from .cli import obd_connection, resolve_vehicle  # import tardío: cli importa este módulo
+    from .cli import obd_connection, resolve_vehicle  # late import: cli imports this module
 
     with obd_connection(args, cfg) as ctx:
         rv = resolve_vehicle(ctx, db, cfg, args, force_discovery=False)

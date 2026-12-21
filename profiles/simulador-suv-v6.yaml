@@ -1,6 +1,6 @@
-# Perfil del SIMULADOR (`--mock suv-v6-maf`). Los módulos y DIDs son FICTICIOS: existen para
-# ejercitar ATSH/ATCRA, ISO-TP, NRC y NO DATA sin un auto real. Sólo se aplica al VIN exacto
-# del simulador, así que nunca se envía a un vehículo de verdad.
+# SIMULATOR profile (`--mock suv-v6-maf`). The modules and DIDs are FICTITIOUS: they exist to
+# exercise ATSH/ATCRA, ISO-TP, NRC and NO DATA without a real car. It only applies to the simulator's
+# exact VIN, so it is never sent to a real vehicle.
 schema_version: 1
 name: simulador-suv-v6
 description: Módulos ECM/TCM/IPC/BCM del simulador SUV 3.5 L V6 (CAN 29-bit)
@@ -18,7 +18,7 @@ modules:
      notes: "En el simulador no responde: sirve para ver el manejo de NO DATA"}
 
 dids:
-  # --- transmisión ----------------------------------------------------------------------
+  # --- transmission ---------------------------------------------------------------------
   - key: atf_temp
     name: Temperatura ATF
     did: "1101"
@@ -52,7 +52,7 @@ dids:
     target_module: TCM
     description: Protegido por seguridad en el simulador → NRC 0x33
     category: transmision
-  # --- motor ----------------------------------------------------------------------------
+  # --- engine ---------------------------------------------------------------------------
   - {key: misfire_c1, name: Misfires cil. 1, did: "1201", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
   - {key: misfire_c2, name: Misfires cil. 2, did: "1202", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
   - {key: misfire_c3, name: Misfires cil. 3, did: "1203", target_module: ECM, length: 2, formula: "u16(A,B)", unit: cuentas, expected_max: 10, category: misfire}
@@ -75,7 +75,7 @@ dids:
     unit: "°"
     description: No existe en el simulador → NRC 0x31
     category: motor
-  # --- tablero / carrocería -------------------------------------------------------------
+  # --- dashboard / body -----------------------------------------------------------------
   - key: odometer_ipc
     name: Odómetro del tablero
     did: "0110"

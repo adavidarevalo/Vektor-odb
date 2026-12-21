@@ -1,4 +1,4 @@
-"""Tests de la capa local OBDex con la semilla incluida (sin red). `python -m unittest discover -s tests`."""
+"""Tests of the local OBDex layer with the bundled seed (no network). `python -m unittest discover -s tests`."""
 
 from __future__ import annotations
 

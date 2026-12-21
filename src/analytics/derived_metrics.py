@@ -1,13 +1,13 @@
-"""Motor de métricas derivadas.
+"""Derived metrics engine.
 
-Convierte muestras crudas (`PIDReading`) — de una sesión grabada o de una ventana en vivo —
-en evidencia automotriz estructurada (`DerivedMetrics`). Sólo calcula lo que las muestras
-permiten: si el auto no soporta un PID, la métrica correspondiente queda en None y no se inventa.
+Turns raw samples (`PIDReading`) — from a recorded session or a live window —
+into structured automotive evidence (`DerivedMetrics`). It only computes what the samples
+allow: if the car does not support a PID, the matching metric stays None and is not made up.
 
-Convenciones:
-  * Ralentí: RPM < 1000 y VSS == 0 (si no hay VSS, sólo RPM).
-  * Bajo carga: carga calculada > 40 % o RPM > 2000.
-  * Motor encendido: RPM >= 400.
+Conventions:
+  * Idle: RPM < 1000 and VSS == 0 (without VSS, RPM only).
+  * Under load: calculated load > 40 % or RPM > 2000.
+  * Engine running: RPM >= 400.
 """
 
 from __future__ import annotations
@@ -46,13 +46,13 @@ CHARGING_MAX_V = 15.0
 CRANKING_DIP_V = 10.5
 TRIM_LIMIT_PCT = 10.0
 MIN_CONDITION_SAMPLES = 5
-# Una muestra de RPM/VSS/carga se considera vigente durante este tiempo para clasificar otra muestra.
+# An RPM/VSS/load sample is considered current for this long when classifying another sample.
 MAX_CONTEXT_AGE_S = 3.0
 
 
 @dataclass
 class Series:
-    """Serie temporal de una clave (tiempos en segundos relativos al inicio de la ventana)."""
+    """Time series of one key (times in seconds relative to the start of the window)."""
 
     key: str
     name: str
@@ -82,7 +82,7 @@ def _p95(values: Sequence[float]) -> float:
 
 
 def build_series(samples: Sequence[PIDReading], window_s: float | None = None) -> tuple[dict[str, Series], float]:
-    """Agrupa por clave, ordena por tiempo y recorta a los últimos `window_s` segundos."""
+    """Group by key, sort by time and trim to the last `window_s` seconds."""
     if not samples:
         return {}, 0.0
     ordered = sorted(samples, key=lambda s: s.timestamp)
@@ -98,7 +98,7 @@ def build_series(samples: Sequence[PIDReading], window_s: float | None = None) -
     return series, (end - start).total_seconds()
 
 
-# ---------------------------------------------------------------------------- condiciones de operación
+# ---------------------------------------------------------------------------- operating conditions
 def _is_idle(series: dict[str, Series], t: float) -> bool | None:
     rpm = series[RPM].value_at(t) if RPM in series else None
     if rpm is None:
@@ -126,7 +126,7 @@ def _engine_running(series: dict[str, Series], t: float) -> bool | None:
     return None if rpm is None else rpm >= ENGINE_RUNNING_RPM
 
 
-# ---------------------------------------------------------------------------- combustible
+# ---------------------------------------------------------------------------- fuel
 def _bank_trim(series: dict[str, Series], bank: int) -> BankFuelTrim | None:
     stft = series.get(STFT[bank])
     ltft = series.get(LTFT[bank])
@@ -136,7 +136,7 @@ def _bank_trim(series: dict[str, Series], bank: int) -> BankFuelTrim | None:
     result.stft_avg = _r(_mean(stft.v)) if stft else None
     result.ltft_avg = _r(_mean(ltft.v)) if ltft else None
 
-    # El total se evalúa en los instantes de STFT (más frecuente) sumando el LTFT vigente.
+    # The total is evaluated at the STFT instants (more frequent) adding the current LTFT.
     base = stft or ltft
     assert base is not None
     totals: list[float] = []
@@ -170,7 +170,7 @@ def _classify_trims(banks: list[BankFuelTrim]) -> tuple[TrimPattern, str | None]
         if avg and all(abs(a) <= TRIM_LIMIT_PCT for a in avg):
             return "within_spec", "Sin suficientes muestras en ralentí y carga para comparar condiciones"
         return "insufficient_data", "Faltan muestras en ralentí y/o bajo carga para comparar condiciones"
-    # Se clasifica con el banco más desviado.
+    # Classified using the bank that deviates most.
     worst = max(usable, key=lambda b: max(abs(b.total_idle or 0.0), abs(b.total_load or 0.0)))
     idle, load = worst.total_idle or 0.0, worst.total_load or 0.0
     label = f"Banco {worst.bank}: total {idle:+.1f} % en ralentí vs {load:+.1f} % bajo carga"
@@ -195,7 +195,7 @@ def compute_fuel(series: dict[str, Series]) -> FuelMetrics:
     return metrics
 
 
-# ---------------------------------------------------------------------------- eléctrico
+# ---------------------------------------------------------------------------- electrical
 def compute_electrical(series: dict[str, Series]) -> ElectricalMetrics:
     metrics = ElectricalMetrics()
     rest: list[float] = []
@@ -238,7 +238,7 @@ def compute_electrical(series: dict[str, Series]) -> ElectricalMetrics:
     return metrics
 
 
-# ---------------------------------------------------------------------------- térmico y lazo
+# ---------------------------------------------------------------------------- thermal and loop
 def compute_thermal(series: dict[str, Series]) -> ThermalMetrics:
     metrics = ThermalMetrics()
     ect = series.get(ECT)
@@ -272,7 +272,7 @@ def compute_fuel_loop(series: dict[str, Series]) -> FuelLoopMetrics:
             time_to_closed_loop_s=_r(first_closed, 1) if codes[0] & 0x01 else None,
             fault_flag_seen=any(c & 0x08 or c & 0x10 for c in codes),
         )
-    # Inferencia: en lazo cerrado el STFT oscila; en abierto queda fijo (normalmente en 0).
+    # Inference: in closed loop STFT oscillates; in open loop it stays fixed (normally at 0).
     stft = series.get(STFT[1])
     if stft is not None and len(stft.v) >= 10:
         chunk = 5
@@ -283,12 +283,12 @@ def compute_fuel_loop(series: dict[str, Series]) -> FuelLoopMetrics:
     return FuelLoopMetrics()
 
 
-# ---------------------------------------------------------------------------- estadísticas y hallazgos
+# ---------------------------------------------------------------------------- statistics and findings
 def compute_pid_stats(series: dict[str, Series]) -> list[PIDStats]:
     out: list[PIDStats] = []
     for key in sorted(series):
         if key == FUEL_STATUS:
-            continue  # es un código de estado, no una magnitud
+            continue  # it is a status code, not a magnitude
         s = series[key]
         out.append(PIDStats(
             key=key, name=s.name, unit=s.unit, n=len(s.v), min=round(min(s.v), 3), max=round(max(s.v), 3),
@@ -339,7 +339,7 @@ def _findings(m: DerivedMetrics) -> list[str]:
 def compute_derived_metrics(
     samples: Sequence[PIDReading], mode: SessionMode, window_s: float | None = None
 ) -> DerivedMetrics:
-    # Las lecturas de DIDs extendidos ("X:<key>") se resumen aparte en el snapshot.
+    # Extended DID readings ("X:<key>") are summarized separately in the snapshot.
     samples = [s for s in samples if not s.key.startswith("X:")]
     series, duration = build_series(samples, window_s)
     metrics = DerivedMetrics(

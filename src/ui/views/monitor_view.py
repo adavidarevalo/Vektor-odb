@@ -1,8 +1,8 @@
-"""Automonitoreo (Mode 06): resultados de las pruebas internas de la ECU y fallos incipientes.
+"""Self-monitoring (Mode 06): results of the ECU's internal tests and incipient faults.
 
-Cada fila es una prueba con su valor, los límites de la propia ECU y el margen que le queda. «Cerca del
-límite» marca lo que todavía no enciende la MIL pero va camino a hacerlo; «Anterior» compara con la
-última lectura guardada para ver la tendencia.
+Each row is a test with its value, the ECU's own limits and the margin left. "Cerca del
+límite" marks what does not turn on the MIL yet but is on its way there; "Anterior" compares with the
+last stored reading to see the trend.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def _cell(text: str, mono: bool = False, right: bool = False, color: str | None 
 
 
 def alerts_prompt(report: MonitorReport) -> str:
-    """Pregunta para el copiloto con las alertas del Mode 06 (las pruebas fuera o cerca del límite)."""
+    """Question for the copilot with the Mode 06 alerts (tests out of limits or near them)."""
     lines = [f"- {t.mid_name} · {t.tid_name}: {fmt(t.value)} {t.unit} (límites {fmt(t.min_limit)}…{fmt(t.max_limit)}"
              f"{'' if t.margin_pct is None else f', margen {t.margin_pct:.1f} %'}) → {STATUS_TEXT[t.status][0]}"
              + ("" if t.previous_value is None else f"; lectura anterior {fmt(t.previous_value)}")
@@ -88,7 +88,7 @@ class MonitorView(QWidget):
         root.addWidget(split, 1)
         self._sync_buttons()
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_controls(self) -> Card:
         card = Card("Pruebas de automonitoreo (Mode 06)")
         self.read_button = QPushButton("Leer pruebas")
@@ -153,7 +153,7 @@ class MonitorView(QWidget):
         card.body.addWidget(self.history, 1)
         return card
 
-    # ------------------------------------------------------------------ estado
+    # ------------------------------------------------------------------ state
     def set_connected(self, connected: bool) -> None:
         self._connected = connected
         self._sync_buttons()
@@ -221,14 +221,14 @@ class MonitorView(QWidget):
                 table.setItem(r, c, item)
         if tests and not table.property("fitted"):
             table.resizeColumnsToContents()
-            for col, cap in ((1, 260), (2, 280)):       # nombres largos: tooltip y columna redimensionable
+            for col, cap in ((1, 260), (2, 280)):       # long names: tooltip and resizable column
                 table.setColumnWidth(col, min(table.columnWidth(col), cap))
             table.setProperty("fitted", True)
         table.setUpdatesEnabled(True)
         if not tests:
             self.history.setRowCount(0)
 
-    # ------------------------------------------------------------------ historial e IA
+    # ------------------------------------------------------------------ history and AI
     def _selection_changed(self) -> None:
         rows = {i.row() for i in self.table.selectedItems()}
         report = self._report

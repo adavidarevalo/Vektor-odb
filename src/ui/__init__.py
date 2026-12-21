@@ -1,6 +1,6 @@
-"""Aplicación de escritorio de Vektor OBD (Fase 3, PySide6 + pyqtgraph)."""
+"""Vektor OBD desktop application (Phase 3, PySide6 + pyqtgraph)."""
 
 import os
 
-# pyqtgraph debe usar el mismo binding que la app aunque haya otros instalados.
+# pyqtgraph must use the same binding as the app even if others are installed.
 os.environ.setdefault("PYQTGRAPH_QT_LIB", "PySide6")

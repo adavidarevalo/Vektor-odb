@@ -1,12 +1,12 @@
-"""Idiomas de la app: español (original), portugués e inglés.
+"""App languages: Spanish (original), Portuguese and English.
 
-Los textos del código están en español. Para los otros idiomas, ``catalog.json`` guarda la traducción
-de cada texto, con la clave en español. Los textos con datos variables usan ``{0}``, ``{1}``…:
-la clave ``"Conectado a {0} por {1}"`` traduce también «Conectado a 2016 HYUNDAI Elantra por CAN».
+The texts in the code are in Spanish. For the other languages, ``catalog.json`` stores the translation
+of each text, keyed by the Spanish one. Texts with variable data use ``{0}``, ``{1}``…:
+the key ``"Conectado a {0} por {1}"`` also translates "Conectado a 2016 HYUNDAI Elantra por CAN".
 
-``install_qt(lang)`` hace que los widgets de Qt traduzcan al vuelo lo que se les asigna (etiquetas,
-botones, tooltips, títulos, encabezados de tablas, cuadros de diálogo…), así las vistas no necesitan
-cambios. El cambio de idioma se aplica al reiniciar la app.
+``install_qt(lang)`` makes Qt widgets translate on the fly whatever they are given (labels,
+buttons, tooltips, titles, table headers, dialogs…), so the views need no changes.
+A language change takes effect when the app restarts.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ LANGUAGE_SETTING = "ui.language"
 _INDEX = {"en": 0, "pt": 1}
 _CATALOG_FILE = Path(__file__).with_name("catalog.json")
 
-# Frase del prompt del copiloto que fija el idioma de las respuestas.
+# Copilot prompt sentence that sets the language of the answers.
 AI_LANGUAGE_SENTENCE = {
     "es": "Respondes en español.",
     "pt": "Respondes SEMPRE em português do Brasil (todas as respostas, títulos e campos de texto).",
@@ -55,7 +55,7 @@ def set_language(lang: str | None) -> str:
 @dataclass(frozen=True)
 class _Pattern:
     regex: re.Pattern[str]
-    greedy: re.Pattern[str]     # otra forma de partir «Transmisión (TCM) (7E1)» si la primera no traduce
+    greedy: re.Pattern[str]     # another way to split "Transmisión (TCM) (7E1)" if the first one does not translate
     key: str
     prefix: str
 
@@ -81,7 +81,7 @@ def _tables(lang: str) -> tuple[dict[str, str], list[_Pattern], list[_Pattern]]:
         if index >= len(values) or not values[index]:
             continue
         pairs.append((key, values[index]))
-        # De «<h2>Mantenimiento</h2>» también sale «Mantenimiento»: el texto suelto de cada etiqueta.
+        # "<h2>Mantenimiento</h2>" also yields "Mantenimiento": the loose text of each tag.
         if "<" in key:
             src_nodes, dst_nodes = _TAG_SPLIT.split(key), _TAG_SPLIT.split(values[index])
             if len(src_nodes) == len(dst_nodes):
@@ -102,14 +102,14 @@ def _tables(lang: str) -> tuple[dict[str, str], list[_Pattern], list[_Pattern]]:
             prefix = pieces[0].replace("{{", "{")
             patterns.append(_Pattern(re.compile(f"^{regex}$", re.DOTALL),
                                      re.compile(f"^{regex.replace('(.+?)', '(.+)')}$", re.DOTALL), key, prefix))
-    # Primero los patrones con más texto fijo (más específicos).
+    # Patterns with more fixed text first (more specific).
     patterns.sort(key=lambda p: -len(re.sub(r"\{\d+\}", "", p.key)))
-    for key, value in upper.items():          # títulos en MAYÚSCULAS (.upper() en el código)
+    for key, value in upper.items():          # titles in UPPERCASE (.upper() in the code)
         exact.setdefault(key, value)
-    # «específicos» tienen texto propio; los «genéricos» (p. ej. «{0} ({1})») van después de partir listas.
+    # "specific" ones have text of their own; "generic" ones (e.g. "{0} ({1})") come after splitting lists.
     specific = [p for p in patterns if _LETTERS.search(re.sub(r"\{\d+\}", "", p.key))]
     generic = [p for p in patterns if not _LETTERS.search(re.sub(r"\{\d+\}", "", p.key))]
-    generic.sort(key=lambda p: p.key != "{0}. {1}")    # primero partir oraciones, luego paréntesis
+    generic.sort(key=lambda p: p.key != "{0}. {1}")    # split sentences first, then parentheses
     return exact, specific, generic
 
 
@@ -135,8 +135,8 @@ def _translate_plain(text: str, lang: str, depth: int = 0) -> str:
         if hit is not None:
             return hit
         if "<" in text and ">" in text:
-            return text                     # HTML: el resto se traduce nodo por nodo (_translate_any / tr)
-        # Listas y frases unidas («A; B», «A, B», «A · B»): traducir cada pedazo.
+            return text                     # HTML: the rest is translated node by node (_translate_any / tr)
+        # Lists and joined sentences ("A; B", "A, B", "A · B"): translate each piece.
         for sep in ("; ", ", ", " · "):
             if sep in text:
                 pieces = text.split(sep)
@@ -165,7 +165,7 @@ def _match_patterns(text: str, lang: str, depth: int, patterns: list[_Pattern], 
             groups = m.groups()
             values = [_translate_any(g, lang, depth + 1) for g in groups]
             if values == list(groups) and _fixed_text_same(p.key, exact[p.key]):
-                continue                    # nada cambió: probar la otra partición o el siguiente patrón
+                continue                    # nothing changed: try the other split or the next pattern
             target = exact[p.key]
             for i, v in enumerate(values):
                 target = target.replace("{" + str(i) + "}", v)
@@ -178,7 +178,7 @@ def _fixed_text_same(key: str, value: str) -> bool:
 
 
 def _translate_any(text: str, lang: str, depth: int) -> str:
-    """Como _translate_plain, pero si el valor trae etiquetas HTML traduce también sus nodos de texto."""
+    """Like _translate_plain, but if the value carries HTML tags it also translates its text nodes."""
     out = _translate_plain(text, lang, depth)
     if out == text and "<" in text and ">" in text:
         parts = _TAG_SPLIT.split(text)
@@ -187,7 +187,7 @@ def _translate_any(text: str, lang: str, depth: int) -> str:
 
 
 def tr(text: str, lang: str | None = None) -> str:
-    """Traduce ``text`` (escrito en español) al idioma activo; si no hay traducción, lo deja igual."""
+    """Translate ``text`` (written in Spanish) to the active language; without a translation, leave it as is."""
     lang = normalize(lang) if lang else _current
     if lang == DEFAULT_LANGUAGE or not isinstance(text, str):
         return text
@@ -200,7 +200,7 @@ def tr(text: str, lang: str | None = None) -> str:
 
 
 def translate_html(html_text: str, lang: str | None = None) -> str:
-    """Traduce los nodos de texto de un HTML (y frases completas que crucen etiquetas simples)."""
+    """Translate the text nodes of an HTML (and whole sentences that cross simple tags)."""
     lang = normalize(lang) if lang else _current
     if lang == DEFAULT_LANGUAGE:
         return html_text
@@ -242,7 +242,7 @@ _installed = False
 
 
 def install_qt(lang: str | None) -> str:
-    """Activa el idioma y, si no es español, hace que Qt traduzca los textos que recibe."""
+    """Activate the language and, if it is not Spanish, make Qt translate the texts it receives."""
     global _installed
     lang = set_language(lang)
     if lang == DEFAULT_LANGUAGE or _installed:
@@ -272,7 +272,7 @@ def install_qt(lang: str | None) -> str:
         QWidget,
     )
 
-    # (clase, método, posiciones de argumentos de texto; el 0 es self)
+    # (class, method, positions of the text arguments; 0 is self)
     targets: list[tuple[type, str, tuple[int, ...]]] = [
         (QLabel, "__init__", (1,)), (QLabel, "setText", (1,)),
         (QPushButton, "__init__", (1, 2)), (QCheckBox, "__init__", (1,)), (QRadioButton, "__init__", (1,)),
@@ -297,7 +297,7 @@ def install_qt(lang: str | None) -> str:
     for cls, name, positions in targets:
         original = cls.__dict__.get(name) or getattr(cls, name)
         setattr(cls, name, _wrap_args(original, positions))
-    # Funciones estáticas: (padre, título, texto, …)
+    # Static functions: (parent, title, text, …)
     for name in ("information", "warning", "question", "critical"):
         original = getattr(QMessageBox, name)
         setattr(QMessageBox, name, staticmethod(_wrap_args(original, (1, 2))))
@@ -312,5 +312,5 @@ def install_qt(lang: str | None) -> str:
 
 
 def language_from_env_or(saved: str | None) -> str:
-    """VEKTOR_LANG (es/pt/en) tiene prioridad sobre lo guardado en Configuración."""
+    """VEKTOR_LANG (es/pt/en) takes priority over what is stored in Settings."""
     return normalize(os.environ.get("VEKTOR_LANG") or saved)

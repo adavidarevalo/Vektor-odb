@@ -1,15 +1,15 @@
-"""Conocimiento técnico local por vehículo: notas de taller, mediciones, procedimientos, archivos
-propios y recalls públicos de NHTSA, con búsqueda FTS5 ("RAG local" sin embeddings ni red).
+"""Local technical knowledge per vehicle: workshop notes, measurements, procedures, own files
+and public NHTSA recalls, with FTS5 search ("local RAG" without embeddings or network).
 
-Alcance (por VIN o por Año + Marca + Modelo + Motor):
-- Una nota con VIN aplica sólo a ese auto.
-- Una nota sin VIN (marca + modelo [+ año]) aplica a todos los autos de esa familia: ideal para
-  pinouts, procedimientos y boletines.
+Scope (by VIN or by Year + Make + Model + Engine):
+- A note with a VIN applies only to that car.
+- A note without a VIN (make + model [+ year]) applies to every car of that family: ideal for
+  pinouts, procedures and bulletins.
 
-Selección para Claude (`relevant_context`): fijadas + elegidas a mano + las que el buscador
-relaciona con los DTCs / patrón de trims / hallazgos del snapshot + reparaciones recientes, con
-un presupuesto de caracteres para no inflar el prompt. Nada se descarga de fuentes comerciales:
-sólo el endpoint público de recalls de NHTSA y lo que el propio usuario registra.
+Selection for Claude (`relevant_context`): pinned + hand-picked + those the search engine
+relates to the snapshot's DTCs / trim pattern / findings + recent repairs, within a
+character budget so the prompt does not bloat. Nothing is downloaded from commercial sources:
+only NHTSA's public recalls endpoint and whatever the user records.
 """
 
 from __future__ import annotations
@@ -30,9 +30,9 @@ from ..storage.database import Database
 log = logging.getLogger(__name__)
 
 TEXT_SUFFIXES = {".txt", ".md", ".markdown", ".csv", ".log", ".json", ".yaml", ".yml"}
-MAX_INDEXED_TEXT = 20_000  # caracteres de un archivo de texto que se indexan en FTS
+MAX_INDEXED_TEXT = 20_000  # characters of a text file indexed in FTS
 
-# Términos de búsqueda por DTC / patrón: conectan el snapshot con notas escritas en lenguaje natural.
+# Search terms per DTC / pattern: they link the snapshot with notes written in natural language.
 _DTC_TERMS: dict[str, list[str]] = {
     "P0171": ["vacio", "fuga", "pobre", "maf", "admision", "humo", "inyector", "presion combustible"],
     "P0174": ["vacio", "fuga", "pobre", "maf", "admision", "humo", "banco 2"],
@@ -90,7 +90,7 @@ class VehicleKey:
 
 
 def _fts_query(terms: list[str]) -> str:
-    """Construye una consulta FTS5 segura (cada término entre comillas, prefijo para palabras sueltas)."""
+    """Build a safe FTS5 query (each term quoted, prefix for single words)."""
     parts = []
     for term in terms:
         cleaned = re.sub(r'["*^():]', " ", term).strip().lower()
@@ -108,7 +108,7 @@ class KnowledgeBase:
         self.timeout_s = timeout_s
         self._client = client
 
-    # --- alta y edición ------------------------------------------------------------------
+    # --- creation and editing ------------------------------------------------------------
     def add(
         self,
         key: VehicleKey,
@@ -122,7 +122,7 @@ class KnowledgeBase:
         scope: str = "vin",
         file_path: str | None = None,
     ) -> VehicleNote:
-        """`scope="vin"` asocia la nota a este auto; `scope="model"` a toda la familia (año+marca+modelo)."""
+        """`scope="vin"` ties the note to this car; `scope="model"` to the whole family (year+make+model)."""
         if scope == "model" and not key.has_family:
             raise KnowledgeError("Para una nota de modelo hace falta marca y modelo (decodifica el VIN primero)")
         if scope == "vin" and not key.vin:
@@ -141,8 +141,8 @@ class KnowledgeBase:
 
     def add_file(self, key: VehicleKey, path: Path, title: str | None = None, body: str = "",
                  scope: str = "vin") -> VehicleNote:
-        """Registra un manual/procedimiento local. Los archivos de texto se indexan (primeros 20 kB);
-        PDFs e imágenes sólo guardan la ruta y la descripción."""
+        """Register a local manual/procedure. Text files are indexed (first 20 kB);
+        for PDFs and images only the path and description are stored."""
         resolved = path.expanduser().resolve()
         if not resolved.is_file():
             raise KnowledgeError(f"El archivo {resolved} no existe")
@@ -152,7 +152,7 @@ class KnowledgeBase:
                 text = resolved.read_text(encoding="utf-8", errors="replace")[:MAX_INDEXED_TEXT]
                 indexed = f"{body}\n\n{text}".strip()
             except OSError as exc:
-                log.warning("No se pudo leer %s para indexar: %s", resolved, exc)
+                log.warning("Could not read %s for indexing: %s", resolved, exc)
         return self.add(key, title or resolved.name, indexed, "file", scope=scope, file_path=str(resolved))
 
     def update(self, note: VehicleNote) -> VehicleNote:
@@ -167,7 +167,7 @@ class KnowledgeBase:
     def pin(self, note_id: int, pinned: bool = True) -> None:
         self.db.set_note_pinned(note_id, pinned)
 
-    # --- consulta ------------------------------------------------------------------------
+    # --- lookup --------------------------------------------------------------------------
     def list_notes(self, key: VehicleKey, limit: int = 500) -> list[VehicleNote]:
         return self.db.notes_for_vehicle(key.vin, key.make, key.model, key.year, limit)
 
@@ -180,7 +180,7 @@ class KnowledgeBase:
 
     # --- NHTSA ---------------------------------------------------------------------------
     def fetch_recalls(self, key: VehicleKey) -> tuple[int, int]:
-        """Descarga recalls públicos (api.nhtsa.gov) por año/marca/modelo. Devuelve (encontrados, nuevos)."""
+        """Download public recalls (api.nhtsa.gov) by year/make/model. Returns (found, new)."""
         if not (key.make and key.model and key.year):
             raise KnowledgeError("Para consultar recalls hace falta año, marca y modelo (decodifica el VIN)")
         params = {"make": key.make, "model": key.model, "modelYear": str(key.year)}
@@ -217,7 +217,7 @@ class KnowledgeBase:
                 new += 1
         return len(results), new
 
-    # --- selección para el snapshot ------------------------------------------------------
+    # --- selection for the snapshot ------------------------------------------------------
     def relevant_context(
         self,
         key: VehicleKey,
@@ -229,7 +229,7 @@ class KnowledgeBase:
         max_chars: int = 3500,
         mask_vin: str | None = None,
     ) -> list[NoteContext]:
-        """Notas a adjuntar al snapshot, de más a menos prioritaria, dentro del presupuesto."""
+        """Notes to attach to the snapshot, highest to lowest priority, within the budget."""
         chosen: dict[int, tuple[VehicleNote, str]] = {}
 
         def take(note: VehicleNote, reason: str) -> None:

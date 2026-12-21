@@ -1,4 +1,4 @@
-"""Modelos del vehículo: protocolo, capacidades de la ECU, perfil y odómetro."""
+"""Vehicle models: protocol, ECU capabilities, profile and odometer."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-# PIDs Mode 01 que son mapas de bits "PIDs soportados", no métricas.
+# Mode 01 PIDs that are "supported PIDs" bitmaps, not metrics.
 BITMAP_PIDS: frozenset[int] = frozenset({0x00, 0x20, 0x40, 0x60, 0x80, 0xA0, 0xC0, 0xE0})
 
 _BANK2_PIDS: frozenset[int] = frozenset({0x08, 0x09, 0x18, 0x19, 0x1A, 0x1B})
@@ -18,7 +18,7 @@ def utcnow() -> datetime:
 
 
 class ProtocolInfo(BaseModel):
-    """Estado del adaptador y del protocolo OBD negociado."""
+    """State of the adapter and of the negotiated OBD protocol."""
 
     elm_version: str = ""
     adapter_description: str | None = None
@@ -42,7 +42,7 @@ class ProtocolInfo(BaseModel):
 
 
 class ECUCapabilities(BaseModel):
-    """PIDs realmente soportados por el vehículo, obtenidos de los bitmaps 0100..01C0 y 0900."""
+    """PIDs actually supported by the vehicle, obtained from bitmaps 0100..01C0 and 0900."""
 
     mode01: set[int] = Field(default_factory=set)
     mode09: set[int] = Field(default_factory=set)
@@ -93,7 +93,7 @@ class ECUCapabilities(BaseModel):
 
 
 class VehicleProfile(BaseModel):
-    """Vehículo identificado por VIN, con datos de NHTSA vPIC y calibración de odómetro."""
+    """Vehicle identified by VIN, with NHTSA vPIC data and odometer calibration."""
 
     vin: str
     year: int | None = None

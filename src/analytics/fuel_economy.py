@@ -1,16 +1,15 @@
-"""Consumo de combustible por viaje (km/L) y su tendencia.
+"""Fuel consumption per trip (km/L) and its trend.
 
-Con las muestras grabadas de una sesión se integra la distancia (velocidad 010D) y el combustible:
+From a session's recorded samples it integrates distance (speed 010D) and fuel:
 
-1. ``015E`` consumo en L/h, si la ECU lo da (el dato más directo);
-2. si no, ``0110`` flujo de aire MAF: combustible = aire / (14.7 · λ) / densidad de la gasolina;
-3. si no, se estima el aire con ``010B`` presión del múltiple (MAP), rpm, temperatura de admisión y la
-   cilindrada (método «speed-density», eficiencia volumétrica 85 %). Es una ESTIMACIÓN (±15 %): sirve
-   para comparar viajes del mismo auto, no como dato absoluto.
+1. ``015E`` consumption in L/h, if the ECU provides it (the most direct value);
+2. otherwise ``0110`` MAF air flow: fuel = air / (14.7 · λ) / gasoline density;
+3. otherwise the air is estimated from ``010B`` manifold pressure (MAP), rpm, intake temperature and
+   displacement ("speed-density" method, 85 % volumetric efficiency). It is an ESTIMATE (±15 %): useful
+   to compare trips of the same car, not as an absolute figure.
 
-Las correcciones de combustible (STFT+LTFT) ajustan el resultado cuando existen. Una caída fuerte de
-km/L frente a viajes parecidos suele anunciar una falla (termostato, sensor O2, frenos que arrastran,
-llantas bajas…).
+Fuel corrections (STFT+LTFT) adjust the result when available. A sharp drop in km/L versus similar
+trips often announces a fault (thermostat, O2 sensor, dragging brakes, low tires…).
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ VOLUMETRIC_EFFICIENCY = 0.85
 R_AIR = 287.05
 MAX_STEP_S = 5.0
 MIN_TRIP_KM = 1.0
-TREND_DROP = 0.15            # 15 % peor que viajes parecidos ⇒ aviso
+TREND_DROP = 0.15            # 15 % worse than similar trips ⇒ notice
 TREND_MIN_TRIPS = 3
 
 Method = Literal["fuel_rate", "maf", "map_estimate"]
@@ -48,7 +47,7 @@ class TripEconomy:
     fuel_l: float
     duration_min: float
     avg_speed_kmh: float
-    idle_share: float           # fracción del tiempo detenido con el motor encendido
+    idle_share: float           # fraction of the time stopped with the engine running
     kind: DriveKind
     method: Method
 
@@ -65,7 +64,7 @@ class TripEconomy:
 class EconomyTrend:
     latest: TripEconomy
     baseline_km_per_l: float
-    change: float               # -0.2 = 20 % peor
+    change: float               # -0.2 = 20 % worse
     alert: bool
     text: str
 
@@ -85,7 +84,7 @@ def _fuel_lph(series: dict[str, Series], t: float, method: Method, displacement_
         if map_kpa is None or rpm is None or displacement_l is None:
             return None
         temp_k = (iat if iat is not None else 30.0) + 273.15
-        # aire (g/s) = P · V_cilindrada · (rpm/60/2) · VE / (R · T)
+        # air (g/s) = P · V_displacement · (rpm/60/2) · VE / (R · T)
         air_gps = (map_kpa * 1000 * displacement_l / 1000 * rpm / 120 * VOLUMETRIC_EFFICIENCY) / (R_AIR * temp_k) * 1000
     if air_gps is None:
         return None
@@ -107,7 +106,7 @@ def pick_method(keys: set[str], displacement_l: float | None) -> Method | None:
 
 def trip_economy(samples: Sequence[PIDReading], displacement_l: float | None, session_id: int | None = None,
                  started_at: str | None = None) -> TripEconomy | None:
-    """km/L de una sesión, o None si no hay velocidad, combustible o recorrido suficiente."""
+    """km/L of a session, or None if speed, fuel or enough distance is missing."""
     series, duration = build_series([s for s in samples if not s.key.startswith("X:")])
     speed = series.get(VSS)
     method = pick_method(set(series), displacement_l)
@@ -141,7 +140,7 @@ def trip_economy(samples: Sequence[PIDReading], displacement_l: float | None, se
 
 
 def vehicle_trips(db: Database, vin: str, displacement_l: float | None, limit: int = 60) -> list[TripEconomy]:
-    """Viajes grabados del auto con consumo calculable, del más viejo al más reciente."""
+    """Recorded trips of the car with computable consumption, oldest to newest."""
     sessions = [s for s in db.list_sessions(limit=limit) if s.vin == vin and s.ended_at is not None]
     trips = []
     for s in sorted(sessions, key=lambda r: r.started_at):
@@ -152,7 +151,7 @@ def vehicle_trips(db: Database, vin: str, displacement_l: float | None, limit: i
 
 
 def trend(trips: Sequence[TripEconomy]) -> EconomyTrend | None:
-    """Compara el último viaje con la mediana de los anteriores del mismo tipo (o de todos si faltan)."""
+    """Compare the last trip with the median of earlier ones of the same type (or of all if there are too few)."""
     if len(trips) < 2 or trips[-1].km_per_l is None:
         return None
     latest = trips[-1]

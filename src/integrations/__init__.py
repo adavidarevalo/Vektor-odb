@@ -1,1 +1,1 @@
-"""Clientes de servicios públicos externos (NHTSA)."""
+"""Clients for external public services (NHTSA)."""

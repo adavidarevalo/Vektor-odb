@@ -1,4 +1,4 @@
-"""Cliente NHTSA (vPIC + recalls) con httpx.MockTransport: sin red real. VINs y respuestas inventados."""
+"""NHTSA client (vPIC + recalls) with httpx.MockTransport: no real network. Made-up VINs and responses."""
 
 from __future__ import annotations
 
@@ -76,10 +76,10 @@ class ClientTests(unittest.TestCase):
         self.assertEqual((d["displacement_l"], d["cylinders"], d["engine_hp"]), (1.5, 4, 192.0))
         self.assertEqual(d["transmission_style"], "Continuously Variable Transmission (CVT)")
         self.assertEqual(d["drive_type"], "FWD/Front-Wheel Drive")
-        self.assertIsNone(d["series"])                         # vacío → None
+        self.assertIsNone(d["series"])                         # empty → None
         self.assertIsNone(d["transmission_speeds"])
         self.assertFalse(result.from_cache)
-        self.assertEqual(result.raw["EngineModel"], "L15BE")   # el crudo queda para depurar
+        self.assertEqual(result.raw["EngineModel"], "L15BE")   # the raw data stays for debugging
         request = self.requests[0]
         self.assertIn("/DecodeVinValuesExtended/" + VIN, request.url.path)
         self.assertEqual(request.url.params["modelyear"], "2020")
@@ -91,10 +91,10 @@ class ClientTests(unittest.TestCase):
         for bad in ("", "   ", "ABC", "1HGCV2F3XLA01234O"):
             with self.assertRaises(InvalidVINError):
                 self.client().decode_vin(bad)
-        self.assertEqual(self.requests, [])                    # nunca llegaron a la red
+        self.assertEqual(self.requests, [])                    # never reached the network
         with self.assertRaisesRegex(InvalidVINError, "no está registrado"):
             self.client().decode_vin(VIN)
-        self.assertIsNone(self.db.nhtsa_vin_cache_get(VIN))    # lo inválido no se guarda
+        self.assertIsNone(self.db.nhtsa_vin_cache_get(VIN))    # invalid data is not stored
 
     def test_error_code_with_data_is_a_warning(self) -> None:
         row = dict(VPIC_OK["Results"][0], ErrorCode="1", ErrorText="1 - Check Digit (9th position) does not calculate")
@@ -111,7 +111,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(len(self.requests), 1)
         payload, fetched, _ = self.db.nhtsa_vin_cache_get(VIN) or (None, None, None)
         assert fetched is not None
-        self.db.nhtsa_vin_cache_put(VIN, payload, fetched, utcnow() - timedelta(days=1))   # vencida
+        self.db.nhtsa_vin_cache_put(VIN, payload, fetched, utcnow() - timedelta(days=1))   # expired
         self.responses = [httpx.ConnectError("sin red")]
         stale = self.client(max_retries=1).decode_vin(VIN)
         self.assertTrue(stale.from_cache and stale.stale)
@@ -120,7 +120,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(len(self.sleeps), 1)
         offline = NHTSAClient(self.db, client=self.http, offline=True).decode_vin(VIN)
         self.assertTrue(offline.stale)
-        self.assertEqual(len(self.requests), 3)                # offline no pidió nada
+        self.assertEqual(len(self.requests), 3)                # offline requested nothing
         self.assertEqual(self.client().invalidate(vin=VIN), 1)
         self.assertIsNone(self.db.nhtsa_vin_cache_get(VIN))
 
@@ -128,8 +128,8 @@ class ClientTests(unittest.TestCase):
         self.responses = [httpx.Response(503)]
         with self.assertRaisesRegex(NHTSAUnavailableError, "Sin datos"):
             self.client(max_retries=2).decode_vin(VIN)
-        self.assertEqual(self.sleeps, [0.5, 1.0])              # backoff exponencial
-        self.db.put_vin_cache(VIN, {"make": "HONDA"}, VPIC_OK, "0")   # la que guardó la identificación del auto
+        self.assertEqual(self.sleeps, [0.5, 1.0])              # exponential backoff
+        self.db.put_vin_cache(VIN, {"make": "HONDA"}, VPIC_OK, "0")   # the one stored by the car identification
         legacy = self.client(max_retries=0).decode_vin(VIN)
         self.assertTrue(legacy.stale)
         self.assertEqual(legacy.decoded["drive_type"], "FWD/Front-Wheel Drive")
@@ -141,10 +141,10 @@ class ClientTests(unittest.TestCase):
         self.client(max_retries=3).decode_vin(VIN)
         self.assertEqual(self.sleeps, [3.0, 10.0])
         self.responses = [httpx.Response(404)]
-        fallback = self.client(max_retries=3).decode_vin(VIN, force=True)   # hay copia: se usa, marcada vencida
+        fallback = self.client(max_retries=3).decode_vin(VIN, force=True)   # there is a copy: used, marked as expired
         self.assertTrue(fallback.stale)
         self.assertIn("HTTP 404", fallback.error or "")
-        self.assertEqual(len(self.sleeps), 2)                  # un 404 no se reintenta
+        self.assertEqual(len(self.sleeps), 2)                  # a 404 is not retried
 
     # ------------------------------------------------------------------ recalls
     def test_recalls_empty_list(self) -> None:

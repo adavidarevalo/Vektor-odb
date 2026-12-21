@@ -1,22 +1,22 @@
-"""NHTSA: recalls, quejas de usuarios y comunicaciones del fabricante (TSBs) como **pistas** acotadas.
+"""NHTSA: recalls, owner complaints and manufacturer communications (TSBs) as bounded **leads**.
 
-Fuentes (todas públicas):
+Sources (all public):
 
-- Recalls: ``api.nhtsa.gov/recalls/recallsByVehicle`` (año + marca + modelo).
-- Quejas: ``api.nhtsa.gov/complaints/complaintsByVehicle`` (año + marca + modelo; un modelo popular tiene
-  cientos o miles).
-- TSBs / Manufacturer Communications: NHTSA **no** publica una API por vehículo; sólo archivos masivos por
-  quinquenio (``static.nhtsa.gov/odi/ffdd/tsbs/TSBS_RECEIVED_2015-2019.zip``, ~33 MB comprimido, ~880 MB TSV).
-  `import_tsbs` los lee por streaming, filtra por marca y guarda una fila por boletín y vehículo.
+- Recalls: ``api.nhtsa.gov/recalls/recallsByVehicle`` (year + make + model).
+- Complaints: ``api.nhtsa.gov/complaints/complaintsByVehicle`` (year + make + model; a popular model has
+  hundreds or thousands).
+- TSBs / Manufacturer Communications: NHTSA does **not** publish a per-vehicle API; only bulk files per
+  five-year period (``static.nhtsa.gov/odi/ffdd/tsbs/TSBS_RECEIVED_2015-2019.zip``, ~33 MB zipped, ~880 MB TSV).
+  `import_tsbs` streams them, filters by make and stores one row per bulletin and vehicle.
 
-Las consultas de recalls y quejas se cachean en SQLite (``nhtsa_cache``, vigencia de 7 días). Sin red se usa
-la caché aunque esté vencida y el resumen lo indica.
+Recall and complaint queries are cached in SQLite (``nhtsa_cache``, valid for 7 days). Without a network the
+cache is used even if expired, and the summary says so.
 
-El resumen (`summarize`) es deliberadamente pequeño. Incluye como máximo `limit` ítems por categoría, con
-textos recortados y priorizados por relación con los DTC activos: primero los que mencionan el código
-literalmente, después los que coinciden en sistema o síntomas, y por último el componente. Las quejas
-públicas son ruidosas (mal descritas, mezclan motorizaciones), así que se descartan las muy cortas y las
-repetidas, y nada se presenta como causa.
+The summary (`summarize`) is deliberately small. It includes at most `limit` items per category, with
+trimmed texts prioritized by their relation to the active DTCs: first those mentioning the code
+literally, then those matching the system or symptoms, and finally the component. Public complaints
+are noisy (badly described, mixing engines), so very short and repeated ones are dropped,
+and nothing is presented as a cause.
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ log = logging.getLogger(__name__)
 
 NHTSA_COMPLAINTS_URL = "https://api.nhtsa.gov/complaints/complaintsByVehicle"
 NHTSA_TSB_URL = "https://static.nhtsa.gov/odi/ffdd/tsbs/TSBS_RECEIVED_{period}.zip"
-TSB_FIRST_YEAR = 1995          # primer quinquenio que publica NHTSA (1995-1999)
-ALL_MAKES = "*"                # en nhtsa_tsb_makes: se importaron todas las marcas
+TSB_FIRST_YEAR = 1995          # first five-year period published by NHTSA (1995-1999)
+ALL_MAKES = "*"                # in nhtsa_tsb_makes: all makes were imported
 CACHE_TTL = timedelta(days=7)
 DEFAULT_LIMIT = 5
 SNIPPET_CHARS = 160
@@ -67,12 +67,12 @@ class NHTSAError(RuntimeError):
     pass
 
 
-# ---------------------------------------------------------------------------- relevancia DTC → texto
+# ---------------------------------------------------------------------------- DTC → text relevance
 @dataclass(frozen=True)
 class _Topic:
-    pattern: re.Pattern[str]            # se busca en «código + título OBDex»
-    keywords: tuple[str, ...]           # se buscan en el texto de quejas/TSBs (minúsculas)
-    components: tuple[str, ...]         # fragmentos de componentes NHTSA
+    pattern: re.Pattern[str]            # searched in "code + OBDex title"
+    keywords: tuple[str, ...]           # searched in the text of complaints/TSBs (lowercase)
+    components: tuple[str, ...]         # fragments of NHTSA components
 
 
 _TOPICS: tuple[_Topic, ...] = (
@@ -146,7 +146,7 @@ class _Relevance:
 
 
 def _snippet(text: str, keywords: Iterable[str], limit: int = SNIPPET_CHARS) -> str:
-    """Recorta alrededor de la primera coincidencia (o el inicio) sin cortar palabras a la mitad."""
+    """Trim around the first match (or the start) without cutting words in half."""
     clean = re.sub(r"\s+", " ", text).strip()
     if len(clean) <= limit:
         return clean
@@ -160,7 +160,7 @@ def _snippet(text: str, keywords: Iterable[str], limit: int = SNIPPET_CHARS) -> 
 
 
 def _iso_date(value: Any, day_first: bool) -> str | None:
-    """NHTSA usa dd/mm/aaaa en recalls y mm/dd/aaaa en quejas → 'aaaa-mm-dd'."""
+    """NHTSA uses dd/mm/yyyy in recalls and mm/dd/yyyy in complaints → 'yyyy-mm-dd'."""
     match = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", str(value or "").strip())
     if not match:
         return str(value) if value else None
@@ -169,16 +169,16 @@ def _iso_date(value: Any, day_first: bool) -> str | None:
     return f"{year}-{int(month):02d}-{int(day):02d}"
 
 
-# «Honda (American Honda Motor Co.) is recalling certain 2019 … vehicles.»: lista de modelos, no aporta.
+# "Honda (American Honda Motor Co.) is recalling certain 2019 … vehicles.": list of models, adds nothing.
 _RECALL_BOILERPLATE = re.compile(r"^.{0,80}?\bis recalling\b.*?\bvehicles?\b[^.]*\.\s*", re.IGNORECASE | re.DOTALL)
-RELEVANT_SCORE = 5      # con DTCs: 2+ coincidencias de síntoma, o síntoma + mismo sistema, o el código literal
+RELEVANT_SCORE = 5      # with DTCs: 2+ symptom matches, or symptom + same system, or the literal code
 
 
 def _norm(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip().upper()
 
 
-# ---------------------------------------------------------------------------- servicio
+# ---------------------------------------------------------------------------- service
 class NHTSAService:
     def __init__(self, db: Database, *, recalls_url: str = NHTSA_RECALLS_URL,
                  complaints_url: str = NHTSA_COMPLAINTS_URL, timeout_s: float = 10.0, offline: bool = False,
@@ -188,11 +188,11 @@ class NHTSAService:
         self._timeout = timeout_s
         self.offline = offline
         self._client = client
-        # Recalls: misma caché y reintentos que «Mi auto» (integrations.nhtsa_client).
+        # Recalls: same cache and retries as "Mi auto" (integrations.nhtsa_client).
         self.api = NHTSAClient(db, timeout_s=timeout_s, max_retries=max_retries, offline=offline, client=client,
                                recalls_url=recalls_url)
 
-    # ------------------------------------------------------------------ recalls y quejas (API + caché)
+    # ------------------------------------------------------------------ recalls and complaints (API + cache)
     def _get(self, url: str, params: dict[str, str]) -> Any:
         self.api.offline = self.offline
         return self.api.get_json(url, params, "quejas")
@@ -220,7 +220,7 @@ class NHTSAService:
 
     def fetch(self, kind: NHTSAKind, make: str, model: str, year: int,
               force: bool = False) -> tuple[list[dict[str, Any]], NHTSAFetchResult]:
-        """Caché vigente → API → caché vencida. Nunca lanza por falta de red: lo informa en el resultado."""
+        """Fresh cache → API → expired cache. Never raises for lack of network: the result says so."""
         if kind == "recalls":
             return self._fetch_recalls(make, model, year, force)
         make, model = _norm(make), _norm(model)
@@ -235,7 +235,7 @@ class NHTSAService:
         try:
             data = self._get(self._urls[kind], params)
         except (httpx.HTTPError, ValueError, NHTSAClientError) as exc:
-            log.info("NHTSA %s no disponible: %s", kind, exc)
+            log.info("NHTSA %s not available: %s", kind, exc)
             if cached is not None:
                 return cached[1], NHTSAFetchResult(kind=kind, items=len(cached[1]), from_cache=True, stale=True,
                                                    fetched_at=cached[0], error=str(exc) or type(exc).__name__)
@@ -246,7 +246,7 @@ class NHTSAService:
         return items, NHTSAFetchResult(kind=kind, items=len(items), from_cache=False, fetched_at=utcnow())
 
     def vin_spec(self, vin: str | None) -> dict[str, Any] | None:
-        """Ficha vPIC guardada para ese VIN (sólo caché, sin red): la usa el snapshot del copiloto."""
+        """vPIC sheet stored for that VIN (cache only, no network): used by the copilot's snapshot."""
         if not vin:
             return None
         cached = self._db.nhtsa_vin_cache_get(vin.strip().upper())
@@ -264,14 +264,14 @@ class NHTSAService:
         return items, NHTSAFetchResult(kind="recalls", items=len(items), from_cache=result.from_cache,
                                        stale=result.stale, fetched_at=result.fetched_at, error=result.error)
 
-    # ------------------------------------------------------------------ TSBs (archivos masivos)
+    # ------------------------------------------------------------------ TSBs (bulk files)
     @staticmethod
     def tsb_url(period: str) -> str:
         return NHTSA_TSB_URL.format(period=period)
 
     @staticmethod
     def periods_for(year: int, now: int | None = None) -> list[str]:
-        """Quinquenios en los que se pudieron publicar TSBs de un año modelo (desde el año anterior)."""
+        """Five-year periods in which TSBs for a model year may have been published (from the year before)."""
         last = now or datetime.now().year
         first = max(TSB_FIRST_YEAR, year - 1)
         starts = sorted({s - (s % 5) for s in range(first, last + 1)})
@@ -279,7 +279,7 @@ class NHTSAService:
 
     @classmethod
     def all_periods(cls, now: int | None = None) -> list[str]:
-        """Todos los quinquenios que NHTSA pudo publicar, de 1995-1999 al actual."""
+        """Every five-year period NHTSA may have published, from 1995-1999 to the current one."""
         return cls.periods_for(TSB_FIRST_YEAR + 1, now)
 
     def download_tsbs(self, period: str, target_dir: Path) -> Path:
@@ -306,7 +306,7 @@ class NHTSAService:
 
     @staticmethod
     def _decode(line: bytes) -> str:
-        """Los archivos son UTF-8 (comillas tipográficas, guiones largos); por si alguna fila no lo es, latin-1."""
+        """The files are UTF-8 (typographic quotes, long dashes); in case some row is not, latin-1."""
         try:
             return line.decode("utf-8")
         except UnicodeDecodeError:
@@ -326,10 +326,10 @@ class NHTSAService:
 
     def import_tsbs(self, path: Path, makes: Iterable[str] | None = None, models: Iterable[str] | None = None,
                     progress: Any = None) -> int:
-        """Importa un archivo TSBS_RECEIVED_*.zip/.txt (14 columnas, TSV) filtrando por marca/modelo.
+        """Import a TSBS_RECEIVED_*.zip/.txt file (14 columns, TSV) filtering by make/model.
 
-        Una comunicación con varios componentes viene repetida; se guarda una fila por boletín y vehículo con
-        los componentes unidos. Devuelve cuántas filas (boletín × vehículo) quedaron en la base.
+        A communication with several components comes repeated; one row per bulletin and vehicle is stored with
+        the components joined. Returns how many rows (bulletin × vehicle) ended up in the database.
         """
         make_set = {_norm(m) for m in makes or []}
         model_set = {_norm(m) for m in models or []}
@@ -378,11 +378,11 @@ class NHTSAService:
                          comm_type=r["comm_type"], components=r["components"], summary=r["summary"])
                 for r in self._db.nhtsa_tsbs_for(_norm(make), _norm(model), year)]
 
-    # ------------------------------------------------------------------ resumen acotado
+    # ------------------------------------------------------------------ bounded summary
     def summarize(self, make: str, model: str, year: int, dtcs: Sequence[str] = (),
                   dtc_titles: dict[str, str] | None = None, limit: int = DEFAULT_LIMIT,
                   fetch: bool = True) -> VehicleSafetyContext:
-        """Bloque compacto para la IA y la CLI: máximo `limit` ítems por categoría, priorizados por los DTC."""
+        """Compact block for the AI and the CLI: at most `limit` items per category, prioritized by the DTCs."""
         relevance = _Relevance.from_dtcs(dtcs, dtc_titles)
         context = VehicleSafetyContext(vehicle=f"{year} {_norm(make)} {_norm(model)}")
         data: dict[NHTSAKind, list[dict[str, Any]]] = {}
@@ -404,7 +404,7 @@ class NHTSAService:
 
         recalls = [NHTSARecall.model_validate(r) for r in data["recalls"]]
         context.recalls_total = len(recalls)
-        # Con DTCs: sólo los recalls relacionados (o «no conducir»); sin DTCs: los más recientes. El resto se cuenta.
+        # With DTCs: only related recalls (or "do not drive"); without DTCs: the most recent. The rest are counted.
         scored_recalls = sorted(((relevance.score(r.summary, r.component), r) for r in recalls),
                                 key=lambda x: (x[1].park_it, x[0][0], x[1].report_date or ""), reverse=True)
         for (score, why), r in scored_recalls:
@@ -426,10 +426,10 @@ class NHTSAService:
         ranked: list[tuple[int, NHTSAComplaint, str | None]] = []
         for c in complaints:
             if len(c.summary) < MIN_COMPLAINT_CHARS:
-                continue            # quejas vacías o de una línea: ruido
+                continue            # empty or one-line complaints: noise
             fingerprint = re.sub(r"\W+", "", c.summary.lower())[:80]
             if fingerprint in seen:
-                continue            # duplicadas (mismo texto enviado varias veces)
+                continue            # duplicates (same text submitted several times)
             seen.add(fingerprint)
             score, why = relevance.score(c.summary, ",".join(c.components))
             if c.crash or c.fire or c.injuries or c.deaths:
@@ -451,13 +451,13 @@ class NHTSAService:
                              key=lambda x: (x[0][0], x[1].date or ""), reverse=True)
         documents: set[str] = set()
         for (score, why), t in ranked_tsbs:
-            # Con DTCs: sólo lo relacionado. Sin DTCs: los 3 más recientes, como referencia general.
+            # With DTCs: only what is related. Without DTCs: the 3 most recent, as a general reference.
             if len(context.tsbs_relevant) >= (limit if relevance.codes else 3) or (
                     relevance.codes and score < RELEVANT_SCORE):
                 break
             base_id = re.sub(r"[^A-Z0-9]", "", t.document_id.upper())
             if base_id in documents:
-                continue        # revisiones del mismo boletín: basta la más reciente
+                continue        # revisions of the same bulletin: the most recent is enough
             documents.add(base_id)
             context.tsbs_relevant.append(SafetyItem(
                 ref=f"TSB {t.document_id}", component=(t.components or "").split(" | ")[0].title() or None,

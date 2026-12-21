@@ -1,6 +1,6 @@
-"""Identificación del vehículo conectado, compartida por el CLI y la app de escritorio.
+"""Identification of the connected vehicle, shared by the CLI and the desktop app.
 
-VIN (0902) → perfil guardado con capacidades en caché, o interrogación de bitmaps → NHTSA/caché.
+VIN (0902) → stored profile with cached capabilities, or bitmap interrogation → NHTSA/cache.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
-"""Modelos de la Fase 4: perfiles declarativos de DIDs (UDS/KWP), tramas CAN, notas técnicas
-por vehículo y comparación de sesiones."""
+"""Phase 4 models: declarative DID profiles (UDS/KWP), CAN frames, technical notes
+per vehicle and session comparison."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .vehicle import utcnow
 
-# ============================================================================ fórmulas seguras
+# ============================================================================ safe formulas
 FORMULA_VARIABLES = frozenset("ABCDEFGH") | {"N", "X"}
 FORMULA_FUNCTIONS = frozenset({"s8", "s16", "u16", "u24", "u32", "bit", "min", "max", "abs", "round"})
 _ALLOWED_NODES: tuple[type[ast.AST], ...] = (
@@ -24,8 +24,8 @@ _ALLOWED_NODES: tuple[type[ast.AST], ...] = (
 
 
 def check_formula(formula: str) -> ast.Expression:
-    """Valida que la fórmula sólo use aritmética, bytes A..H, N, X y funciones permitidas.
-    Nunca se ejecuta código arbitrario: el AST se inspecciona nodo por nodo."""
+    """Validate that the formula only uses arithmetic, bytes A..H, N, X and allowed functions.
+    Arbitrary code is never executed: the AST is inspected node by node."""
     try:
         tree = ast.parse(formula.strip(), mode="eval")
     except SyntaxError as exc:
@@ -54,9 +54,9 @@ def _norm_header(value: str) -> str:
     return cleaned
 
 
-# ============================================================================ perfiles de DIDs
+# ============================================================================ DID profiles
 class VehicleMatch(BaseModel):
-    """Criterio para aplicar un perfil. Campos vacíos = no restringen."""
+    """Criteria for applying a profile. Empty fields = no restriction."""
 
     vin_prefixes: list[str] = Field(default_factory=list, description="WMI/VDS: '5FNYF6H5'")
     makes: list[str] = Field(default_factory=list)
@@ -154,13 +154,13 @@ class DIDDefinition(BaseModel):
 
 
 def signal_id(module: ModuleSpec, did: DIDDefinition) -> str:
-    """Identidad estable de una señal en un auto: header + petición + key (no cambia al recargar el perfil)."""
+    """Stable identity of a signal on a car: header + request + key (does not change when the profile is reloaded)."""
     tx = (did.tx_header or module.tx_header).upper()
     return f"{tx}:{did.request_hex}:{did.key}"
 
 
 class VehicleProfileSpec(BaseModel):
-    """Archivo de perfil (YAML/JSON) con módulos y DIDs para un vehículo o familia."""
+    """Profile file (YAML/JSON) with modules and DIDs for a vehicle or family."""
 
     schema_version: Literal[1] = 1
     name: str
@@ -207,17 +207,17 @@ class ExtendedReading(BaseModel):
     status: DIDStatusKind = "ok"
     detail: str | None = None
     timestamp: datetime = Field(default_factory=utcnow)
-    uncorrected: float | None = None          # valor antes de la calibración local de este VIN
-    calibrated: bool = False                  # se aplicó una corrección medida por el técnico en este auto
+    uncorrected: float | None = None          # value before this VIN's local calibration
+    calibrated: bool = False                  # a correction measured by the technician on this car was applied
 
     @property
     def sample_key(self) -> str:
-        """Clave con la que la lectura viaja junto a los PIDs en vivo ('X:atf_temp')."""
+        """Key under which the reading travels with the live PIDs ('X:atf_temp')."""
         return f"X:{self.key}"
 
 
 class ExtendedSummary(BaseModel):
-    """Resumen por DID para el snapshot (compacto)."""
+    """Per-DID summary for the snapshot (compact)."""
 
     key: str
     name: str
@@ -232,9 +232,9 @@ class ExtendedSummary(BaseModel):
     expected_min: float | None = None
     expected_max: float | None = None
     out_of_range: bool = False
-    source: str | None = None                 # 'obdb' = definición comunitaria
-    verified: bool = True                     # False: la escala no está confirmada en este auto
-    verification: str | None = None           # «verificada el … con manómetro: leía 30, real 32 → × 1.067»
+    source: str | None = None                 # 'obdb' = community definition
+    verified: bool = True                     # False: the scale is not confirmed on this car
+    verification: str | None = None           # "verified on … with a pressure gauge: read 30, actual 32 → × 1.067"
 
 
 # ============================================================================ CAN
@@ -279,7 +279,7 @@ class CanCaptureSummary(BaseModel):
     anomalies: list[str] = Field(default_factory=list)
 
 
-# ============================================================================ notas por vehículo
+# ============================================================================ notes per vehicle
 NoteCategory = Literal["note", "measurement", "procedure", "repair", "pinout", "file", "bulletin"]
 
 
@@ -311,7 +311,7 @@ class VehicleNote(BaseModel):
 
 
 class NoteContext(BaseModel):
-    """Nota resumida que viaja en el snapshot hacia Claude."""
+    """Summarized note that travels to Claude in the snapshot."""
 
     id: int
     category: NoteCategory
@@ -324,7 +324,7 @@ class NoteContext(BaseModel):
     reason: str = Field(description="Por qué se adjuntó: fijada, seleccionada, relevante a P0171…")
 
 
-# ============================================================================ comparación
+# ============================================================================ comparison
 Assessment = Literal["better", "worse", "same", "n/a"]
 
 

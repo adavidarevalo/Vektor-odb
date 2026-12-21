@@ -1,7 +1,7 @@
-"""Monitor de bus CAN (Fase 4): filtros, ring buffer acotado y refresco con throttle.
+"""CAN bus monitor (Phase 4): filters, bounded ring buffer and throttled refresh.
 
-La captura corre en el hilo de control del vLinker; esta vista NO recibe una señal por trama:
-un QTimer consulta `CANSniffer.view()` 4 veces por segundo y pinta como máximo 200 tramas.
+The capture runs in the vLinker control thread; this view does NOT get one signal per frame:
+a QTimer polls `CANSniffer.view()` 4 times per second and paints at most 200 frames.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ TAIL = 200
 
 def _set_cell(table: QTableWidget, row: int, col: int, text: str, mono: bool = False, right: bool = False,
               color: str | None = None) -> None:
-    """Reutiliza el item existente: crear 1 000 items 4 veces por segundo es lo que congelaba la vista."""
+    """Reuses the existing item: creating 1,000 items 4 times per second is what froze the view."""
     item = table.item(row, col)
     if item is None:
         item = _item(text, mono, right)
@@ -55,10 +55,10 @@ def _set_cell(table: QTableWidget, row: int, col: int, text: str, mono: bool = F
 
 
 def _fit_columns_once(table: QTableWidget) -> None:
-    """Ajusta las columnas al contenido UNA vez (con datos) y luego las deja fijas y redimensionables.
+    """Fit the columns to the content ONCE (with data) and then leave them fixed and resizable.
 
-    `ResizeToContents` recalcula todas las filas en cada cambio de celda: con ~300 tramas/s la
-    vista tardaba 5-18 s por refresco y Ubuntu marcaba la app como «no responde».
+    `ResizeToContents` recomputes every row on each cell change: at ~300 frames/s the
+    view took 5-18 s per refresh and Ubuntu marked the app as "not responding".
     """
     if table.property("fitted") or table.rowCount() == 0:
         return
@@ -104,7 +104,7 @@ class CanView(QWidget):
         live_layout.setSpacing(12)
         live_layout.addWidget(self._build_controls())
         live_layout.addLayout(self._build_kpis())
-        splitter = QSplitter(Qt.Orientation.Vertical)       # una tabla sobre la otra: no suman ancho
+        splitter = QSplitter(Qt.Orientation.Vertical)       # one table above the other: widths do not add up
         splitter.setChildrenCollapsible(False)
         splitter.addWidget(self._build_ids())
         splitter.addWidget(self._build_frames())
@@ -119,7 +119,7 @@ class CanView(QWidget):
         layout.addWidget(self.sections, 1)
         self._sync_buttons()
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_controls(self) -> Card:
         card = Card("Monitor del bus CAN · vLinker FS (ATMA)")
         self.state_badge = Badge("detenido", "na")
@@ -234,7 +234,7 @@ class CanView(QWidget):
         card.body.addWidget(muted("Doble clic en una captura para exportarla a CSV.", dim=True))
         return card
 
-    # ------------------------------------------------------------------ acciones
+    # ------------------------------------------------------------------ actions
     def _start(self) -> None:
         self.start_requested.emit(self.filter_edit.text().strip(), float(self.duration_spin.value()),
                                   int(self.buffer_spin.value()))
@@ -288,9 +288,9 @@ class CanView(QWidget):
             for c, value in enumerate(values):
                 self.saved_table.setItem(r, c, _item(str(value)))
         if rows:
-            self.saved_table.resizeColumnsToContents()   # se llena rara vez: ajustar aquí es barato
+            self.saved_table.resizeColumnsToContents()   # rarely filled: fitting here is cheap
 
-    # ------------------------------------------------------------------ estado
+    # ------------------------------------------------------------------ state
     def set_connected(self, connected: bool) -> None:
         self._connected = connected
         self._sync_buttons()

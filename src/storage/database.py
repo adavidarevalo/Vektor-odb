@@ -1,8 +1,8 @@
-"""Persistencia SQLite de Vektor OBD: esquema + repositorio thread-safe.
+"""SQLite persistence of Vektor OBD: schema + thread-safe repository.
 
-Una única conexión (check_same_thread=False) protegida por un lock: la usan el hilo
-principal del CLI y el hilo escritor de SessionLogger. WAL permite lecturas concurrentes
-desde otras herramientas (sqlite3 CLI, futuras UIs) mientras se graba telemetría.
+A single connection (check_same_thread=False) protected by a lock: it is used by the CLI's main
+thread and SessionLogger's writer thread. WAL allows concurrent reads from
+other tools (sqlite3 CLI, future UIs) while telemetry is being recorded.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS vehicles (
     fuel_type                     TEXT,
     protocol                      TEXT,
     supported_pids_json           TEXT,      -- ECUCapabilities serializado (mode01, mode09, ecus, bitmaps)
-    odometer_base_km              REAL,      -- odómetro real al último borrado de códigos
+    odometer_base_km              REAL,      -- actual odometer at the last code clear
     last_distance_since_clear_km  REAL,      -- último valor visto de 0131 (detecta borrados)
     created_at                    TEXT NOT NULL,
     updated_at                    TEXT NOT NULL
@@ -53,8 +53,8 @@ CREATE TABLE IF NOT EXISTS vehicles (
 
 CREATE TABLE IF NOT EXISTS vin_cache (
     vin           TEXT PRIMARY KEY CHECK (length(vin) = 17),
-    decoded_json  TEXT NOT NULL,             -- campos normalizados (year, make, model, ...)
-    raw_json      TEXT NOT NULL,             -- respuesta completa de NHTSA vPIC
+    decoded_json  TEXT NOT NULL,             -- normalized fields (year, make, model, ...)
+    raw_json      TEXT NOT NULL,             -- full NHTSA vPIC response
     error_code    TEXT,
     fetched_at    TEXT NOT NULL
 );
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS dtc_events (
 CREATE INDEX IF NOT EXISTS idx_dtc_vin_ts ON dtc_events(vin, ts);
 """
 
-# Fase 2: copiloto de diagnóstico con Claude.
+# Phase 2: diagnostic copilot with Claude.
 SCHEMA_V2_SQL = """
 CREATE TABLE IF NOT EXISTS ai_conversations (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -116,8 +116,8 @@ CREATE TABLE IF NOT EXISTS ai_messages (
     conversation_id  INTEGER NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE,
     role             TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
     kind             TEXT NOT NULL CHECK (kind IN ('analysis_request', 'analysis', 'question', 'answer')),
-    text             TEXT NOT NULL,          -- texto legible (pregunta, JSON de la tarjeta o Markdown)
-    content_json     TEXT NOT NULL,          -- bloques exactos de la API para re-enviar el historial
+    text             TEXT NOT NULL,          -- readable text (question, card JSON or Markdown)
+    content_json     TEXT NOT NULL,          -- exact API blocks to re-send the history
     input_tokens     INTEGER,
     output_tokens    INTEGER,
     created_at       TEXT NOT NULL
@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS ai_offline_queue (
     session_id              INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
     conversation_id         INTEGER REFERENCES ai_conversations(id) ON DELETE SET NULL,
     question                TEXT,
-    snapshot_json           TEXT,            -- congelado al momento de la consulta
+    snapshot_json           TEXT,            -- frozen at the time of the query
     attempts                INTEGER NOT NULL DEFAULT 0,
     last_error              TEXT,
     created_at              TEXT NOT NULL,
@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS ai_offline_queue (
 CREATE INDEX IF NOT EXISTS idx_ai_queue_status ON ai_offline_queue(status, id);
 """
 
-# Fase 3: marcadores de ruta ("Drop Marker") insertados durante una grabación.
+# Phase 3: route markers ("Drop Marker") inserted during a recording.
 SCHEMA_V3_SQL = """
 CREATE TABLE IF NOT EXISTS session_markers (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -154,7 +154,7 @@ CREATE INDEX IF NOT EXISTS idx_markers_session ON session_markers(session_id, ts
 """
 
 
-# Fase 4: DIDs extendidos (Mode 22/21), notas técnicas por vehículo (+FTS5) y capturas CAN.
+# Phase 4: extended DIDs (Mode 22/21), technical notes per vehicle (+FTS5) and CAN captures.
 SCHEMA_V4_SQL = """
 CREATE TABLE IF NOT EXISTS extended_readings (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -244,7 +244,7 @@ CREATE TABLE IF NOT EXISTS can_frames (
 """
 
 
-# v6: historial de pruebas de automonitoreo (Mode 06) para ver la tendencia entre lecturas.
+# v6: history of self-monitoring tests (Mode 06) to see the trend between readings.
 SCHEMA_V6_SQL = """
 CREATE TABLE IF NOT EXISTS monitor_results (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -264,7 +264,7 @@ CREATE INDEX IF NOT EXISTS idx_monitor_results_key ON monitor_results(vin, ecu, 
 """
 
 
-# v7: capa local OBDex (DTCs/PIDs genéricos, CC0) para describir códigos sin IA ni internet.
+# v7: local OBDex layer (generic DTCs/PIDs, CC0) to describe codes without AI or internet.
 SCHEMA_V7_SQL = """
 CREATE TABLE IF NOT EXISTS obdex_dtcs (
     code              TEXT PRIMARY KEY,
@@ -312,9 +312,9 @@ CREATE TABLE IF NOT EXISTS obdex_meta (
 """
 
 
-# v8: caché de NHTSA (recalls y quejas por año/marca/modelo) y comunicaciones del fabricante (TSBs)
-# importadas de los archivos masivos de NHTSA, para consultarlas sin red.
-# v9: marcas cuyos TSBs ya se importaron completos (para la precarga al detectar un auto nuevo).
+# v8: NHTSA cache (recalls and complaints by year/make/model) and manufacturer communications (TSBs)
+# imported from NHTSA's bulk files, to query them without a network.
+# v9: makes whose TSBs were already fully imported (for the preload when a new car is detected).
 SCHEMA_V9_SQL = """
 CREATE TABLE IF NOT EXISTS nhtsa_tsb_makes (
     make        TEXT PRIMARY KEY,
@@ -326,7 +326,7 @@ INSERT OR IGNORE INTO nhtsa_tsb_makes (make, imported_at, rows, files)
     SELECT make, strftime('%Y-%m-%dT%H:%M:%S', 'now'), COUNT(*), '(importación previa)' FROM nhtsa_tsbs GROUP BY make;
 """
 
-# v10: historial de revisiones (seguimiento de códigos), mantenimiento y pruebas de batería.
+# v10: check history (code tracking), maintenance and battery tests.
 SCHEMA_V10_SQL = """
 CREATE TABLE IF NOT EXISTS diagnostic_checks (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -336,7 +336,7 @@ CREATE TABLE IF NOT EXISTS diagnostic_checks (
     odometer_km      REAL,
     mil_on           INTEGER,
     dtcs_json        TEXT NOT NULL DEFAULT '[]',   -- [{"code","kind","module"}]
-    incomplete_json  TEXT NOT NULL DEFAULT '[]'    -- monitores incompletos (module_scan: módulos sin leer)
+    incomplete_json  TEXT NOT NULL DEFAULT '[]'    -- incomplete monitors (module_scan: modules not read)
 );
 CREATE INDEX IF NOT EXISTS idx_diagnostic_checks_vin_ts ON diagnostic_checks(vin, ts);
 
@@ -405,8 +405,8 @@ CREATE TABLE IF NOT EXISTS nhtsa_tsb_files (
 """
 
 
-# v11: el texto de cada boletín se guarda una sola vez (nhtsa_tsb_docs) y aparte los vehículos a los que aplica
-# (nhtsa_tsb_vehicles). Con todas las marcas, cada boletín se repetía ~19 veces: 1,9 GB contra unos 300 MB.
+# v11: each bulletin's text is stored only once (nhtsa_tsb_docs), and the vehicles it applies to separately
+# (nhtsa_tsb_vehicles). With every make, each bulletin was repeated ~19 times: 1.9 GB versus about 300 MB.
 SCHEMA_V11_SQL = """
 CREATE TABLE IF NOT EXISTS nhtsa_tsb_docs (
     nhtsa_id    INTEGER PRIMARY KEY,
@@ -430,8 +430,8 @@ INSERT OR IGNORE INTO nhtsa_tsb_vehicles (make, model, year, nhtsa_id, component
 DROP TABLE IF EXISTS nhtsa_tsbs;
 """
 
-# v12: revisiones de tipo «module_clear» (códigos borrados de un módulo, para avisar si vuelven). SQLite no
-# permite cambiar un CHECK: se rehace la tabla con los mismos datos.
+# v12: checks of type "module_clear" (codes cleared from a module, to warn if they come back). SQLite does not
+# allow changing a CHECK: the table is rebuilt with the same data.
 SCHEMA_V12_SQL = """
 CREATE TABLE diagnostic_checks_v12 (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -450,9 +450,9 @@ ALTER TABLE diagnostic_checks_v12 RENAME TO diagnostic_checks;
 CREATE INDEX IF NOT EXISTS idx_diagnostic_checks_vin_ts ON diagnostic_checks(vin, ts);
 """
 
-# Lo aprendido de cada auto (por VIN): qué peticiones de DIDs responde cada módulo y qué señales verificó el técnico
-# con un instrumento (manómetro, termómetro…). Nunca modifica los perfiles: es una capa local encima.
-# v15: caché de NHTSA con vencimiento explícito: ficha vPIC completa por VIN y recalls por año/marca/modelo.
+# What was learned about each car (by VIN): which DID requests each module answers and which signals the technician
+# verified with an instrument (pressure gauge, thermometer…). It never modifies the profiles: it is a local layer on
+# top. v15: NHTSA cache with explicit expiry: full vPIC sheet per VIN and recalls by year/make/model.
 SCHEMA_V15_SQL = """
 CREATE TABLE IF NOT EXISTS nhtsa_vin_cache (
     vin           TEXT PRIMARY KEY CHECK (length(vin) = 17),
@@ -464,7 +464,7 @@ CREATE TABLE IF NOT EXISTS nhtsa_recalls_cache (
     make_norm     TEXT NOT NULL,
     model_norm    TEXT NOT NULL,
     model_year    INTEGER NOT NULL,
-    payload_json  TEXT NOT NULL,             -- lista de campañas normalizadas
+    payload_json  TEXT NOT NULL,             -- list of normalized campaigns
     fetched_at    TEXT NOT NULL,
     expires_at    TEXT NOT NULL,
     PRIMARY KEY (make_norm, model_norm, model_year)
@@ -490,8 +490,8 @@ CREATE TABLE IF NOT EXISTS did_calibrations (
     signal_id        TEXT NOT NULL,             -- '<tx>:<petición>:<key>' (sobrevive a recargar el perfil)
     name             TEXT NOT NULL,
     unit             TEXT NOT NULL DEFAULT '',
-    app_value        REAL NOT NULL,             -- lo que leyó la app SIN corrección
-    reference_value  REAL NOT NULL,             -- lo que marcó el instrumento
+    app_value        REAL NOT NULL,             -- what the app read WITHOUT correction
+    reference_value  REAL NOT NULL,             -- what the instrument showed
     mode             TEXT NOT NULL CHECK (mode IN ('auto', 'offset', 'factor')),
     instrument       TEXT,
     note             TEXT,
@@ -500,7 +500,7 @@ CREATE TABLE IF NOT EXISTS did_calibrations (
 CREATE INDEX IF NOT EXISTS idx_did_calibrations ON did_calibrations(vin, signal_id, id);
 """
 
-# Casos de taller: cada visita de un auto es un caso; sesiones, chat y cola offline se cuelgan de él.
+# Workshop cases: each visit of a car is a case; sessions, chat and offline queue are attached to it.
 SCHEMA_V13_SQL = """
 CREATE TABLE IF NOT EXISTS diagnostic_cases (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -521,7 +521,7 @@ CREATE TABLE IF NOT EXISTS chat_attachments (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     case_id        INTEGER NOT NULL REFERENCES diagnostic_cases(id) ON DELETE CASCADE,
     message_id     INTEGER REFERENCES ai_messages(id) ON DELETE SET NULL,
-    file_path      TEXT NOT NULL,             -- relativo a la carpeta de fotos: <case_id>/<uuid>.<ext>
+    file_path      TEXT NOT NULL,             -- relative to the photo folder: <case_id>/<uuid>.<ext>
     mime_type      TEXT NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
     width          INTEGER NOT NULL,
     height         INTEGER NOT NULL,
@@ -535,7 +535,7 @@ CREATE INDEX IF NOT EXISTS idx_attachments_case ON chat_attachments(case_id, id)
 CREATE INDEX IF NOT EXISTS idx_attachments_message ON chat_attachments(message_id);
 """
 
-# Columnas que enlazan lo existente con el caso (ALTER TABLE: no se reconstruye nada).
+# Columns linking what already exists with the case (ALTER TABLE: nothing is rebuilt).
 _V13_COLUMNS: tuple[tuple[str, str], ...] = (
     ("sessions", "case_id INTEGER REFERENCES diagnostic_cases(id) ON DELETE SET NULL"),
     ("ai_conversations", "case_id INTEGER REFERENCES diagnostic_cases(id) ON DELETE SET NULL"),
@@ -549,7 +549,7 @@ def _iso(dt: datetime | None = None) -> str:
 
 
 class Database:
-    """Repositorio de Vektor OBD sobre SQLite."""
+    """Vektor OBD repository over SQLite."""
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
@@ -569,13 +569,13 @@ class Database:
             self._conn.execute("PRAGMA synchronous = NORMAL")
         self._migrate()
         if not is_memory:
-            # La tabla settings puede contener la API key (fallback sin keyring): sólo el dueño lee.
+            # The settings table may contain the API key (fallback without keyring): only the owner may read it.
             try:
                 os.chmod(self.path, 0o600)
             except OSError:
                 pass
 
-    # ------------------------------------------------------------------ infraestructura
+    # ------------------------------------------------------------------ infrastructure
     def _migrate(self) -> None:
         with self._lock:
             current = self._conn.execute("PRAGMA user_version").fetchone()[0]
@@ -585,14 +585,15 @@ class Database:
                 self._conn.executescript(SCHEMA_V2_SQL)
                 columns = {r["name"] for r in self._conn.execute("PRAGMA table_info(sessions)").fetchall()}
                 if "diagnostic_json" not in columns:
-                    # Readiness + freeze frame leídos al iniciar la sesión (para snapshots posteriores).
+                    # Readiness + freeze frame read when the session started (for later snapshots).
                     self._conn.execute("ALTER TABLE sessions ADD COLUMN diagnostic_json TEXT")
             if current < 3:
                 self._conn.executescript(SCHEMA_V3_SQL)
             if current < 4:
                 self._conn.executescript(SCHEMA_V4_SQL)
             if current < 5:
-                # Multi-proveedor: qué IA creó cada conversación y a cuál se debe reintentar cada consulta offline.
+                # Multi-provider: which AI created each conversation and which one each offline query must be retried
+                # with.
                 for table in ("ai_conversations", "ai_offline_queue"):
                     columns = {r["name"] for r in self._conn.execute(f"PRAGMA table_info({table})").fetchall()}
                     if "provider" not in columns:
@@ -673,7 +674,7 @@ class Database:
         c.execute("INSERT OR IGNORE INTO vehicles(vin, created_at, updated_at) VALUES (?, ?, ?)", (vin, now, now))
 
     def upsert_vehicle(self, profile: VehicleProfile) -> None:
-        """Guarda los datos de identificación (no sobrescribe calibración de odómetro con None)."""
+        """Store the identification data (does not overwrite the odometer calibration with None)."""
         with self._tx() as c:
             self._ensure_vehicle_row(c, profile.vin)
             c.execute(
@@ -751,7 +752,7 @@ class Database:
             )
 
     def get_vin_cache_raw(self, vin: str) -> dict[str, Any] | None:
-        """Respuesta vPIC completa guardada por el decodificador de identificación (caché sin vencimiento)."""
+        """Full vPIC response stored by the identification decoder (cache without expiry)."""
         with self._lock:
             row = self._conn.execute("SELECT raw_json FROM vin_cache WHERE vin = ?", (vin,)).fetchone()
         if row is None:
@@ -759,7 +760,7 @@ class Database:
         data = json.loads(row["raw_json"])
         return data if isinstance(data, dict) else None
 
-    # ------------------------------------------------------------------ caché NHTSA con vencimiento
+    # ------------------------------------------------------------------ NHTSA cache with expiry
     def nhtsa_vin_cache_get(self, vin: str) -> tuple[Any, datetime, datetime] | None:
         with self._lock:
             row = self._conn.execute("SELECT payload_json, fetched_at, expires_at FROM nhtsa_vin_cache WHERE vin=?",
@@ -794,7 +795,7 @@ class Database:
                        _iso(expires_at)))
 
     def nhtsa_cache_invalidate(self, vin: str | None = None, vehicle: tuple[str, str, int] | None = None) -> int:
-        """Borra entradas de la caché NHTSA (un VIN, un año/marca/modelo o todo si no se indica nada)."""
+        """Delete NHTSA cache entries (a VIN, a year/make/model, or everything if nothing is given)."""
         with self._tx() as c:
             if vin is None and vehicle is None:
                 return (c.execute("DELETE FROM nhtsa_vin_cache").rowcount
@@ -834,7 +835,7 @@ class Database:
             )
 
     def close_orphan_sessions(self) -> int:
-        """Cierra sesiones que quedaron abiertas por un corte abrupto (kill -9, apagón)."""
+        """Close sessions left open by an abrupt stop (kill -9, power loss)."""
         with self._tx() as c:
             cur = c.execute(
                 "UPDATE sessions SET ended_at = COALESCE((SELECT MAX(ts) FROM telemetry_samples t "
@@ -911,7 +912,7 @@ class Database:
         mil = next((bool(r["mil_on"]) for r in rows if r["mil_on"] is not None), None)
         return [DTCCode(code=r["code"], kind=r["kind"], description=r["description"], ecu=r["ecu"]) for r in rows], mil
 
-    # ------------------------------------------------------------------ lectura de telemetría (Fase 2)
+    # ------------------------------------------------------------------ reading telemetry (Phase 2)
     def get_session_samples(self, session_id: int) -> list[PIDReading]:
         with self._lock:
             rows = self._conn.execute(
@@ -932,10 +933,10 @@ class Database:
         return None if row is None or row["diagnostic_json"] is None else str(row["diagnostic_json"])
 
     def delete_sessions(self, session_ids: Sequence[int]) -> int:
-        """Borra sesiones cerradas con sus muestras, marcadores y DIDs (ON DELETE CASCADE).
+        """Delete closed sessions with their samples, markers and DIDs (ON DELETE CASCADE).
 
-        Las conversaciones con la IA, los DTCs registrados y las capturas CAN se conservan sin el vínculo
-        (ON DELETE SET NULL). Una sesión abierta (grabando ahora) nunca se borra.
+        AI conversations, recorded DTCs and CAN captures are kept without the link
+        (ON DELETE SET NULL). An open session (recording now) is never deleted.
         """
         ids = sorted({int(i) for i in session_ids})
         if not ids:
@@ -1028,7 +1029,7 @@ class Database:
         return [self._row_to_conversation(r) for r in rows]
 
     def get_ai_messages(self, conversation_id: int) -> list[tuple[ChatMessage, Any]]:
-        """Mensajes en orden, cada uno con sus bloques de contenido de la API (para re-enviar)."""
+        """Messages in order, each with its API content blocks (to re-send them)."""
         with self._lock:
             rows = self._conn.execute(
                 "SELECT * FROM ai_messages WHERE conversation_id = ? ORDER BY id", (conversation_id,)
@@ -1107,19 +1108,19 @@ class Database:
             )
 
     def reassign_ai_jobs(self, provider: str) -> int:
-        """Pasa los trabajos pendientes a otro proveedor (y les devuelve los intentos)."""
+        """Move pending jobs to another provider (and reset their attempts)."""
         with self._tx() as c:
             cur = c.execute("UPDATE ai_offline_queue SET provider = ?, attempts = 0 "
                             "WHERE status = 'pending' AND provider != ?", (provider, provider))
         return int(cur.rowcount or 0)
 
     def reset_stuck_ai_jobs(self) -> int:
-        """Trabajos que quedaron en 'processing' por un corte vuelven a 'pending'."""
+        """Jobs left in 'processing' by an interruption go back to 'pending'."""
         with self._tx() as c:
             cur = c.execute("UPDATE ai_offline_queue SET status = 'pending' WHERE status = 'processing'")
         return cur.rowcount
 
-    # ------------------------------------------------------------------ diagnostic_cases (taller)
+    # ------------------------------------------------------------------ diagnostic_cases (workshop)
     def _row_to_case(self, row: sqlite3.Row) -> DiagnosticCase:
         checkpoint = CaseCheckpoint.model_validate_json(row["checkpoint_json"]) if row["checkpoint_json"] else None
         name = None
@@ -1148,7 +1149,7 @@ class Database:
         unknown = set(fields) - self._CASE_FIELDS
         if unknown:
             raise ValueError(f"Campos de caso desconocidos: {', '.join(sorted(unknown))}")
-        assignments = "".join(f"{name} = ?, " for name in fields)   # sin campos: sólo marca la actividad
+        assignments = "".join(f"{name} = ?, " for name in fields)   # no fields: only marks the activity
         with self._tx() as c:
             c.execute(f"UPDATE diagnostic_cases SET {assignments}updated_at = ? WHERE id = ?",
                       (*fields.values(), _iso(), case_id))
@@ -1167,7 +1168,7 @@ class Database:
             return [self._row_to_case(r) for r in rows]
 
     def find_cases(self, query: str, limit: int = 30) -> list[DiagnosticCase]:
-        """Por VIN (completo o final), placa o alias del cliente; sin distinguir mayúsculas, espacios ni guiones."""
+        """By VIN (full or ending), plate or customer alias; ignoring case, spaces and hyphens."""
         needle = "".join(ch for ch in query.upper() if ch.isalnum())
         if not needle:
             return self.list_cases(limit)
@@ -1182,8 +1183,8 @@ class Database:
             return [self._row_to_case(r) for r in rows]
 
     def merge_case_rows(self, source_id: int, target_id: int) -> None:
-        """Mueve sesiones, conversaciones, fotos y consultas pendientes de `source_id` a `target_id` y borra
-        `source_id`, todo en una transacción. Los archivos de fotos no se mueven: su ruta es relativa."""
+        """Move sessions, conversations, photos and pending queries from `source_id` to `target_id` and delete
+        `source_id`, all in one transaction. Photo files are not moved: their path is relative."""
         if source_id == target_id:
             raise ValueError("Un caso no se puede unir consigo mismo")
         with self._tx() as c:
@@ -1193,7 +1194,7 @@ class Database:
             c.execute("UPDATE diagnostic_cases SET updated_at = ? WHERE id = ?", (_iso(), target_id))
 
     def case_usage(self, case_id: int) -> dict[str, int]:
-        """Cuántas sesiones, conversaciones, fotos y consultas pendientes cuelgan de un caso."""
+        """How many sessions, conversations, photos and pending queries hang from a case."""
         out: dict[str, int] = {}
         for table in ("sessions", "ai_conversations", "chat_attachments", "ai_offline_queue"):
             row = self._conn.execute(f"SELECT COUNT(*) FROM {table} WHERE case_id = ?", (case_id,)).fetchone()
@@ -1201,8 +1202,8 @@ class Database:
         return out
 
     def delete_case(self, case_id: int) -> list[str]:
-        """Borra el caso, sus fotos y sus consultas pendientes a la IA. Las sesiones y conversaciones se
-        conservan sin caso. Devuelve las rutas (relativas) de las fotos borradas, para quitar los archivos."""
+        """Delete the case, its photos and its pending AI queries. Sessions and conversations are
+        kept without a case. Returns the (relative) paths of the deleted photos, to remove the files."""
         with self._tx() as c:
             paths = [str(r[0]) for r in c.execute("SELECT file_path FROM chat_attachments WHERE case_id = ?",
                                                   (case_id,))]
@@ -1274,7 +1275,7 @@ class Database:
         return [self._row_to_attachment(r) for r in rows]
 
     def delete_attachment(self, attachment_id: int) -> ChatAttachment | None:
-        """Quita una foto que todavía no se envió (las enviadas son parte del historial)."""
+        """Remove a photo that has not been sent yet (sent ones are part of the history)."""
         with self._tx() as c:
             row = c.execute("SELECT * FROM chat_attachments WHERE id = ? AND message_id IS NULL",
                             (attachment_id,)).fetchone()
@@ -1283,7 +1284,7 @@ class Database:
             c.execute("DELETE FROM chat_attachments WHERE id = ?", (attachment_id,))
         return self._row_to_attachment(row)
 
-    # ------------------------------------------------------------------ session_markers (Fase 3)
+    # ------------------------------------------------------------------ session_markers (Phase 3)
     def add_marker(self, session_id: int, label: str, ts: datetime | None = None) -> int:
         with self._tx() as c:
             cur = c.execute("INSERT INTO session_markers(session_id, ts, label) VALUES (?, ?, ?)",
@@ -1298,7 +1299,7 @@ class Database:
         return [(datetime.fromisoformat(r["ts"]), str(r["label"])) for r in rows]
 
     def delete_ai_jobs(self, statuses: Sequence[str]) -> int:
-        """Vacía la cola offline (sólo los estados indicados)."""
+        """Empty the offline queue (only the given statuses)."""
         if not statuses:
             return 0
         marks = ",".join("?" for _ in statuses)
@@ -1306,7 +1307,7 @@ class Database:
             cur = c.execute(f"DELETE FROM ai_offline_queue WHERE status IN ({marks})", tuple(statuses))
         return cur.rowcount
 
-    # ------------------------------------------------------------------ extended_readings (Fase 4)
+    # ------------------------------------------------------------------ extended_readings (Phase 4)
     # ------------------------------------------------------------------ did_support / did_calibrations
     def did_support(self, vin: str) -> list[dict[str, Any]]:
         with self._lock:
@@ -1373,7 +1374,7 @@ class Database:
                                 status=r["status"], detail=r["detail"], timestamp=datetime.fromisoformat(r["ts"]))
                 for r in rows]
 
-    # ------------------------------------------------------------------ vehicle_notes (Fase 4)
+    # ------------------------------------------------------------------ vehicle_notes (Phase 4)
     @staticmethod
     def _note(row: sqlite3.Row) -> VehicleNote:
         return VehicleNote(
@@ -1403,7 +1404,7 @@ class Database:
             return note.id
 
     def insert_bulletin_if_new(self, note: VehicleNote) -> bool:
-        """Boletines NHTSA: no duplica la misma campaña para el mismo vehículo."""
+        """NHTSA bulletins: does not duplicate the same campaign for the same vehicle."""
         try:
             self.save_note(note)
         except sqlite3.IntegrityError:
@@ -1442,7 +1443,7 @@ class Database:
     def search_notes(
         self, query: str, vin: str | None, make: str | None, model: str | None, year: int | None, limit: int = 20
     ) -> list[tuple[VehicleNote, float]]:
-        """Búsqueda FTS5 (bm25) limitada al vehículo. `query` ya debe venir en sintaxis FTS5."""
+        """FTS5 search (bm25) limited to the vehicle. `query` must already come in FTS5 syntax."""
         params = {"q": query, "vin": vin, "make": (make or "").upper(), "model": (model or "").upper(), "year": year,
                   "limit": limit}
         with self._lock:
@@ -1453,17 +1454,17 @@ class Database:
                 "ORDER BY score LIMIT :limit", params).fetchall()
         return [(self._note(r), float(r["score"])) for r in rows]
 
-    # ------------------------------------------------------------------ can_captures (Fase 4)
+    # ------------------------------------------------------------------ can_captures (Phase 4)
     # ------------------------------------------------------------------ OBDex
     def obdex_store(self, dtcs: Sequence[OBDexDTCInfo], relations: Sequence[DTCRelation],
                     pids: Sequence[OBDexPIDSpec], *, source: str, meta: dict[str, str] | None = None) -> None:
-        """Guarda un lote OBDex en una sola transacción. Idempotente: reimportar deja el mismo estado.
+        """Store an OBDex batch in a single transaction. Idempotent: re-importing leaves the same state.
 
-        - DTCs: se sobrescriben por código.
-        - Relaciones: se reemplazan las de este `source`; las de otra fuente (p. ej. los vínculos de causa
-          raíz curados en la semilla) se conservan si ya existían.
-        - PIDs: se sobrescriben, pero los rangos normales y el nombre corto curados se conservan cuando la
-          fuente nueva no los trae (OBDex no publica rangos normales).
+        - DTCs: overwritten by code.
+        - Relations: those of this `source` are replaced; those of another source (e.g. the root cause links
+          curated in the seed) are kept if they already existed.
+        - PIDs: overwritten, but the curated normal ranges and short name are kept when the
+          new source does not provide them (OBDex does not publish normal ranges).
         """
         dtc_rows = [(d.code, d.category, int(d.is_generic), d.title, d.description,
                      json.dumps(d.symptoms, ensure_ascii=False),
@@ -1522,7 +1523,7 @@ class Database:
         return {r["code"]: self._obdex_dtc(r) for r in rows}
 
     def obdex_relations_among(self, codes: Iterable[str]) -> list[DTCRelation]:
-        """Vínculos en los que ambos extremos están en `codes` (consulta por índice, ambos sentidos)."""
+        """Links whose two ends are in `codes` (index lookup, both directions)."""
         wanted = sorted({c.upper() for c in codes})
         if len(wanted) < 2:
             return []
@@ -1570,7 +1571,7 @@ class Database:
 
     # ------------------------------------------------------------------ NHTSA
     def nhtsa_cache_get(self, kind: str, make: str, model: str, year: int) -> tuple[datetime, list[Any]] | None:
-        if kind == "recalls":          # desde v15 los recalls viven en nhtsa_recalls_cache (con vencimiento)
+        if kind == "recalls":          # since v15 recalls live in nhtsa_recalls_cache (with expiry)
             recalls = self.nhtsa_recalls_cache_get(make, model, year)
             return (recalls[1], list(recalls[0])) if recalls is not None else None
         with self._lock:
@@ -1649,7 +1650,7 @@ class Database:
         return len(rows)
 
     def latest_monitor_values(self, vin: str) -> dict[tuple[str, int, int], tuple[float, datetime]]:
-        """(ecu, mid, tid) → (valor, fecha) de la lectura guardada más reciente de cada prueba completada."""
+        """(ecu, mid, tid) → (value, date) of the most recent stored reading of each completed test."""
         with self._lock:
             rows = self._conn.execute(
                 "SELECT ecu, mid, tid, value, read_at FROM monitor_results m WHERE vin = ? AND status != 'incomplete' "
@@ -1665,7 +1666,7 @@ class Database:
                 "ecu = ? AND mid = ? AND tid = ? ORDER BY read_at DESC LIMIT ?", (vin, ecu, mid, tid, limit)).fetchall()
         return [dict(r) for r in rows]
 
-    # ------------------------------------------------------------------ v10: seguimiento de códigos
+    # ------------------------------------------------------------------ v10: code tracking
     def add_diagnostic_check(self, vin: str, source: str, dtcs: Sequence[dict[str, Any]], incomplete: Sequence[str],
                              mil_on: bool | None, odometer_km: float | None, ts: datetime | None = None) -> int:
         with self._tx() as c:
@@ -1677,7 +1678,7 @@ class Database:
             return int(cur.lastrowid or 0)
 
     def diagnostic_checks(self, vin: str, limit: int = 200) -> list[dict[str, Any]]:
-        """Revisiones del auto, de la más vieja a la más reciente (las últimas ``limit``)."""
+        """Checks of the car, oldest to newest (the last ``limit``)."""
         with self._lock:
             rows = self._conn.execute(
                 "SELECT * FROM (SELECT * FROM diagnostic_checks WHERE vin = ? ORDER BY ts DESC, id DESC LIMIT ?) "
@@ -1692,7 +1693,7 @@ class Database:
             out.append(item)
         return out
 
-    # ------------------------------------------------------------------ v10: mantenimiento
+    # ------------------------------------------------------------------ v10: maintenance
     def maintenance_items(self, vin: str) -> list[dict[str, Any]]:
         with self._lock:
             rows = self._conn.execute("SELECT * FROM maintenance_items WHERE vin = ? ORDER BY id", (vin,)).fetchall()
@@ -1731,7 +1732,7 @@ class Database:
                 "WHERE i.vin = ? ORDER BY l.done_at DESC LIMIT ?", (vin, limit)).fetchall()
         return [dict(r) for r in rows]
 
-    # ------------------------------------------------------------------ v10: batería
+    # ------------------------------------------------------------------ v10: battery
     def save_battery_test(self, vin: str | None, verdict: str, result: dict[str, Any]) -> int:
         with self._tx() as c:
             cur = c.execute("INSERT INTO battery_tests (vin, ts, verdict, result_json) VALUES (?,?,?,?)",

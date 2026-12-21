@@ -1,4 +1,4 @@
-"""Diálogo «Señales de la gráfica»: elegir qué sensores se grafican en la telemetría en vivo."""
+""""Señales de la gráfica" dialog: choose which sensors are plotted in the live telemetry."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ O2_PRESET = tuple(f"01{pid:02X}" for pid in O2_PIDS) + ("0106", "0107", "0108", 
 
 
 class SignalPickerDialog(QDialog):
-    """Lista agrupada con casillas. Sin conexión muestra todos los PIDs conocidos (el auto dirá cuáles tiene)."""
+    """Grouped list with checkboxes. While disconnected it shows every known PID (the car will say which it has)."""
 
     def __init__(self, signals: Sequence[SignalInfo], selected: Sequence[str], connected: bool,
                  parent: QWidget | None = None, *, title: str = "Señales de la gráfica",
@@ -100,7 +100,7 @@ class SignalPickerDialog(QDialog):
         self.buttons.accepted.connect(self.accept)
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
-        # Las elegidas que este auto no tiene se conservan (por si se vuelve a otro auto).
+        # Chosen ones this car does not have are kept (in case another car comes back).
         self._hidden = [k for k in selected if k not in self._items]
         self._changed()
 

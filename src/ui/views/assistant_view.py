@@ -1,8 +1,8 @@
-"""Vista «Asistente»: llantas/TPMS y velocidades de rueda, salud de la transmisión y asistente por síntoma.
+""""Asistente" view: tires/TPMS and wheel speeds, transmission health and symptom assistant.
 
-Usa los DIDs del perfil activo (propio u OBDb) reconocidos por rol y las lecturas estándar de Mode 01. Se
-redibuja como mucho una vez por segundo: las lecturas llegan mucho más seguido y redibujar en cada una
-congelaba la interfaz con perfiles grandes.
+Uses the active profile's DIDs (own or OBDb) recognized by role and the standard Mode 01 readings. It is
+redrawn at most once per second: readings arrive much more often and redrawing on each one
+froze the interface with large profiles.
 """
 
 from __future__ import annotations
@@ -106,8 +106,8 @@ class _TireCard(Card):
 
 class AssistantView(QWidget):
     read_now = Signal()
-    ai_requested = Signal(str)            # pregunta para el copiloto (adjunta el snapshot en vivo)
-    fast_keys_changed = Signal(object)    # list[str]: DIDs a leer cada segundo (vacío = como el perfil)
+    ai_requested = Signal(str)            # question for the copilot (attaches the live snapshot)
+    fast_keys_changed = Signal(object)    # list[str]: DIDs to read every second (empty = as in the profile)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -149,7 +149,7 @@ class AssistantView(QWidget):
         controls.body.addLayout(top)
         layout.addWidget(controls)
         self.tabs = QTabWidget()
-        self.tabs.setObjectName("SectionTabs")        # mismas pestañas que Módulos y Monitor CAN
+        self.tabs.setObjectName("SectionTabs")        # same tabs as Modules and CAN Monitor
         self.tabs.setDocumentMode(True)
         self.tabs.tabBar().setDrawBase(False)
         self.tabs.addTab(self._build_wheels(), "Ruedas y TPMS")
@@ -159,7 +159,7 @@ class AssistantView(QWidget):
         layout.addWidget(self.tabs, 1)
         self.set_connected(False)
 
-    # ------------------------------------------------------------------ construcción
+    # ------------------------------------------------------------------ construction
     def _build_wheels(self) -> QWidget:
         page = QWidget()
         v = QVBoxLayout(page)
@@ -214,7 +214,7 @@ class AssistantView(QWidget):
         self.slip_kpi = KpiCard("Deslizamiento convertidor", "rpm")
         self.speed_kpi = KpiCard("Velocidad · RPM")
         for i, kpi in enumerate((self.atf_kpi, self.gear_kpi, self.slip_kpi, self.speed_kpi)):
-            row.addWidget(kpi, i // 2, i % 2)               # 2×2: cabe con el copiloto abierto
+            row.addWidget(kpi, i // 2, i % 2)               # 2×2: fits with the copilot open
         live.body.addLayout(row)
         v.addWidget(live)
         card = Card("Hallazgos")
@@ -277,7 +277,7 @@ class AssistantView(QWidget):
         v.addLayout(bottom, 1)
         return page
 
-    # ------------------------------------------------------------------ estado entrante
+    # ------------------------------------------------------------------ incoming state
     def set_connected(self, connected: bool) -> None:
         self._connected = connected
         self.read_button.setEnabled(connected and self._state.match is not None and not self.read_spinner.active)
@@ -304,7 +304,7 @@ class AssistantView(QWidget):
         self.thresholds = TransmissionThresholds(atf_warn_c=warn_c, atf_crit_c=max(warn_c + 10, 120.0))
         self._dirty = True
 
-    # ------------------------------------------------------------------ lógica
+    # ------------------------------------------------------------------ logic
     def _refresh_if_dirty(self) -> None:
         if self._dirty and self.isVisible():
             self._refresh()

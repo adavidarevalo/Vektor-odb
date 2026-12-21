@@ -1,4 +1,4 @@
-"""Lecturas pedidas por la IA: lista blanca, bloque en Markdown y ejecución contra el simulador."""
+"""Readings requested by the AI: allowlist, Markdown block and execution against the simulator."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ class ValidationTests(unittest.TestCase):
         old_card = DiagnosticCard.model_validate({"summary": "s", "severity": "low", "safe_to_drive": "yes",
                                                   "probable_causes": [], "measured_evidence": [],
                                                   "missing_data": [], "physical_tests": []})
-        self.assertEqual(old_card.obd_requests, [])        # tarjetas guardadas antes de la función
+        self.assertEqual(old_card.obd_requests, [])        # cards stored before the feature existed
 
     def test_results_message_reports_declined_and_blocked(self) -> None:
         validated = validate_all([req("0106"), req("04")])
@@ -68,7 +68,7 @@ class ExecutorTests(unittest.TestCase):
                 results = AIOBDExecutor(elm).run(validate_all([req("010C"), req("ATRV"), req("03"), req("04")]))
             finally:
                 elm.close()
-        self.assertEqual([r.command for r in results], ["010C", "ATRV", "03"])   # el 04 nunca se envía
+        self.assertEqual([r.command for r in results], ["010C", "ATRV", "03"])   # 04 is never sent
         self.assertTrue(all(r.ok for r in results))
         self.assertIn("rpm", results[0].lines[0])
         self.assertIn("P0171", results[2].lines[0])

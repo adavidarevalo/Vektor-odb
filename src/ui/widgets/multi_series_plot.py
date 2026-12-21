@@ -1,8 +1,8 @@
-"""Gráficas apiladas con ejes Y independientes por magnitud (pyqtgraph).
+"""Stacked charts with independent Y axes per magnitude (pyqtgraph).
 
-Los fuel trims (±25 %) nunca comparten escala con RPM (0–7000) ni con temperaturas: cada
-magnitud vive en su propio panel y todos comparten el eje X (segundos), de modo que un
-evento se lee alineado verticalmente en todas las señales.
+Fuel trims (±25 %) never share a scale with RPM (0–7000) or temperatures: each
+magnitude lives in its own panel and all share the X axis (seconds), so an
+event reads vertically aligned across all signals.
 """
 
 from __future__ import annotations
@@ -38,11 +38,11 @@ class PanelSpec:
     unit: str
     series: tuple[SeriesSpec, ...]
     y_range: tuple[float, float] | None = None
-    guides: tuple[tuple[float, State], ...] = ()   # líneas horizontales (valor, estado semántico)
-    height: int = 1                                # peso relativo de altura
+    guides: tuple[tuple[float, State], ...] = ()   # horizontal lines (value, semantic state)
+    height: int = 1                                # relative height weight
 
 
-# Claves derivadas calculadas aquí: Total Fuel Trim = STFT + LTFT por banco.
+# Derived keys computed here: Total Fuel Trim = STFT + LTFT per bank.
 TOTAL_TRIM_KEYS = {"TFT1": ("0106", "0107"), "TFT2": ("0108", "0109")}
 
 FUEL_PANEL = PanelSpec(
@@ -78,7 +78,7 @@ LIVE_PANELS = (FUEL_PANEL, RPM_PANEL, TEMP_PANEL, VOLT_PANEL)
 REPLAY_PANELS = (FUEL_PANEL, RPM_PANEL, LOAD_PANEL, TEMP_PANEL, VOLT_PANEL)
 
 
-# ---------------------------------------------------------------------- señales elegibles
+# ---------------------------------------------------------------------- selectable signals
 @dataclass(frozen=True)
 class SignalInfo:
     key: str
@@ -91,7 +91,7 @@ O2_PIDS = range(0x14, 0x1C)
 DEFAULT_SIGNALS: tuple[str, ...] = tuple(s.key for panel in LIVE_PANELS for s in panel.series)
 MAX_SIGNALS = 16
 _DERIVED = {"TFT1": ("Total fuel trim B1", ("0106", "0107")), "TFT2": ("Total fuel trim B2", ("0108", "0109"))}
-_HIDDEN_PIDS = {0x03}          # estado de lazo: es un código, no una magnitud graficable
+_HIDDEN_PIDS = {0x03}          # loop status: it is a code, not a magnitude that can be plotted
 
 
 def _group(pid: int, unit: str) -> str:
@@ -114,8 +114,8 @@ def _group(pid: int, unit: str) -> str:
 
 def available_signals(supported_pids: Iterable[int] | None, extra: Mapping[str, tuple[str, str]] | None = None
                       ) -> list[SignalInfo]:
-    """Señales que se pueden graficar: PIDs Mode 01 que el auto soporta (todos si no se sabe aún),
-    totales de fuel trim, voltaje del adaptador y DIDs del perfil ya vistos (`extra`: clave → nombre, unidad)."""
+    """Signals that can be plotted: Mode 01 PIDs the car supports (all if not known yet),
+    fuel trim totals, adapter voltage and profile DIDs already seen (`extra`: key → name, unit)."""
     pids = set(PID_TABLE) if supported_pids is None else set(supported_pids)
     out: list[SignalInfo] = []
     for key, (name, parts) in _DERIVED.items():
@@ -148,9 +148,9 @@ def _signal_info(key: str, catalog: Mapping[str, SignalInfo]) -> SignalInfo:
 
 
 def panels_for(keys: Sequence[str], catalog: Mapping[str, SignalInfo] | None = None) -> tuple[PanelSpec, ...]:
-    """Paneles para las señales elegidas. Las que encajan en un panel conocido (trims, RPM, temperaturas,
-    voltaje…) conservan su escala y sus guías; el resto se agrupa por magnitud y unidad, de modo que nunca
-    comparten eje Y dos escalas distintas (los O2 van aparte del voltaje de batería aunque ambos sean V)."""
+    """Panels for the chosen signals. Those that fit a known panel (trims, RPM, temperatures,
+    voltage…) keep its scale and guides; the rest are grouped by magnitude and unit, so two different
+    scales never share a Y axis (O2 sensors go apart from the battery voltage even though both are in V)."""
     catalog = catalog or {}
     chosen = list(dict.fromkeys(keys))
     if not chosen:
@@ -186,7 +186,7 @@ def panels_for(keys: Sequence[str], catalog: Mapping[str, SignalInfo] | None = N
 
 
 def total_trim_series(stft: Points, ltft: Points) -> list[tuple[float, float]]:
-    """STFT + el LTFT vigente en cada instante de STFT (el LTFT cambia lento)."""
+    """STFT + the LTFT in force at each STFT instant (LTFT changes slowly)."""
     if not stft or not ltft:
         return []
     lt_x = [p[0] for p in ltft]
@@ -231,8 +231,8 @@ class MultiSeriesPlot(QWidget):
         self._build(list(panels))
 
     def set_panels(self, panels: Iterable[PanelSpec]) -> None:
-        """Rearma los paneles (p. ej. al elegir otras señales). Los datos se vuelven a pintar en el siguiente
-        `update_data`; marcadores y cursor se descartan."""
+        """Rebuild the panels (e.g. when other signals are chosen). Data is painted again on the next
+        `update_data`; markers and cursor are discarded."""
         self._markers.clear()
         self._cursors.clear()
         self._panels.clear()
@@ -284,10 +284,10 @@ class MultiSeriesPlot(QWidget):
                 plot.setXLink(self._panels[0].plot)
             self._panels.append(_Panel(spec, plot))
 
-    # ------------------------------------------------------------------ capacidades
+    # ------------------------------------------------------------------ capabilities
     def set_supported(self, keys: set[str] | None) -> None:
-        """Claves que el vehículo soporta (None = todas). Paneles sin ninguna → 'N/A'.
-        Las claves "X:" (DIDs del perfil) se aceptan siempre: llegan sólo si el perfil las lee."""
+        """Keys the vehicle supports (None = all). Panels without any → 'N/A'.
+        "X:" keys (profile DIDs) are always accepted: they only arrive if the profile reads them."""
         self._supported = None if keys is None else keys | {k for k, (s, lt) in TOTAL_TRIM_KEYS.items()
                                                              if s in keys and lt in keys}
         if self._supported is not None:
@@ -304,7 +304,7 @@ class MultiSeriesPlot(QWidget):
                 text.setPos(0, sum(rng) / 2)
                 panel.na_text = text
 
-    # ------------------------------------------------------------------ datos
+    # ------------------------------------------------------------------ data
     def _curve(self, panel: _Panel, spec: SeriesSpec, overlay: bool) -> pg.PlotDataItem:
         store = panel.overlay if overlay else panel.curves
         curve = store.get(spec.key)
@@ -314,7 +314,7 @@ class MultiSeriesPlot(QWidget):
             if overlay:
                 color.setAlpha(150)
             pen = pg.mkPen(color, width=spec.width, style=style)
-            # Las curvas comparadas no entran en la leyenda: el título del panel explica el punteado.
+            # Compared curves do not go in the legend: the panel title explains the dotted line.
             curve = panel.plot.plot([], [], pen=pen, name=None if overlay else spec.label)
             store[spec.key] = curve
         return curve
@@ -358,7 +358,7 @@ class MultiSeriesPlot(QWidget):
             self.clear_markers()
             self.set_cursor(None)
 
-    # ------------------------------------------------------------------ marcadores y cursor
+    # ------------------------------------------------------------------ markers and cursor
     def add_marker(self, x: float, label: str) -> None:
         pen = pg.mkPen(COLORS.warn, width=1.2, style=Qt.PenStyle.DashLine)
         for i, panel in enumerate(self._panels):

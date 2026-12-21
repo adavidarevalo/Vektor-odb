@@ -1,4 +1,4 @@
-/* Web de Vektor OBD: mismos colores que la app. */
+/* Vektor OBD website: same colors as the app. */
 :root{color-scheme:dark;--bg:#0f1115;--band:#121820;--card:#161b24;--raise:#1e2430;--line:#252c38;--ink:#e6edf3;--mute:#9aa6b5;
 --sky:#38bdf8;--green:#34d399;--amber:#fbbf24;--orange:#fb923c;
 --head:"Archivo",system-ui,sans-serif;--body:"Hanken Grotesk",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,"DejaVu Sans Mono",monospace}
@@ -15,7 +15,7 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
 .wrap{max-width:1160px;margin:0 auto;padding-inline:clamp(16px,4vw,32px)}
 .skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:20;background:var(--card);padding:10px 14px}
 
-/* cabecera */
+/* header */
 .top{position:sticky;top:0;z-index:10;background:var(--band);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:12px 28px;min-height:64px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:650 18px var(--head);white-space:nowrap}
@@ -26,13 +26,17 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
 .top nav a:hover{color:var(--ink)}
 .top nav a[aria-current]{color:var(--ink);border-color:var(--sky)}
 
+.top nav.lang{margin:0;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.top nav.lang a{padding:10px 9px;min-height:44px;display:flex;align-items:center;border:0;font:500 13px var(--mono)}
+.top nav.lang a[aria-current]{background:var(--raise);color:var(--sky)}
+
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 18px;border-radius:6px;font-weight:650;font-size:15px;text-decoration:none;color:var(--ink);background:var(--raise);border:1px solid var(--line);white-space:nowrap}
 .btn:hover{border-color:#465166}
 .btn.main{background:var(--sky);border-color:var(--sky);color:#06202e}
 .btn.main:hover{background:#7dd3fc;border-color:#7dd3fc}
 .btn svg{width:17px;height:17px;flex:none}
 
-/* portada */
+/* home page */
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(28px,4vw,52px);align-items:center;padding-block:clamp(32px,5vw,64px)}
 .tag{display:inline-block;font:500 13px/1.5 var(--mono);color:var(--green);background:#0c2b22;border:1px solid #14503d;border-radius:5px;padding:4px 10px}
 .hero h1{font-size:clamp(30px,3.7vw,44px);line-height:1.08;margin:20px 0 16px}
@@ -49,7 +53,7 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
 .shot figcaption span+span{font-family:var(--mono);font-size:13px}
 .shot img{width:100%;border-radius:4px;border:1px solid var(--line)}
 
-/* secciones */
+/* sections */
 .sec{padding-block:clamp(40px,5vw,68px)}
 .alt{background:var(--band);border-block:1px solid var(--line)}
 .kick{color:var(--sky);font-weight:650;font-size:14px;margin-bottom:6px}
@@ -95,7 +99,7 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
 .foot nav{display:flex;flex-wrap:wrap;gap:8px 20px}
 .foot a{color:var(--mute)}
 
-/* documentación */
+/* documentation */
 .docs{display:grid;grid-template-columns:270px minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start;padding-block:32px 72px}
 .toc{position:sticky;top:88px;max-height:calc(100vh - 112px);overflow-y:auto;font-size:15px}
 .toc label{display:block;font-weight:650;margin-bottom:6px}
@@ -133,9 +137,9 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
  .hero .wrap,.two{grid-template-columns:minmax(0,1fr)}
  .grid3{grid-template-columns:minmax(0,1fr)}
  .top .wrap{flex-wrap:wrap;padding-top:10px;gap:0 12px}
- .top .btn{margin-left:auto}
- .top nav{order:5;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}
- .top nav a{padding:12px 9px 11px}.top nav a:first-child{padding-left:0}
+ .top nav:not(.lang){order:5;width:100%;margin:0;overflow-x:auto;scrollbar-width:none}
+ .top nav:not(.lang) a{padding:12px 9px 11px}.top nav:not(.lang) a:first-child{padding-left:0}
+ .top nav.lang{margin-left:auto}
  html{scroll-padding-top:124px}
  .docs{grid-template-columns:minmax(0,1fr);gap:20px;padding-top:20px}
  .toc{position:static;max-height:none}
@@ -144,7 +148,7 @@ code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
 }
 @media(max-width:620px){
  .dl{grid-template-columns:minmax(0,1fr)}
- .top .chip{display:none}
+ .top .chip,.top .btn{display:none}
  .facts dd{font-size:16px}
  .spec th,.spec td{padding:11px 14px}
 }

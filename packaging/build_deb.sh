@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Genera el instalador de Linux: dist/vektor-obd_<versión>_amd64.deb
+# Builds the Linux installer: dist/vektor-obd_<version>_amd64.deb
 #
 #   packaging/build_deb.sh
 #
-# Requisitos (sólo en la máquina que construye): el .venv del proyecto con PyInstaller y Pillow
-# (`.venv/bin/pip install pyinstaller pillow`), dpkg-deb y fakeroot. Otro Python: PYTHON=/ruta/python.
+# Requirements (only on the build machine): the project's .venv with PyInstaller and Pillow
+# (`.venv/bin/pip install pyinstaller pillow`), dpkg-deb and fakeroot. Another Python: PYTHON=/path/to/python.
 #
-# El .deb instala:
-#   /opt/vektor-obd/                         el ejecutable con Python, Qt y los datos incluidos
-#   /usr/bin/vektor-obd, /usr/bin/vektor     comandos de terminal (sin argumentos abre la ventana)
-#   /usr/share/applications/vektor-obd.desktop + iconos en hicolor
-#   /usr/share/doc/vektor-obd/               manuales
-# Los datos del usuario (base de datos, fotos, perfiles) siguen en ~/.local/share/vektor-obd y
-# ~/.config/vektor-obd: desinstalar el paquete no los borra.
+# The .deb installs:
+#   /opt/vektor-obd/                         the executable with Python, Qt and the bundled data
+#   /usr/bin/vektor-obd, /usr/bin/vektor     terminal commands (without arguments, opens the window)
+#   /usr/share/applications/vektor-obd.desktop + icons in hicolor
+#   /usr/share/doc/vektor-obd/               manuals
+# User data (database, photos, profiles) stays in ~/.local/share/vektor-obd and
+# ~/.config/vektor-obd: uninstalling the package does not delete it.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,7 +35,7 @@ echo "==> PyInstaller ($APP $VERSION, $ARCH)"
     --distpath "$BUILD/pyinstaller/dist" --workpath "$BUILD/pyinstaller/work" \
     "$ROOT/packaging/vektor-obd.spec"
 
-echo "==> Armando el paquete"
+echo "==> Assembling the package"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/DEBIAN" "$STAGE/opt" "$STAGE/usr/bin" "$STAGE/usr/share/applications" \
          "$STAGE/usr/share/icons/hicolor/scalable/apps" "$STAGE/usr/share/doc/$APP"
@@ -43,7 +43,7 @@ cp -a "$BUILD/pyinstaller/dist/$APP" "$STAGE/opt/$APP"
 ln -s "/opt/$APP/$APP" "$STAGE/usr/bin/$APP"
 ln -s "/opt/$APP/$APP" "$STAGE/usr/bin/vektor"
 
-# Lanzador e iconos: el mismo texto y los mismos PNG que `vektor install-desktop`.
+# Launcher and icons: the same text and PNGs as `vektor install-desktop`.
 "$PY" - "$ROOT" "$STAGE" "$APP" <<'PYEOF'
 import os, sys
 from pathlib import Path
@@ -113,4 +113,4 @@ chmod 0755 "$STAGE/DEBIAN/postinst" "$STAGE/DEBIAN/postrm"
 
 mkdir -p "$ROOT/dist"
 fakeroot dpkg-deb --build -Zxz "$STAGE" "$OUT" >/dev/null
-echo "==> Listo: $OUT ($(du -h "$OUT" | cut -f1))"
+echo "==> Done: $OUT ($(du -h "$OUT" | cut -f1))"

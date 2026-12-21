@@ -1,4 +1,4 @@
-"""Contadores desde el borrado de códigos (0130/0131/014E) en el reporte de diagnóstico."""
+"""Counters since codes were cleared (0130/0131/014E) in the diagnostic report."""
 
 from __future__ import annotations
 

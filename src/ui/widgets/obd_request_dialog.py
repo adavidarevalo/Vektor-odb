@@ -1,8 +1,8 @@
-"""Diálogo de autorización: la IA pide leer el auto y el usuario decide qué comandos se ejecutan.
+"""Authorization dialog: the AI asks to read the car and the user decides which commands are executed.
 
-Cada lectura permitida aparece con una casilla (marcada), el comando, qué es y el motivo que dio la IA. Lo que
-Vektor bloquea (borrar DTCs, actuadores, escrituras, VIN…) se muestra deshabilitado con el motivo: no se
-puede autorizar. «No autorizar» no ejecuta nada.
+Each allowed reading appears with a checkbox (ticked), the command, what it is and the reason the AI gave. What
+Vektor blocks (clearing DTCs, actuators, writes, VIN…) is shown disabled with the reason: it cannot
+be authorized. "No autorizar" executes nothing.
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ class OBDRequestDialog(QDialog):
             box_layout = QVBoxLayout(row)
             box_layout.setContentsMargins(8, 6, 8, 6)
             target = f" @ {req.module}" if req.module else ""
-            box = QCheckBox(f"{req.command}{target} — {req.label}")     # QCheckBox no interpreta HTML
+            box = QCheckBox(f"{req.command}{target} — {req.label}")     # QCheckBox does not interpret HTML
             box.setChecked(req.allowed and connected)
             box.setEnabled(req.allowed and connected)
             font = box.font()
@@ -51,7 +51,7 @@ class OBDRequestDialog(QDialog):
             box.setFont(font)
             box_layout.addWidget(box)
             reason = QLabel(f"Motivo: {req.request.reason}")
-            reason.setTextFormat(Qt.TextFormat.PlainText)       # el texto lo escribe la IA: nunca como HTML
+            reason.setTextFormat(Qt.TextFormat.PlainText)       # the text is written by the AI: never as HTML
             reason.setWordWrap(True)
             box_layout.addWidget(reason)
             if not req.allowed:

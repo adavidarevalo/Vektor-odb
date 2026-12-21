@@ -1,13 +1,13 @@
-"""Lo que la app aprende de CADA auto (por VIN) sobre sus DIDs, encima de los perfiles y sin modificarlos.
+"""What the app learns about EACH car (by VIN) and its DIDs, on top of the profiles and without modifying them.
 
-1. **Soporte**: qué petición (header + servicio + DID) responde cada módulo. Un «no existe» definitivo
-   (NRC 0x11, 0x12 o 0x31) se guarda y en la próxima conexión ya no se pide; un NO DATA no se guarda (el
-   módulo puede estar dormido). De ahí sale el inventario por módulo.
-2. **Calibración**: el técnico mide la magnitud con un instrumento (manómetro, termómetro IR…) y la app
-   guarda el par (lo que leyó, lo que marcó el instrumento). Con eso calcula una corrección local
-   `real = ganancia · leído + desplazamiento` para ESE VIN y marca la señal como «verificada en este auto».
+1. **Support**: which request (header + service + DID) each module answers. A final "does not exist"
+   (NRC 0x11, 0x12 or 0x31) is stored and no longer requested on the next connection; a NO DATA is not stored
+   (the module may be asleep). The inventory per module comes from here.
+2. **Calibration**: the technician measures the magnitude with an instrument (pressure gauge, IR thermometer…) and
+   the app stores the pair (what it read, what the instrument showed). From that it computes a local correction
+   `actual = gain · read + offset` for THAT VIN and marks the signal as "verified on this car".
 
-Una señal sigue siendo «comunitaria, sin verificar» mientras nadie la haya comparado con una medición real.
+A signal remains "community, unverified" until someone compares it with a real measurement.
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ from ..storage.database import Database
 __all__ = ["DIDKnowledge", "fit_correction", "inventory", "sanity_warning", "signal_id"]
 
 CalibrationMode = Literal["auto", "offset", "factor"]
-UNSUPPORTED_NRC = frozenset({0x11, 0x12, 0x31})   # el servicio o el DID no existen en ese módulo
-_OFFSET_UNITS = {"°C", "°F", "°"}                  # temperaturas y ángulos: el error típico es un desplazamiento
+UNSUPPORTED_NRC = frozenset({0x11, 0x12, 0x31})   # the service or the DID do not exist in that module
+_OFFSET_UNITS = {"°C", "°F", "°"}                  # temperatures and angles: the typical error is an offset
 MODE_LABELS: dict[str, str] = {"auto": "automático", "offset": "desplazamiento (±)", "factor": "factor (×)"}
 
 
@@ -47,7 +47,7 @@ class CalibrationPoint:
 class Correction:
     gain: float
     offset: float
-    method: str            # 'desplazamiento', 'factor' o 'recta (N puntos)'
+    method: str            # 'desplazamiento', 'factor' or 'recta (N puntos)'
 
     def apply(self, value: float) -> float:
         return self.gain * value + self.offset
@@ -69,11 +69,11 @@ class Correction:
 
 def fit_correction(points: list[CalibrationPoint], mode: CalibrationMode = "auto",
                    unit: str = "") -> Correction:
-    """Corrección a partir de pares (leído, real).
+    """Correction from (read, actual) pairs.
 
-    * 1 punto: desplazamiento (real − leído) o factor (real / leído); en «auto» según la unidad.
-    * 2 o más puntos con lecturas distintas en «auto»: recta por mínimos cuadrados (ganancia y desplazamiento).
-    * 2 o más puntos en «offset»/«factor»: el promedio de cada punto."""
+    * 1 point: offset (actual − read) or factor (actual / read); in "auto", depending on the unit.
+    * 2 or more points with different readings in "auto": least-squares line (gain and offset).
+    * 2 or more points in "offset"/"factor": the average over the points."""
     if not points:
         return Correction(1.0, 0.0, "sin puntos")
     xs = [p.app_value for p in points]
@@ -90,12 +90,12 @@ def fit_correction(points: list[CalibrationPoint], mode: CalibrationMode = "auto
         ratios = [y / x for x, y in zip(xs, ys, strict=True) if abs(x) > 1e-9]
         if ratios:
             return Correction(sum(ratios) / len(ratios), 0.0, "factor")
-        chosen = "offset"       # leído = 0: un factor no tiene sentido
+        chosen = "offset"       # read = 0: a factor makes no sense
     return Correction(1.0, sum(y - x for x, y in zip(xs, ys, strict=True)) / len(points), "desplazamiento")
 
 
 def sanity_warning(app_value: float, reference_value: float, unit: str) -> str | None:
-    """Avisos antes de guardar: una diferencia enorme suele ser otra unidad (psi↔kPa↔bar) o el DID equivocado."""
+    """Warnings before saving: a huge difference is usually another unit (psi↔kPa↔bar) or the wrong DID."""
     if abs(app_value) > 1e-9:
         ratio = reference_value / app_value
         for factor, units in ((6.895, "psi ↔ kPa"), (14.5, "bar ↔ psi"), (100.0, "bar ↔ kPa"),
@@ -128,7 +128,7 @@ class SignalCalibration:
         return fit_correction(self.points, self.mode, self.unit)
 
     def summary(self) -> str:
-        """«verificada el 2026-12-20 con manómetro: leía 30 psi, real 32 psi → × 1.067 (factor)»."""
+        """"verificada el 2026-12-20 con manómetro: leía 30 psi, real 32 psi → × 1.067 (factor)"."""
         last = self.points[-1]
         tool = f" con {last.instrument}" if last.instrument else ""
         unit = f" {self.unit}" if self.unit else ""
@@ -150,7 +150,7 @@ class SupportEntry:
 
 
 class DIDKnowledge:
-    """Soporte y calibraciones de UN VIN. Seguro entre hilos: lo usan el muestreo y la GUI a la vez."""
+    """Support and calibrations of ONE VIN. Thread-safe: used by sampling and the GUI at the same time."""
 
     def __init__(self, db: Database, vin: str) -> None:
         self.db = db
@@ -161,7 +161,7 @@ class DIDKnowledge:
         self._calibrations: dict[str, SignalCalibration] = {}
         self.reload()
 
-    # ------------------------------------------------------------------ carga
+    # ------------------------------------------------------------------ loading
     def reload(self) -> None:
         support: dict[tuple[str, str], bool] = {}
         details: dict[tuple[str, str], str] = {}
@@ -180,16 +180,16 @@ class DIDKnowledge:
         with self._lock:
             self._support, self._unsupported_detail, self._calibrations = support, details, calibrations
 
-    # ------------------------------------------------------------------ soporte
+    # ------------------------------------------------------------------ support
     def unsupported_detail(self, tx: str, request: str) -> str | None:
         with self._lock:
             return self._unsupported_detail.get((tx.upper(), request.upper()))
 
     def record(self, tx: str, request: str, ok: bool, nrc: int | None = None, detail: str | None = None,
                profile: str | None = None) -> None:
-        """Guarda lo aprendido sólo cuando cambia: una respuesta buena, o un «no existe» definitivo."""
+        """Store what was learned only when it changes: a good response, or a final "does not exist"."""
         if not ok and nrc not in UNSUPPORTED_NRC:
-            return                          # NO DATA, timeouts, condiciones no correctas: pasajero, no se guarda
+            return                          # NO DATA, timeouts, conditions not correct: transient, not stored
         key = (tx.upper(), request.upper())
         with self._lock:
             if self._support.get(key) is ok:
@@ -202,7 +202,7 @@ class DIDKnowledge:
         self.db.upsert_did_support(self.vin, key[0], key[1], ok, nrc, detail, profile)
 
     def support_counts(self) -> dict[str, tuple[int, int]]:
-        """Por header: (peticiones que responden, que no existen). En memoria: la GUI lo pide a cada refresco."""
+        """By header: (requests that answer, that do not exist). In memory: the GUI asks for it on every refresh."""
         result: dict[str, list[int]] = {}
         with self._lock:
             items = list(self._support.items())
@@ -220,7 +220,7 @@ class DIDKnowledge:
         self.reload()
         return removed
 
-    # ------------------------------------------------------------------ calibración
+    # ------------------------------------------------------------------ calibration
     def calibration(self, sid: str) -> SignalCalibration | None:
         with self._lock:
             return self._calibrations.get(sid)
@@ -230,7 +230,7 @@ class DIDKnowledge:
             return dict(self._calibrations)
 
     def correct(self, sid: str, value: float) -> tuple[float, bool]:
-        """(valor corregido, hay calibración)."""
+        """(corrected value, there is a calibration)."""
         cal = self.calibration(sid)
         if cal is None:
             return value, False
@@ -252,7 +252,7 @@ class DIDKnowledge:
 
 
 def inventory(entries: Iterable[SupportEntry]) -> dict[str, tuple[int, int]]:
-    """Por header de módulo: (peticiones que responden, peticiones que no existen)."""
+    """By module header: (requests that answer, requests that do not exist)."""
     result: dict[str, list[int]] = {}
     for e in entries:
         counts = result.setdefault(e.tx_header, [0, 0])
@@ -261,7 +261,7 @@ def inventory(entries: Iterable[SupportEntry]) -> dict[str, tuple[int, int]]:
 
 
 def verification_texts(knowledge: DIDKnowledge | None, profiles: Iterable[VehicleProfileSpec]) -> dict[str, str]:
-    """key del DID → resumen de su calibración en este auto (para el snapshot y la tabla)."""
+    """DID key → summary of its calibration on this car (for the snapshot and the table)."""
     if knowledge is None:
         return {}
     calibrations = knowledge.calibrations()

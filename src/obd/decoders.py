@@ -1,7 +1,7 @@
-"""Decodificadores puros (sin E/S) para SAE J1979 / ISO 15031-5.
+"""Pure decoders (no I/O) for SAE J1979 / ISO 15031-5.
 
-Cubre: bitmaps de PIDs soportados, Mode 01 (datos actuales), Mode 01 PID 01 (readiness),
-Mode 02 (freeze frame), Mode 03/07/0A (DTCs) y Mode 09 PID 02 (VIN).
+Covers: supported PID bitmaps, Mode 01 (current data), Mode 01 PID 01 (readiness),
+Mode 02 (freeze frame), Mode 03/07/0A (DTCs) and Mode 09 PID 02 (VIN).
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ class PIDDefinition:
     rate: SampleRate
 
 
-# PID 0103: bits de estado del sistema de combustible (banco 1 en A).
+# PID 0103: fuel system status bits (bank 1 in A).
 FUEL_SYSTEM_STATUS = {
     0x01: "Lazo abierto (motor frío)",
     0x02: "Lazo cerrado (usa sensor O2)",
@@ -119,7 +119,7 @@ def pid_key(mode: int, pid: int) -> str:
 
 # ---------------------------------------------------------------------------- bitmaps
 def decode_supported_bitmap(base: int, data: bytes) -> set[int]:
-    """4 bytes A..D: el bit 7 de A corresponde a base+1 y el bit 0 de D a base+32."""
+    """4 bytes A..D: bit 7 of A is base+1 and bit 0 of D is base+32."""
     if len(data) < 4:
         raise DecodeError(f"Bitmap de PIDs truncado ({len(data)} bytes)")
     value = int.from_bytes(data[:4], "big")
@@ -146,14 +146,14 @@ def decode_pid_data(pid: int, data: bytes, mode: int = 0x01, ecu: str | None = N
 
 
 def decode_mode01_payload(payload: bytes, ecu: str | None = None) -> PIDReading:
-    """payload = [0x41, PID, datos...]"""
+    """payload = [0x41, PID, data...]"""
     if len(payload) < 3 or payload[0] != 0x41:
         raise DecodeError(f"Respuesta Mode 01 inválida: {payload.hex(' ')}")
     return decode_pid_data(payload[1], payload[2:], 0x01, ecu)
 
 
 def decode_mode02_payload(payload: bytes, ecu: str | None = None) -> PIDReading:
-    """payload = [0x42, PID, frame, datos...]"""
+    """payload = [0x42, PID, frame, data...]"""
     if len(payload) < 4 or payload[0] != 0x42:
         raise DecodeError(f"Respuesta Mode 02 inválida: {payload.hex(' ')}")
     return decode_pid_data(payload[1], payload[3:], 0x02, ecu)
@@ -212,7 +212,7 @@ def dtc_from_bytes(a: int, b: int) -> str:
 
 
 def dtc_to_bytes(code: str) -> bytes:
-    """Inverso de dtc_from_bytes (usado por el simulador y pruebas)."""
+    """Inverse of dtc_from_bytes (used by the simulator and tests)."""
     if not re.fullmatch(r"[PCBU][0-3][0-9A-F]{3}", code):
         raise DecodeError(f"DTC inválido: {code}")
     a = (_DTC_LETTERS.index(code[0]) << 6) | (int(code[1]) << 4) | int(code[2], 16)
@@ -223,7 +223,7 @@ _DTC_MODE_RESPONSE: dict[int, DTCKind] = {0x43: "stored", 0x47: "pending", 0x4A:
 
 
 def decode_dtc_payload(payload: bytes, has_count_byte: bool, ecu: str | None = None) -> list[DTCCode]:
-    """payload = [0x43|0x47|0x4A, (nº DTCs en CAN), A1, B1, A2, B2, ...]"""
+    """payload = [0x43|0x47|0x4A, (number of DTCs on CAN), A1, B1, A2, B2, ...]"""
     if not payload or payload[0] not in _DTC_MODE_RESPONSE:
         raise DecodeError(f"Respuesta de DTC inválida: {payload.hex(' ')}")
     kind = _DTC_MODE_RESPONSE[payload[0]]
@@ -245,7 +245,7 @@ def decode_dtc_payload(payload: bytes, has_count_byte: bool, ecu: str | None = N
 
 
 def decode_freeze_frame_dtc(payload: bytes) -> str | None:
-    """Mode 02 PID 02: DTC que provocó el freeze frame. payload = [0x42, 0x02, frame, A, B]"""
+    """Mode 02 PID 02: DTC that triggered the freeze frame. payload = [0x42, 0x02, frame, A, B]"""
     if len(payload) < 5 or payload[0] != 0x42 or payload[1] != 0x02:
         raise DecodeError(f"Respuesta 0202 inválida: {payload.hex(' ')}")
     a, b = payload[3], payload[4]
@@ -265,7 +265,7 @@ _COMPRESSION_MONITORS = (
 
 
 def decode_readiness(data: bytes) -> ReadinessStatus:
-    """Mode 01 PID 01: A=MIL+conteo, B=monitores continuos, C=disponibles, D=incompletos."""
+    """Mode 01 PID 01: A=MIL+count, B=continuous monitors, C=available, D=incomplete."""
     if len(data) < 4:
         raise DecodeError("Respuesta 0101 truncada")
     a, b, c, d = data[:4]
@@ -301,7 +301,7 @@ def is_valid_vin(vin: str) -> bool:
 
 
 def vin_check_digit(vin: str) -> str:
-    """Dígito verificador (posición 9) según 49 CFR 565 — obligatorio sólo en Norteamérica."""
+    """Check digit (position 9) per 49 CFR 565 — mandatory only in North America."""
     total = sum(_VIN_TRANSLIT[ch] * w for ch, w in zip(vin.upper(), _VIN_WEIGHTS))
     remainder = total % 11
     return "X" if remainder == 10 else str(remainder)
@@ -312,7 +312,7 @@ def vin_check_digit_ok(vin: str) -> bool:
 
 
 def decode_vin_payload(payload: bytes) -> str:
-    """payload = [0x49, 0x02, (nº de items en CAN), 17 bytes ASCII...] (con posible relleno 0x00)."""
+    """payload = [0x49, 0x02, (number of items on CAN), 17 ASCII bytes...] (possibly padded with 0x00)."""
     if len(payload) < 2 or payload[0] != 0x49 or payload[1] != 0x02:
         raise DecodeError(f"Respuesta 0902 inválida: {payload.hex(' ')}")
     text = "".join(chr(b) for b in payload[2:] if 0x30 <= b <= 0x39 or 0x41 <= b <= 0x5A)

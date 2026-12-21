@@ -1,4 +1,4 @@
-"""Rasteriza el icono SVG a PNG para los instaladores (PyInstaller lo convierte a .ico / .icns con Pillow).
+"""Rasterizes the SVG icon to PNG for the installers (PyInstaller converts it to .ico / .icns with Pillow).
 
     python packaging/make_icons.py build/icons     → build/icons/vektor-obd-<N>.png  (N = 16…1024)
 """
@@ -24,7 +24,7 @@ def main() -> None:
     _app = QGuiApplication([])
     for size in SIZES:
         render_png(svg, size, target / f"vektor-obd-{size}.png")
-    print(f"Iconos en {target}")
+    print(f"Icons in {target}")
 
 
 if __name__ == "__main__":

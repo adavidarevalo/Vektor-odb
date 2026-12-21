@@ -1,16 +1,16 @@
-"""Precarga de datos de referencia al detectar un vehículo: todo lo que después se consulta sin red.
+"""Preloads reference data when a vehicle is detected: everything that is later queried without a network.
 
-Al identificar un auto (VIN decodificado a año/marca/modelo) se deja listo en SQLite:
+When a car is identified (VIN decoded to year/make/model) the following is left ready in SQLite:
 
-1. **OBDex completo**: si la base sólo tiene la semilla, se importa ``data/obdex/all.min.json`` (local, ~2 s).
-2. **Recalls y quejas de NHTSA** de ese año/marca/modelo (dos consultas a la API, a la caché).
-3. **TSBs de la marca**: se importan los ``data/nhtsa/TSBS_RECEIVED_*.zip`` filtrando por marca (~10 s por
-   archivo). Con red, antes se descargan los quinquenios que cubren el año modelo y falten.
+1. **Full OBDex**: if the database only has the seed, ``data/obdex/all.min.json`` is imported (local, ~2 s).
+2. **NHTSA recalls and complaints** for that year/make/model (two API queries, into the cache).
+3. **TSBs of the make**: the ``data/nhtsa/TSBS_RECEIVED_*.zip`` files are imported filtering by make (~10 s per
+   file). With a network, missing five-year files covering the model year are downloaded first.
 
-Cada paso es idempotente: se omite si ya está hecho (OBDex completo, caché de ese vehículo, marca importada).
-Por eso se puede llamar en cada conexión; sólo trabaja la primera vez que aparece un auto (o una marca). Con
-``offline`` no se usa la red: OBDex y los TSBs locales se importan igual y las consultas a NHTSA se omiten.
-A NHTSA sólo se le envía año, marca y modelo (nunca el VIN).
+Each step is idempotent: skipped if already done (full OBDex, that vehicle's cache, make imported).
+So it can be called on every connection; it only works the first time a car (or a make) appears. With
+``offline`` the network is not used: OBDex and local TSBs are imported anyway and NHTSA queries are skipped.
+Only year, make and model are sent to NHTSA (never the VIN).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from .obdex_importer import OBDexImportError, import_path
 
 log = logging.getLogger(__name__)
 
-FULL_OBDEX_MIN_DTCS = 1000          # la semilla trae ~60: menos de esto = falta el dataset completo
+FULL_OBDEX_MIN_DTCS = 1000          # the seed has ~60: fewer than this = the full dataset is missing
 StepName = Literal["obdex", "recalls", "complaints", "tsbs"]
 StepStatus = Literal["ok", "skipped", "unavailable", "error"]
 Progress = Callable[[str], None]
@@ -70,7 +70,7 @@ class PreloadReport:
 
 
 def preload_enabled(simulated: bool) -> bool:
-    """Un auto simulado no es un auto nuevo: no se precarga, salvo con VEKTOR_PRELOAD_MOCK=1 (pruebas)."""
+    """A simulated car is not a new car: no preload, except with VEKTOR_PRELOAD_MOCK=1 (tests)."""
     if os.environ.get("VEKTOR_NO_PRELOAD") == "1":
         return False
     return not simulated or os.environ.get("VEKTOR_PRELOAD_MOCK") == "1"
@@ -85,7 +85,7 @@ class VehiclePreloader:
         self._nhtsa = nhtsa or NHTSAService(db, recalls_url=cfg.nhtsa_recalls_url, timeout_s=cfg.http_timeout_s,
                                             offline=offline)
 
-    # ------------------------------------------------------------------ qué falta
+    # ------------------------------------------------------------------ what is missing
     def _obdex_needed(self) -> bool:
         return int(self._db.obdex_stats().get("dtcs", "0")) < FULL_OBDEX_MIN_DTCS and \
             (self._data / "obdex" / "all.min.json").is_file()
@@ -97,7 +97,7 @@ class VehiclePreloader:
         return _norm(profile.make), _norm(profile.model), int(profile.year)
 
     def pending(self, profile: VehicleProfile | None) -> list[StepName]:
-        """Pasos que harían algo (barato: sólo consultas a SQLite y al disco)."""
+        """Steps that would do something (cheap: only SQLite and disk lookups)."""
         steps: list[StepName] = ["obdex"] if self._obdex_needed() else []
         ident = self._identity(profile)
         if ident is None:
@@ -113,7 +113,7 @@ class VehiclePreloader:
     def _tsb_files(self) -> list[Path]:
         return sorted((self._data / "nhtsa").glob("TSBS_RECEIVED_*.zip"))
 
-    # ------------------------------------------------------------------ precarga
+    # ------------------------------------------------------------------ preload
     def preload(self, profile: VehicleProfile | None, progress: Progress | None = None) -> PreloadReport:
         started = time.monotonic()
         say = progress or (lambda _msg: None)
@@ -161,7 +161,7 @@ class VehiclePreloader:
                 try:
                     self._nhtsa.download_tsbs(period, tsb_dir)
                 except NHTSAError as exc:
-                    log.info("%s", exc)          # p. ej. quinquenio aún no publicado: no es un error
+                    log.info("%s", exc)          # e.g. five-year file not published yet: not an error
         files = self._tsb_files()
         if not files:
             return PreloadStep("tsbs", "unavailable", "no hay archivos en data/nhtsa")

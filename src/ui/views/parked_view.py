@@ -1,4 +1,4 @@
-"""Vista "Parked / Diagnostics": KPIs adaptados al vehículo, gráficas multiescala y DTCs."""
+""""Parked / Diagnostics" view: KPIs adapted to the vehicle, multi-scale charts and DTCs."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ class ParkedView(QWidget):
     record_toggled = Signal(bool)
     modules_requested = Signal()
     report_requested = Signal()
-    signals_changed = Signal(list)        # claves elegidas para la gráfica (para guardarlas)
+    signals_changed = Signal(list)        # keys chosen for the chart (to store them)
 
     PLOT_WINDOW_S = 120.0
 
@@ -94,7 +94,7 @@ class ParkedView(QWidget):
         self.signals_button = QPushButton("📈 Señales…")
         self.signals_button.setToolTip("Elegir qué sensores se grafican (O2, MAF, avance, temperaturas…)")
         self.signals_button.clicked.connect(self.choose_signals)
-        plot_card.header.insertWidget(1, self.signals_button)        # junto al título: siempre visible
+        plot_card.header.insertWidget(1, self.signals_button)        # next to the title: always visible
         self.plot = MultiSeriesPlot(panels_for(self._signals))
         self.plot.setMinimumHeight(300)
         plot_card.body.addWidget(self.plot)
@@ -111,7 +111,7 @@ class ParkedView(QWidget):
         root.addWidget(splitter, 1)
         self.set_capabilities(None)
 
-    # ------------------------------------------------------------------ señales de la gráfica
+    # ------------------------------------------------------------------ chart signals
     @property
     def selected_signals(self) -> list[str]:
         return list(self._signals)
@@ -134,7 +134,7 @@ class ParkedView(QWidget):
         if dialog.exec() == SignalPickerDialog.DialogCode.Accepted:
             self.set_signals(dialog.selection(), emit=True)
 
-    # ------------------------------------------------------------------ capacidades del vehículo
+    # ------------------------------------------------------------------ vehicle capabilities
     def set_capabilities(self, caps: ECUCapabilities | None) -> None:
         self._caps = caps
         if caps is None:
@@ -144,7 +144,7 @@ class ParkedView(QWidget):
                 card.set_value("—", "neutral", "Sin conexión")
             return
         supported = {f"01{pid:02X}" for pid in caps.mode01} | {VOLTAGE_KEY}
-        self.set_signals(self._signals)          # títulos y agrupación según lo que este auto tiene
+        self.set_signals(self._signals)          # titles and grouping according to what this car has
         self.plot.set_supported(supported)
         self.kpi_trim_b2.setVisible(caps.supports(0x08) or caps.supports(0x09))
         for card, pids, reason in (
@@ -162,7 +162,7 @@ class ParkedView(QWidget):
             self.kpi_loop.set_value("—", "neutral", "Esperando lecturas…")
         self.kpi_voltage.set_value("—", "neutral", "Esperando AT RV…")
 
-    # ------------------------------------------------------------------ datos en vivo
+    # ------------------------------------------------------------------ live data
     def update_readings(self, latest: dict[str, PIDReading]) -> None:
         if self._caps is None:
             return

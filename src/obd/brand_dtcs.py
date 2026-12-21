@@ -1,13 +1,13 @@
-"""Significado de códigos del FABRICANTE (B1xxx, C1xxx, U1xxx…) por marca.
+"""Meaning of MANUFACTURER codes (B1xxx, C1xxx, U1xxx…) by brand.
 
-Los códigos con segundo carácter 1 o 3 los define cada fabricante, y a veces cambian entre modelos y
-años. Esta tabla es deliberadamente corta: sólo incluye códigos con una fuente pública verificable
-(boletines técnicos de Hyundai publicados por NHTSA, documentos de investigaciones de NHTSA). Cuando
-las fuentes no coinciden se dice así en la descripción, en vez de elegir una al azar.
+Codes whose second character is 1 or 3 are defined by each manufacturer, and sometimes change between
+models and years. This table is deliberately short: it only includes codes with a verifiable public source
+(Hyundai technical bulletins published by NHTSA, NHTSA investigation documents). When the
+sources disagree, the description says so instead of picking one at random.
 
-Se puede ampliar sin tocar código con ``~/.config/vektor-obd/brand_dtcs.json``::
+It can be extended without touching code in ``~/.config/vektor-obd/brand_dtcs.json``::
 
-    {"HYUNDAI": {"B1234": "Descripción según el manual de servicio"}}
+    {"HYUNDAI": {"B1234": "Description from the service manual"}}
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ _HYUNDAI_KIA: dict[str, BrandDTC] = {d.code: d for d in (
                       "conector o el resorte de reloj (clockspring) del volante.", "boletín", _NHTSA_SRS),
     BrandDTC("B1347", "Airbag del conductor (1ª etapa): resistencia del circuito demasiado BAJA (posible corto).",
              "boletín", _NHTSA_SRS),
-    # Presión de llantas (TPMS)
+    # Tire pressure (TPMS)
     BrandDTC("C1312", "TPMS: falla del canal de radio del sensor delantero IZQUIERDO (no se recibe su señal).",
              "boletín", _TSB_TPMS),
     BrandDTC("C1313", "TPMS: falla del canal de radio del sensor delantero DERECHO (no se recibe su señal).",
@@ -86,12 +86,12 @@ def _user_table() -> dict[str, dict[str, BrandDTC]]:
                                for code, text in codes.items()}
                 for make, codes in raw.items() if isinstance(codes, dict)}
     except (OSError, ValueError, AttributeError) as exc:
-        log.warning("No se pudo leer %s: %s", path, exc)
+        log.warning("Could not read %s: %s", path, exc)
         return {}
 
 
 def lookup_brand_dtc(make: str | None, code: str) -> BrandDTC | None:
-    """Significado del código ``code`` para la marca ``make`` (tu archivo tiene prioridad)."""
+    """Meaning of ``code`` for the ``make`` brand (your file takes priority)."""
     if not make:
         return None
     key = make.upper()

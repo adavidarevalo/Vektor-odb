@@ -1,13 +1,13 @@
-"""¿Hay internet? Estado de la red y bloqueo de las funciones que lo necesitan.
+"""Is there internet? Network state and blocking of the features that need it.
 
-La app funciona entera sin internet (diagnóstico, grabación, sesiones, conocimiento, perfiles guardados). Sólo
-unas pocas funciones salen a la red: consultas a NHTSA, descarga de perfiles de OBDb, probar una API key y
-sincronizar la cola del copiloto. Esas se registran en :class:`OnlineGate`: sin internet se ven
-desactivadas y, si se pulsan, muestran el aviso «Conexión a internet requerida» en vez de fallar.
+The whole app works without internet (diagnosis, recording, sessions, knowledge, stored profiles). Only
+a few features go out to the network: NHTSA queries, OBDb profile downloads, testing an API key and
+syncing the copilot's queue. Those are registered in :class:`OnlineGate`: without internet they look
+disabled and, if clicked, show the notice "Conexión a internet requerida" instead of failing.
 
-El estado viene de Qt (``QNetworkInformation``: NetworkManager en Ubuntu), que lo sabe sin hacer ninguna
-petición. Si el sistema no informa (backend ausente o estado desconocido) se asume que hay red y cada
-función sigue manejando su propio error, como antes.
+The state comes from Qt (``QNetworkInformation``: NetworkManager on Ubuntu), which knows it without making any
+request. If the system does not report it (missing backend or unknown state) a network is assumed and each
+feature keeps handling its own error, as before.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ OFFLINE_TOOLTIP = "Requiere conexión a internet"
 
 
 class Connectivity(QObject):
-    """Estado de la conexión a internet; emite ``changed(online)`` cuando cambia."""
+    """Internet connection state; emits ``changed(online)`` when it changes."""
 
     changed = Signal(bool)
 
@@ -38,12 +38,12 @@ class Connectivity(QObject):
         try:
             if QNetworkInformation.loadBackendByFeatures(QNetworkInformation.Feature.Reachability):
                 self._info = QNetworkInformation.instance()
-        except (RuntimeError, AttributeError):             # pragma: no cover - depende del sistema
-            log.info("Sin información de red del sistema: se asume que hay internet")
+        except (RuntimeError, AttributeError):             # pragma: no cover - depends on the system
+            log.info("No network information from the system: assuming there is internet")
         if self._info is not None:
             self._info.reachabilityChanged.connect(lambda _r: self._emit())
         self._last = self.online
-        # Red de seguridad por si el sistema no avisa un cambio: relee el estado local (sin tráfico de red).
+        # Safety net in case the system does not announce a change: re-reads the local state (no network traffic).
         self._poll = QTimer(self)
         self._poll.setInterval(2000)
         self._poll.timeout.connect(self._emit)
@@ -65,7 +65,7 @@ class Connectivity(QObject):
         return self._info.backendName() if self._info is not None else "ninguno"
 
     def set_override(self, online: bool | None) -> None:
-        """Fuerza el estado (``--no-internet`` y pruebas); ``None`` vuelve a lo que diga el sistema."""
+        """Force the state (``--no-internet`` and tests); ``None`` goes back to what the system says."""
         self._override = online
         self._emit()
 
@@ -73,7 +73,7 @@ class Connectivity(QObject):
         now = self.online
         if now != self._last:
             self._last = now
-            log.info("Internet %s", "disponible" if now else "no disponible")
+            log.info("Internet %s", "available" if now else "not available")
             self.changed.emit(now)
 
 
@@ -86,15 +86,15 @@ def show_offline_popup(parent: QWidget | None, feature: str) -> None:
 
 
 class OnlineGate(QObject):
-    """Desactiva (a la vista) los controles que necesitan internet y, si se pulsan sin conexión, muestra el
-    aviso en lugar de ejecutar la acción. No usa ``setEnabled(False)``: un botón desactivado no recibe el
-    clic y no podría explicar por qué no funciona; además, cada vista sigue controlando su propio
-    ``enabled`` (p. ej. «sin auto conectado») sin pisarse con este bloqueo."""
+    """Disables (visually) the controls that need internet and, if clicked while offline, shows the
+    notice instead of running the action. It does not use ``setEnabled(False)``: a disabled button gets no
+    click and could not explain why it does not work; besides, each view keeps control of its own
+    ``enabled`` (e.g. "no car connected") without clashing with this block."""
 
     def __init__(self, connectivity: Connectivity, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self.connectivity = connectivity
-        self._widgets: dict[QWidget, tuple[str, str]] = {}      # widget → (función, tooltip original)
+        self._widgets: dict[QWidget, tuple[str, str]] = {}      # widget → (feature, original tooltip)
         connectivity.changed.connect(lambda _online: self.refresh())
 
     def register(self, widget: QWidget, feature: str) -> None:
@@ -127,7 +127,7 @@ class OnlineGate(QObject):
             return False
         kind = event.type()
         if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
-            return True                                    # sin efecto visual de «presionado»
+            return True                                    # no visual "pressed" effect
         if kind == QEvent.Type.MouseButtonRelease and watched.isEnabled():
             show_offline_popup(watched.window(), self._widgets[watched][0])
             return True

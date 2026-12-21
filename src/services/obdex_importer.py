@@ -1,19 +1,19 @@
-"""Importador idempotente de OBDex (https://github.com/foerbsnavi/OBDex, datos CC0) hacia SQLite.
+"""Idempotent importer of OBDex (https://github.com/foerbsnavi/OBDex, CC0 data) into SQLite.
 
-Fuentes aceptadas:
+Accepted sources:
 
-- **Semilla incluida** (`obdex_seed.json`, ~60 DTCs frecuentes + 132 PIDs de Mode 01/09): `ensure_seeded()`
-  la carga en la primera apertura, sin red. Así `vektor obdex dtc P0171` funciona desde el primer segundo.
-- **Carpeta o archivo local** (`--path`):
-  - el bundle JSON de GitHub Pages (`all.json` / `all.min.json` = DTCs + PIDs; `generic.json`; `pids/mode01.json`);
-  - un clon del repositorio (`data/generic/*.yaml`, `data/pids/*.yaml`);
-  - un CSV propio de DTCs con columnas `code,title,description,causes,symptoms,related_codes`
-    (listas separadas por `|`).
-- **URL** (`--url`): se descarga con httpx (por defecto el bundle `all.min.json`, ~32 MB) a la carpeta de
-  datos y se importa igual que un archivo local.
+- **Bundled seed** (`obdex_seed.json`, ~60 common DTCs + 132 Mode 01/09 PIDs): `ensure_seeded()`
+  loads it on first launch, without a network. So `vektor obdex dtc P0171` works from the first second.
+- **Local folder or file** (`--path`):
+  - the GitHub Pages JSON bundle (`all.json` / `all.min.json` = DTCs + PIDs; `generic.json`; `pids/mode01.json`);
+  - a clone of the repository (`data/generic/*.yaml`, `data/pids/*.yaml`);
+  - your own DTC CSV with columns `code,title,description,causes,symptoms,related_codes`
+    (lists separated by `|`).
+- **URL** (`--url`): downloaded with httpx (by default the `all.min.json` bundle, ~32 MB) to the data
+  folder and imported like a local file.
 
-Todo va en una transacción con `executemany`; reimportar deja el mismo estado. OBDex no publica rangos
-normales de PIDs: los rangos curados de la semilla se conservan al importar el dataset completo.
+Everything goes in one transaction with `executemany`; re-importing leaves the same state. OBDex does not publish
+normal PID ranges: the seed's curated ranges are kept when importing the full dataset.
 """
 
 from __future__ import annotations
@@ -76,9 +76,9 @@ class _Bundle:
     files: list[str] = field(default_factory=list)
 
 
-# ---------------------------------------------------------------------------- normalización
+# ---------------------------------------------------------------------------- normalization
 def is_generic_code(code: str) -> bool:
-    """SAE J2012: P0/P2/P34-P39 y B/C/U 0 y 3 son genéricos; P1, P30-P33 y B/C/U 1-2 son del fabricante."""
+    """SAE J2012: P0/P2/P34-P39 and B/C/U 0 and 3 are generic; P1, P30-P33 and B/C/U 1-2 are manufacturer codes."""
     letter, digit = code[0], code[1]
     if digit in "02":
         return digit == "0" or letter == "P"
@@ -88,7 +88,7 @@ def is_generic_code(code: str) -> bool:
 
 
 def derive_severity(flags: Mapping[str, Any]) -> Severity:
-    """OBDex no trae «severidad»: se deriva de sus flags (modo de emergencia → alta; MIL/emisiones → media)."""
+    """OBDex has no "severity": it is derived from its flags (limp mode → high; MIL/emissions → medium)."""
     if flags.get("limp_mode_possible"):
         return "high"
     if flags.get("mil") or flags.get("emissions_relevant"):
@@ -134,7 +134,7 @@ def parse_dtc(entry: Mapping[str, Any], lang: str = "en", source: str = "obdex")
 
 
 def parse_pid(entry: Mapping[str, Any], lang: str = "en") -> tuple[OBDexPIDSpec, str | None]:
-    """Devuelve la PID y, si su fórmula no pasa el validador seguro, un aviso (la fórmula se descarta)."""
+    """Return the PID and, if its formula does not pass the safe validator, a notice (the formula is dropped)."""
     mode = str(entry["mode"]).upper().zfill(2)
     pid = str(entry["pid"]).upper().zfill(2)
     formula = entry.get("formula")
@@ -156,9 +156,9 @@ def parse_pid(entry: Mapping[str, Any], lang: str = "en") -> tuple[OBDexPIDSpec,
     return spec, warning
 
 
-# ---------------------------------------------------------------------------- lectura de fuentes
+# ---------------------------------------------------------------------------- reading sources
 def _add_document(bundle: _Bundle, doc: Any, lang: str, source: str, origin: str) -> None:
-    """Acepta todos los formatos de OBDex: lista de códigos, lista de PIDs, {"generic", "pids"} o la semilla."""
+    """Accepts every OBDex format: list of codes, list of PIDs, {"generic", "pids"} or the seed."""
     if isinstance(doc, Mapping):
         if "generic" in doc:
             _add_document(bundle, doc["generic"], lang, source, origin)
@@ -232,7 +232,7 @@ def _load_file(bundle: _Bundle, path: Path, lang: str, source: str) -> None:
 
 
 def _candidate_files(root: Path) -> list[Path]:
-    """En una carpeta, prefiere el bundle completo; si no está, usa todos los JSON/YAML/CSV de datos."""
+    """In a folder, prefer the full bundle; if missing, use all the data JSON/YAML/CSV files."""
     for name in ("all.min.json", "all.json"):
         bundle = next(iter(sorted(root.rglob(name))), None)
         if bundle is not None:
@@ -246,7 +246,7 @@ def _candidate_files(root: Path) -> list[Path]:
     return files
 
 
-# ---------------------------------------------------------------------------- API pública
+# ---------------------------------------------------------------------------- public API
 def _curated_relations() -> list[DTCRelation]:
     seed = json.loads(SEED_PATH.read_text(encoding="utf-8"))
     return [DTCRelation(dtc_code=r["dtc"], related_code=r["related"], relation_type=r["type"])
@@ -256,11 +256,11 @@ def _curated_relations() -> list[DTCRelation]:
 def _store(db: Database, bundle: _Bundle, source: str, origin: str, lang: str, started: float) -> ImportResult:
     if not bundle.dtcs and not bundle.pids:
         raise OBDexImportError(f"{origin}: no se encontró ningún DTC ni PID")
-    # Primero los vínculos curados (causa raíz / co-ocurrencia): al tener prioridad, OBDex no los degrada
-    # a «related» cuando el mismo par aparece en su lista.
+    # Curated links first (root cause / co-occurrence): since they have priority, OBDex does not downgrade
+    # them to "related" when the same pair appears in its list.
     db.obdex_store([], _curated_relations(), [], source="curated")
     if source != "seed":
-        # El dataset completo sustituye a la semilla: sus vínculos genéricos ya vienen en OBDex.
+        # The full dataset replaces the seed: its generic links already come in OBDex.
         db.obdex_store([], [], [], source="seed")
     db.obdex_store(list(bundle.dtcs.values()), list(bundle.relations.values()), list(bundle.pids.values()),
                    source=source, meta={f"{source}_origin": origin, f"{source}_lang": lang,
@@ -278,7 +278,7 @@ def import_seed(db: Database) -> ImportResult:
 
 
 def ensure_seeded(db: Database) -> ImportResult | None:
-    """Carga la semilla sólo si la capa OBDex está vacía (no pisa un dataset completo ya importado)."""
+    """Load the seed only if the OBDex layer is empty (does not overwrite an already imported full dataset)."""
     stats = db.obdex_stats()
     if int(stats["dtcs"]) and int(stats["pids"]):
         return None
@@ -297,7 +297,7 @@ def import_path(db: Database, path: str | Path, lang: str = "en") -> ImportResul
 
 
 def download(url: str, target_dir: Path, timeout_s: float = 120.0) -> Path:
-    """Descarga el bundle OBDex por streaming (sin cargarlo entero en memoria) y devuelve la ruta local."""
+    """Stream the OBDex bundle to disk (without loading it whole in memory) and return the local path."""
     target_dir.mkdir(parents=True, exist_ok=True)
     name = url.rstrip("/").rsplit("/", 1)[-1] or "obdex.json"
     if not name.endswith((".json", ".yaml", ".yml", ".csv")):

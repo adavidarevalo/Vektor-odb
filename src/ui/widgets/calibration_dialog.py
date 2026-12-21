@@ -1,6 +1,6 @@
-"""Diálogo «Calibrar con una medición»: el técnico anota lo que marcó su instrumento para un DID.
+""""Calibrar con una medición" dialog: the technician enters what their instrument showed for a DID.
 
-La corrección vale sólo para el VIN conectado y no toca el perfil (ni el de OBDb ni el del usuario)."""
+The correction is valid only for the connected VIN and does not touch the profile (OBDb's or the user's)."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ from ...services.did_knowledge import (
 from ..theme import COLORS
 from .common import muted
 
-REMOVE_RESULT = 2          # código de exec() cuando el técnico quita la calibración
+REMOVE_RESULT = 2          # exec() code when the technician removes the calibration
 
 
 def parse_number(text: str) -> float | None:
@@ -107,7 +107,7 @@ class CalibrationDialog(QDialog):
         self.mode_combo.currentIndexChanged.connect(self._update)
         self._update()
 
-    # ------------------------------------------------------------------ valores
+    # ------------------------------------------------------------------ values
     @property
     def reference_value(self) -> float | None:
         return parse_number(self.reference_edit.text())

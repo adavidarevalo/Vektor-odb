@@ -1,18 +1,18 @@
-"""Pruebas de automonitoreo (Mode 06): lectura, clasificación y comparación con la lectura anterior.
+"""Self-monitoring tests (Mode 06): reading, classification and comparison with the previous reading.
 
-Cada prueba trae su valor medido y los límites que usa la propia ECU. Si el valor se sale, la ECU
-registra un código; antes de eso, un valor que se acerca al límite es un **fallo incipiente**: el
-catalizador que se degrada, un sensor O2 que conmuta cada vez más lento, fallas de encendido que la ECU
-cuenta pero aún no alcanzan el umbral del DTC. Esta clase lo hace visible:
+Each test brings its measured value and the limits the ECU itself uses. If the value goes out, the ECU
+sets a code; before that, a value approaching the limit is an **incipient fault**: a
+degrading catalyst, an O2 sensor switching slower and slower, misfires the ECU counts
+but that have not reached the DTC threshold yet. This class makes it visible:
 
-- `pass`        dentro de límites con margen suficiente;
-- `near`        dentro de límites pero a menos de `NEAR_LIMIT_PCT` del límite (o, en fallas de
-                encendido, con cuentas registradas);
-- `fail`        fuera de límites (normalmente ya hay o habrá un DTC);
-- `incomplete`  valor y límites en 0: la ECU todavía no corrió la prueba (p. ej. tras borrar códigos).
+- `pass`        within limits with enough margin;
+- `near`        within limits but less than `NEAR_LIMIT_PCT` from the limit (or, for misfires,
+                with recorded counts);
+- `fail`        out of limits (normally there is or will be a DTC);
+- `incomplete`  value and limits at 0: the ECU has not run the test yet (e.g. after clearing codes).
 
-Límites «abiertos»: un mínimo de 0 en una escala sin signo o un máximo de 0xFFFF no son límites reales
-(la prueba sólo vigila el otro lado), así que no cuentan para el margen.
+"Open" limits: a minimum of 0 on an unsigned scale or a maximum of 0xFFFF are not real limits
+(the test only watches the other side), so they do not count for the margin.
 """
 
 from __future__ import annotations
@@ -39,12 +39,12 @@ from ..storage.database import Database
 
 log = logging.getLogger(__name__)
 
-NEAR_LIMIT_PCT = 10.0       # < 10 % del rango hasta el límite = «cerca del límite»
+NEAR_LIMIT_PCT = 10.0       # < 10 % of the range to the limit = "near the limit"
 MODE06_TIMEOUT_S = 3.0
 
 
 def evaluate(record: Mode06Record, ecu: str) -> MonitorTestResult:
-    """Escala un registro y lo clasifica (pass / near / fail / incomplete)."""
+    """Scale a record and classify it (pass / near / fail / incomplete)."""
     value, unit, known = scale_value(record.uasid, record.value_raw)
     low, _, _ = scale_value(record.uasid, record.min_raw)
     high, _, _ = scale_value(record.uasid, record.max_raw)
@@ -69,7 +69,7 @@ def evaluate(record: Mode06Record, ecu: str) -> MonitorTestResult:
             if distances and span > 0:
                 margin = round(max(0.0, min(distances)) / span * 100.0, 1)
             elif distances:
-                margin = 0.0          # límite exacto (mín = máx): el valor está justo en él
+                margin = 0.0          # exact limit (min = max): the value is right on it
             status = "near" if margin is not None and margin < NEAR_LIMIT_PCT else "pass"
         if record.mid in MISFIRE_MIDS and status == "pass" and value > 0:
             status = "near"
@@ -90,7 +90,7 @@ class MonitorTestService:
         return self._elm.protocol is not None and self._elm.protocol.is_can
 
     def supported_mids(self) -> dict[str, set[int]]:
-        """ECU → MIDs soportados, recorriendo los bitmaps 00, 20, 40… mientras anuncien el siguiente."""
+        """ECU → supported MIDs, walking bitmaps 00, 20, 40… as long as they announce the next one."""
         support: dict[str, set[int]] = {}
         for base in SUPPORT_MIDS:
             if base and not any(base in mids for mids in support.values()):
@@ -103,14 +103,14 @@ class MonitorTestService:
                 try:
                     mids = decode_supported_bitmap(base, msg.payload[2:6])
                 except DecodeError as exc:
-                    log.debug("Bitmap Mode 06 %02X de %s inválido: %s", base, msg.ecu, exc)
+                    log.debug("Invalid Mode 06 bitmap %02X from %s: %s", base, msg.ecu, exc)
                     continue
                 support.setdefault(msg.ecu, set()).update(mids)
         return support
 
     def read(self, vin: str | None, caps: ECUCapabilities | None = None, save: bool = True) -> MonitorReport:
-        """Lee todas las pruebas soportadas. Con `db` y VIN, añade el valor anterior y guarda la lectura."""
-        del caps  # el soporte de Mode 06 se descubre con sus propios bitmaps
+        """Read every supported test. With `db` and VIN, add the previous value and store the reading."""
+        del caps  # Mode 06 support is discovered with its own bitmaps
         report = MonitorReport(read_at=utcnow(), vin=vin)
         if not self._is_can:
             report.unsupported_reason = ("El Mode 06 sólo se decodifica en protocolos CAN (ISO 15765-4). En "

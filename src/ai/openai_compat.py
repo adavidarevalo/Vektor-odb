@@ -1,15 +1,15 @@
-"""Transporte común para APIs con formato OpenAI Chat Completions (DeepSeek y Kimi/Moonshot).
+"""Shared transport for APIs in OpenAI Chat Completions format (DeepSeek and Kimi/Moonshot).
 
-Se habla HTTP directo con `httpx` (ya es dependencia del proyecto) en lugar de agregar el SDK
-de OpenAI: sólo se usa `POST {base_url}/chat/completions` con `stream=true` (Server-Sent Events).
+It speaks HTTP directly with `httpx` (already a project dependency) instead of adding the OpenAI
+SDK: only `POST {base_url}/chat/completions` with `stream=true` (Server-Sent Events) is used.
 
-- Análisis: `response_format={"type": "json_object"}` + esquema y ejemplo en el system prompt
-  (estas APIs exigen la palabra "json" y la forma esperada en el prompt). La salida se valida
-  igual que la de Claude contra `DiagnosticCard`.
-- Modelos con razonamiento: `delta.reasoning_content` NO se muestra ni se guarda; sólo `content`.
-- Reintentos con backoff (respetando `Retry-After`) para 429 transitorio, 5xx y cortes de red.
-- Normalización de errores: red/timeout/5xx → `AIOfflineError` (cola offline);
-  401/403/404/402/429-de-cuota/400 → `AIRequestError` con un mensaje accionable.
+- Analysis: `response_format={"type": "json_object"}` + schema and example in the system prompt
+  (these APIs require the word "json" and the expected shape in the prompt). The output is
+  validated against `DiagnosticCard` just like Claude's.
+- Reasoning models: `delta.reasoning_content` is NOT shown or stored; only `content`.
+- Retries with backoff (honoring `Retry-After`) for transient 429, 5xx and network drops.
+- Error normalization: network/timeout/5xx → `AIOfflineError` (offline queue);
+  401/403/404/402/quota 429/400 → `AIRequestError` with an actionable message.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from .prompts import system_prompt
 log = logging.getLogger(__name__)
 
 MAX_RETRY_AFTER_S = 20.0
-# Tipos de error 429 que NO se resuelven esperando (saldo/cuota agotados).
+# 429 error types that waiting does NOT solve (balance/quota exhausted).
 _QUOTA_ERROR_TYPES = {"exceeded_current_quota_error", "insufficient_quota", "insufficient_balance"}
 
 
@@ -49,7 +49,7 @@ class _Retryable(Exception):
 
 
 class _BlankJSON(Exception):
-    """DeepSeek documenta que en JSON mode `content` puede llegar vacío: se repite una vez."""
+    """DeepSeek documents that in JSON mode `content` may arrive empty: retried once."""
 
 
 def _retry_after(response: httpx.Response, attempt: int) -> float:
@@ -63,7 +63,7 @@ def _retry_after(response: httpx.Response, attempt: int) -> float:
 
 
 def _error_body(response: httpx.Response) -> tuple[str, str]:
-    """(type, message) del cuerpo `{"error": {"type", "message"}}`; tolera cuerpos no-JSON."""
+    """(type, message) from the `{"error": {"type", "message"}}` body; tolerates non-JSON bodies."""
     try:
         payload = response.json()
     except ValueError:
@@ -77,9 +77,9 @@ def _error_body(response: httpx.Response) -> tuple[str, str]:
 
 
 class OpenAICompatibleClient(BaseAIProvider):
-    """Adaptador genérico; DeepSeekClient y KimiClient sólo fijan nombre y parámetros propios."""
+    """Generic adapter; DeepSeekClient and KimiClient only set their name and own parameters."""
 
-    # Nombre del parámetro de tope de salida ("max_tokens" en DeepSeek, "max_completion_tokens" en Kimi).
+    # Name of the output cap parameter ("max_tokens" in DeepSeek, "max_completion_tokens" in Kimi).
     max_tokens_param = "max_tokens"
 
     def __init__(
@@ -100,18 +100,18 @@ class OpenAICompatibleClient(BaseAIProvider):
         self.base_url = (base_url or spec.base_url).rstrip("/")
         self._spec = spec
         self._api_key = api_key
-        # read = tiempo máximo entre trozos del stream (los modelos con razonamiento lo emiten mientras piensan).
+        # read = maximum time between stream chunks (reasoning models emit them while thinking).
         timeout = httpx.Timeout(connect=15.0, read=config.timeout_s, write=60.0, pool=15.0)
         self._http = httpx.Client(timeout=timeout, transport=transport)
 
     def close(self) -> None:
         self._http.close()
 
-    # ------------------------------------------------------------------ mensajes y cuerpo
+    # ------------------------------------------------------------------ messages and body
     @staticmethod
     def _to_openai(messages: list[Message], structured: bool) -> list[dict[str, Any]]:
-        """Texto plano por turno; los turnos con fotos van como lista de partes `text` + `image_url`
-        (data URL en base64, el formato que documentan DeepSeek y Kimi)."""
+        """Plain text per turn; turns with photos go as a list of `text` + `image_url` parts
+        (base64 data URL, the format documented by DeepSeek and Kimi)."""
         out: list[dict[str, Any]] = [{"role": "system", "content": system_prompt(json_mode=structured)}]
         for m in messages:
             text = text_of(m["content"]).strip()
@@ -140,7 +140,7 @@ class OpenAICompatibleClient(BaseAIProvider):
         return payload
 
     def check_connection(self) -> str:
-        """GET {base_url}/models: valida key y endpoint sin consumir tokens."""
+        """GET {base_url}/models: validates key and endpoint without spending tokens."""
         label = self._spec.label
         try:
             response = self._http.get(f"{self.base_url}/models", headers={"Authorization": f"Bearer {self._api_key}"})
@@ -158,7 +158,7 @@ class OpenAICompatibleClient(BaseAIProvider):
                     f"({', '.join(ids[:6])}{'…' if len(ids) > 6 else ''}).")
         return f"Key válida · modelo {self.model_name} disponible" + (f" ({len(ids)} modelos)" if ids else "")
 
-    # ------------------------------------------------------------------ transporte
+    # ------------------------------------------------------------------ transport
     def _stream(self, messages: list[Message], structured: bool, on_text: TextCallback) -> CompletionResult:
         payload = self._payload(messages, structured)
         attempts = self._config.max_retries + 1
@@ -176,7 +176,7 @@ class OpenAICompatibleClient(BaseAIProvider):
                 attempt += 1
                 if attempt >= attempts:
                     raise retry.error from None
-                log.info("%s: reintento %d/%d en %.1f s (%s)", self._spec.label, attempt, attempts - 1,
+                log.info("%s: retry %d/%d in %.1f s (%s)", self._spec.label, attempt, attempts - 1,
                          retry.wait_s, retry.error)
                 time.sleep(retry.wait_s)
 
@@ -232,14 +232,14 @@ class OpenAICompatibleClient(BaseAIProvider):
         usage: dict[str, Any] = {}
         for line in response.iter_lines():
             if not line or line.startswith(":") or not line.startswith("data:"):
-                continue   # líneas vacías y comentarios keep-alive del SSE
+                continue   # empty lines and SSE keep-alive comments
             data = line[5:].strip()
             if data == "[DONE]":
                 break
             try:
                 chunk = json.loads(data)
             except json.JSONDecodeError:
-                log.debug("%s: trozo SSE no JSON ignorado: %.80s", self._spec.label, data)
+                log.debug("%s: non-JSON SSE chunk ignored: %.80s", self._spec.label, data)
                 continue
             if isinstance(chunk.get("error"), dict):
                 raise AIRequestError(f"{self._spec.label} cortó la respuesta: {chunk['error'].get('message', '')}")
@@ -249,12 +249,12 @@ class OpenAICompatibleClient(BaseAIProvider):
             for choice in chunk.get("choices") or []:
                 delta = choice.get("delta") or {}
                 text = delta.get("content")
-                if text:   # reasoning_content se descarta a propósito
+                if text:   # reasoning_content is dropped on purpose
                     parts.append(text)
                     on_text(text)
                 if choice.get("finish_reason"):
                     finish = str(choice["finish_reason"])
-                    if isinstance(choice.get("usage"), dict):   # Kimi lo incluye en la elección final
+                    if isinstance(choice.get("usage"), dict):   # Kimi includes it in the final choice
                         usage = choice["usage"]
         text = "".join(parts)
         if finish == "length":

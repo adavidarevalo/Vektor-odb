@@ -1,11 +1,11 @@
-"""Capa de transporte serie hacia el vLinker FS (intérprete ELM327 por USB).
+"""Serial transport layer to the vLinker FS (ELM327 interpreter over USB).
 
-Responsabilidades:
-  * Detección de puertos con prioridad para Ubuntu: /dev/vlinker (regla udev), /dev/serial/by-id,
-    /dev/ttyUSB*, /dev/ttyACM*; en otras plataformas usa serial.tools.list_ports.
-  * Intercambio comando→respuesta thread-safe (RLock) leyendo hasta el prompt '>'.
-  * Traducción de errores del sistema a excepciones con mensajes accionables
-    (grupo dialout, brltty, puerto ocupado, desconexión USB).
+Responsibilities:
+  * Port detection with priority for Ubuntu: /dev/vlinker (udev rule), /dev/serial/by-id,
+    /dev/ttyUSB*, /dev/ttyACM*; on other platforms it uses serial.tools.list_ports.
+  * Thread-safe command→response exchange (RLock), reading up to the '>' prompt.
+  * Translation of system errors into exceptions with actionable messages
+    (dialout group, brltty, busy port, USB disconnection).
 """
 
 from __future__ import annotations
@@ -33,11 +33,11 @@ from ..config import LINUX_PORT_GLOBS, SERIAL_BY_ID_DIR, VLINKER_SYMLINK, Serial
 log = logging.getLogger(__name__)
 
 PROMPT = b">"
-LATE_REPLY_S = 0.05        # margen para una respuesta que llegó justo después del timeout
-RESYNC_TIMEOUT_S = 1.0     # espera del prompt tras interrumpir un comando colgado
+LATE_REPLY_S = 0.05        # margin for a response that arrived right after the timeout
+RESYNC_TIMEOUT_S = 1.0     # wait for the prompt after interrupting a hung command
 MonitorEnd = Literal["stopped", "max_duration", "adapter_prompt"]
 
-# VID:PID de puentes USB-serie usados por adaptadores ELM327/vLinker.
+# VID:PID of USB-serial bridges used by ELM327/vLinker adapters.
 _KNOWN_USB_BRIDGES: dict[tuple[int, int], str] = {
     (0x0403, 0x6001): "FTDI FT232R",
     (0x0403, 0x6015): "FTDI FT230X",
@@ -49,7 +49,7 @@ _KNOWN_USB_BRIDGES: dict[tuple[int, int], str] = {
 
 
 class TransportError(Exception):
-    """Error genérico de transporte."""
+    """Generic transport error."""
 
 
 class AdapterNotFoundError(TransportError):
@@ -65,7 +65,7 @@ class PortBusyError(TransportError):
 
 
 class TransportDisconnectedError(TransportError):
-    """El dispositivo USB desapareció o dejó de responder a nivel de sistema operativo."""
+    """The USB device disappeared or stopped responding at operating system level."""
 
 
 class TransportTimeoutError(TransportError):
@@ -129,13 +129,13 @@ class PortCandidate:
 
 
 def detect_ports() -> list[PortCandidate]:
-    """Lista puertos candidatos ordenados por probabilidad de ser el vLinker FS."""
+    """List candidate ports sorted by likelihood of being the vLinker FS."""
     found: dict[str, PortCandidate] = {}
 
     def add(device: str, description: str, score: int) -> None:
         key = os.path.realpath(device)
         current = found.get(key)
-        # Conservamos el nombre "más bonito" (symlink) pero con el mejor puntaje.
+        # Keep the "nicest" name (symlink) but with the best score.
         if current is None or score > current.score:
             found[key] = PortCandidate(device, description, score)
 
@@ -150,10 +150,10 @@ def detect_ports() -> list[PortCandidate]:
 
     for info in list_ports.comports():
         device = info.device
-        if device.startswith("/dev/ttyS"):  # UARTs internos, nunca el adaptador
+        if device.startswith("/dev/ttyS"):  # internal UARTs, never the adapter
             continue
-        # macOS publica cada puerto dos veces: /dev/tty.* espera la señal DCD al abrir (se puede colgar)
-        # y /dev/cu.* no. Se usa sólo cu.*; los Bluetooth/debug internos del Mac no son el adaptador.
+        # macOS publishes each port twice: /dev/tty.* waits for the DCD signal on open (it may hang)
+        # and /dev/cu.* does not. Only cu.* is used; the Mac's internal Bluetooth/debug ports are not the adapter.
         if device.startswith(("/dev/tty.", "/dev/cu.Bluetooth", "/dev/cu.debug")):
             continue
         text = f"{info.description or ''} {info.manufacturer or ''} {info.product or ''}".strip()
@@ -185,7 +185,7 @@ def auto_select_port() -> str:
     candidates = detect_ports()
     if not candidates:
         raise AdapterNotFoundError(not_found_hint())
-    log.debug("Puertos candidatos: %s", ", ".join(map(str, candidates)))
+    log.debug("Candidate ports: %s", ", ".join(map(str, candidates)))
     return candidates[0].device
 
 
@@ -194,12 +194,12 @@ class Recorder(Protocol):
 
 
 class Transport(ABC):
-    """Interfaz común para el transporte real y el simulado."""
+    """Common interface for the real and the simulated transport."""
 
     def __init__(self) -> None:
         self._lock = threading.RLock()
-        self.recorder: Recorder | None = None     # modo banco: graba cada comando y su respuesta
-        self._desynced = False                    # el último comando venció sin que llegara el prompt
+        self.recorder: Recorder | None = None     # bench mode: records each command and its response
+        self._desynced = False                    # the last command timed out without the prompt arriving
 
     @property
     @abstractmethod
@@ -226,29 +226,29 @@ class Transport(ABC):
 
     @abstractmethod
     def _read_line(self, timeout: float) -> bytes | None:
-        """Una línea sin CR; b">" si llegó el prompt; None si venció `timeout` sin línea completa."""
+        """A line without CR; b">" if the prompt arrived; None if `timeout` expired without a complete line."""
 
     @contextmanager
     def exclusive(self) -> Iterator[None]:
-        """Reserva el puerto para una secuencia de comandos (p.ej. ATSH…22xxxx…restaurar).
+        """Reserve the port for a sequence of commands (e.g. ATSH…22xxxx…restore).
 
-        El lock es reentrante: `exchange()` dentro del bloque no se bloquea, pero el hilo del
-        SessionLogger espera hasta que la secuencia termine, así nunca ve un header ajeno."""
+        The lock is reentrant: `exchange()` inside the block does not deadlock, but the SessionLogger
+        thread waits until the sequence ends, so it never sees someone else's header."""
         with self._lock:
             yield
 
     def _resync(self) -> None:
-        """Recupera el prompt si el comando anterior venció por timeout.
+        """Recover the prompt if the previous command timed out.
 
-        El adaptador puede seguir ocupado con ese comando. En ese estado, lo próximo que reciba sólo lo
-        interrumpe (STOPPED) y se pierde: si era un ATSH, el header quedaría apuntando a otro módulo. Se
-        interrumpe con un espacio y no con un CR, porque un CR con el adaptador ya libre repite el último
-        comando; el espacio, en cambio, se ignora."""
+        The adapter may still be busy with that command. In that state, the next thing it receives only
+        interrupts it (STOPPED) and is lost: if it was an ATSH, the header would keep pointing at another module.
+        It is interrupted with a space and not a CR, because a CR with the adapter already idle repeats the last
+        command; the space, on the other hand, is ignored."""
         if not self._desynced:
             return
         self._desynced = False
         try:
-            self._read_until_prompt(LATE_REPLY_S)     # ¿la respuesta llegó tarde y ya está libre?
+            self._read_until_prompt(LATE_REPLY_S)     # did the response arrive late and is it already free?
             return
         except TransportTimeoutError:
             pass
@@ -256,7 +256,7 @@ class Transport(ABC):
         try:
             self._read_until_prompt(RESYNC_TIMEOUT_S)
         except TransportTimeoutError:
-            log.warning("El adaptador no devolvió el prompt tras interrumpir el comando anterior")
+            log.warning("The adapter did not return the prompt after interrupting the previous command")
 
     def monitor(
         self,
@@ -266,11 +266,11 @@ class Transport(ABC):
         max_duration_s: float,
         poll_s: float = 0.1,
     ) -> MonitorEnd:
-        """Ejecuta un comando de monitoreo continuo (ATMA, ATMR…) y entrega cada línea a `on_line`.
+        """Run a continuous monitoring command (ATMA, ATMR…) and pass each line to `on_line`.
 
-        Termina al activarse `stop`, al vencer `max_duration_s` o cuando el adaptador devuelve el
-        prompt por su cuenta (BUFFER FULL). Para interrumpir envía un CR —cualquier byte detiene
-        el monitor del ELM327— y consume todo hasta el prompt, dejando el puerto sincronizado."""
+        Ends when `stop` is set, when `max_duration_s` expires or when the adapter returns the
+        prompt on its own (BUFFER FULL). To interrupt, it sends a CR —any byte stops the
+        ELM327 monitor— and consumes everything up to the prompt, leaving the port in sync."""
         with self._lock:
             if not self.is_open:
                 raise TransportDisconnectedError("El transporte está cerrado")
@@ -293,8 +293,8 @@ class Transport(ABC):
                 text = line.replace(b"\x00", b"").decode("ascii", errors="replace").strip()
                 if text and text.upper().replace(" ", "") != command.upper().replace(" ", ""):
                     on_line(text)
-            # Cualquier byte detiene el monitor. Ojo: un CR con el adaptador ya en el prompt repite el
-            # último comando, así que sólo se envía si el monitor sigue activo.
+            # Any byte stops the monitor. Careful: a CR with the adapter already at the prompt repeats the
+            # last command, so it is only sent if the monitor is still active.
             self._write(b"\r")
             try:
                 tail = self._read_until_prompt(2.0).decode("ascii", errors="replace")
@@ -308,7 +308,7 @@ class Transport(ABC):
             return reason
 
     def exchange(self, command: str, timeout: float) -> str:
-        """Envía `command` + CR y devuelve el texto recibido hasta el prompt '>' (sin incluirlo)."""
+        """Send `command` + CR and return the text received up to the '>' prompt (not included)."""
         with self._lock:
             if not self.is_open:
                 raise TransportDisconnectedError("El transporte está cerrado")
@@ -336,7 +336,7 @@ class Transport(ABC):
 
 
 class SerialTransport(Transport):
-    """Transporte pyserial hacia el vLinker FS USB."""
+    """pyserial transport to the vLinker FS USB."""
 
     def __init__(self, port: str | None, config: SerialConfig) -> None:
         super().__init__()
@@ -384,11 +384,11 @@ class SerialTransport(Transport):
                     f"  Revisa con: sudo lsof {port}"
                 ) from exc
             raise TransportError(f"No se pudo abrir {port}: {message}") from exc
-        # El FTDI del vLinker puede emitir basura al enumerar: limpiar ambos buffers.
+        # The vLinker's FTDI may emit garbage when enumerating: flush both buffers.
         time.sleep(0.1)
         self._serial.reset_input_buffer()
         self._serial.reset_output_buffer()
-        log.info("Puerto abierto: %s", self.name)
+        log.info("Port opened: %s", self.name)
 
     def close(self) -> None:
         if self._serial is not None:
@@ -441,7 +441,7 @@ class SerialTransport(Transport):
                 chunk = port.read(port.in_waiting or 1)
                 if chunk:
                     self._rx.extend(chunk)
-                    if len(self._rx) > 65536:  # protección: una línea nunca mide tanto
+                    if len(self._rx) > 65536:  # safeguard: a line is never this long
                         self._rx.clear()
         except (OSError, serial.SerialException) as exc:
             raise TransportDisconnectedError(f"Adaptador desconectado al leer: {exc}") from exc

@@ -1,8 +1,8 @@
-"""Asistente por síntoma: qué lecturas, códigos y pruebas físicas importan para cada queja típica del taller.
+"""Symptom assistant: which readings, codes and physical tests matter for each typical shop complaint.
 
-Cada síntoma junta PIDs estándar (Mode 01), roles de DIDs (ver wheels_transmission.role_of), módulos cuyos
-códigos hay que mirar y las comprobaciones físicas que confirman o descartan. No diagnostica: ordena la
-información y marca de dónde sale cada dato (estándar, OBDb sin verificar, verificado en este auto).
+Each symptom gathers standard PIDs (Mode 01), DID roles (see wheels_transmission.role_of), modules whose
+codes must be checked and the physical checks that confirm or rule out. It does not diagnose: it organizes
+the information and marks where each value comes from (standard, unverified OBDb, verified on this car).
 """
 
 from __future__ import annotations
@@ -15,12 +15,12 @@ class Symptom:
     id: str
     title: str
     summary: str
-    pids: tuple[str, ...]                  # claves de lecturas estándar ("010C", "0105", "ATRV"…)
-    roles: tuple[str, ...]                 # roles de DIDs ("tire_pressure_fl", "atf_temp"…)
-    module_words: tuple[str, ...]          # módulos cuyos códigos importan (se buscan en el nombre)
-    dtc_prefixes: tuple[str, ...]          # familias de códigos relacionadas ("C07", "P07"…)
-    checks: tuple[str, ...]                # pruebas físicas, en orden
-    question: str                          # pregunta para el copiloto
+    pids: tuple[str, ...]                  # standard reading keys ("010C", "0105", "ATRV"…)
+    roles: tuple[str, ...]                 # DID roles ("tire_pressure_fl", "atf_temp"…)
+    module_words: tuple[str, ...]          # modules whose codes matter (matched by name)
+    dtc_prefixes: tuple[str, ...]          # related code families ("C07", "P07"…)
+    checks: tuple[str, ...]                # physical tests, in order
+    question: str                          # question for the copilot
 
 
 _TIRES = tuple(f"tire_{k}_{p}" for k in ("pressure", "temp") for p in ("fl", "fr", "rl", "rr"))

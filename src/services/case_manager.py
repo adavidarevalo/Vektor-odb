@@ -1,17 +1,17 @@
-"""Ciclo de vida de los casos de taller: crear, guardar y cambiar de carro, restaurar.
+"""Workshop case life cycle: create, save and switch car, restore.
 
-El caso ACTIVO se guarda en `settings` (clave `active_case_id`), así la app y el CLI comparten el
-mismo. Todo lo que pasa mientras un caso está activo se cuelga de él en el momento:
-  * sesiones grabadas            → `sessions.case_id`            (link_session)
-  * conversaciones con la IA     → `ai_conversations.case_id`    (link_conversation)
-  * fotos                        → `chat_attachments.case_id`    (MediaService)
-  * notas del taller             → `diagnostic_cases.notes`      (update_notes)
-  * consultas sin red            → `ai_offline_queue.case_id`    (OfflineQueue)
+The ACTIVE case is stored in `settings` (key `active_case_id`), so the app and the CLI share the
+same one. Everything that happens while a case is active is attached to it right away:
+  * recorded sessions            → `sessions.case_id`            (link_session)
+  * AI conversations             → `ai_conversations.case_id`    (link_conversation)
+  * photos                       → `chat_attachments.case_id`    (MediaService)
+  * workshop notes               → `diagnostic_cases.notes`      (update_notes)
+  * offline queries              → `ai_offline_queue.case_id`    (OfflineQueue)
 
-`save_and_close_current()` consolida el punto de control y deja la app sin caso activo;
-`switch_to_vehicle()` abre (o crea) el caso del auto pedido. Un auto tiene un solo caso abierto o en pausa:
-`open_or_create()` y `on_vehicle_identified()` retoman (o unen con `merge_into()`) el que ya existe. Nada de esto toca el adaptador:
-detener el muestreo y limpiar la vista es trabajo de la UI/CLI antes de llamar aquí.
+`save_and_close_current()` consolidates the checkpoint and leaves the app without an active case;
+`switch_to_vehicle()` opens (or creates) the case of the requested car. A car has a single open or paused case:
+`open_or_create()` and `on_vehicle_identified()` resume (or merge with `merge_into()`) the existing one. None of this
+touches the adapter: stopping the sampling and clearing the view is the UI/CLI's job before calling here.
 """
 
 from __future__ import annotations
@@ -36,18 +36,18 @@ MAX_NOTES = 20_000
 
 
 class CaseError(ValueError):
-    """Operación de caso inválida; el mensaje es para el usuario."""
+    """Invalid case operation; the message is for the user."""
 
 
 @dataclass(frozen=True)
 class VehicleSwitch:
-    """Resultado de conectar un auto: qué caso quedó activo y si cambió respecto al anterior."""
+    """Result of connecting a car: which case became active and whether it changed from the previous one."""
 
     case: DiagnosticCase
-    switched: bool          # el VIN conectado no era el del caso activo: se pausó ese y se abrió otro
-    created: bool           # el caso es nuevo
+    switched: bool          # the connected VIN was not the active case's: that one was paused and another opened
+    created: bool           # the case is new
     previous: DiagnosticCase | None = None
-    merged_from: int | None = None   # el caso activo era del mismo auto que otro: se unió a ese y se borró
+    merged_from: int | None = None   # the active case was for the same car as another: it was merged into that one and deleted
 
 
 def _clean(value: str | None) -> str | None:
@@ -56,7 +56,7 @@ def _clean(value: str | None) -> str | None:
 
 
 def _key(value: str | None) -> str:
-    """Placa o cliente comparables: «ho3-ohe» == «HO3 OHE»."""
+    """Comparable plate or customer: "ho3-ohe" == "HO3 OHE"."""
     return "".join(ch for ch in (value or "").upper() if ch.isalnum())
 
 
@@ -73,13 +73,13 @@ class CaseManager:
     def __init__(self, db: Database) -> None:
         self._db = db
 
-    # ------------------------------------------------------------------ caso activo
+    # ------------------------------------------------------------------ active case
     @property
     def active_case_id(self) -> int | None:
         raw = self._db.get_setting(ACTIVE_CASE_SETTING)
         if raw is None or not raw.isdigit():
             return None
-        if self._db.get_case(int(raw)) is None:          # el caso se borró de la base
+        if self._db.get_case(int(raw)) is None:          # the case was deleted from the database
             self._db.delete_setting(ACTIVE_CASE_SETTING)
             return None
         return int(raw)
@@ -101,10 +101,10 @@ class CaseManager:
             raise CaseError(f"El caso #{case_id} no existe.")
         return case
 
-    # ------------------------------------------------------------------ crear / editar
+    # ------------------------------------------------------------------ create / edit
     def create_case(self, vin: str | None = None, plate: str | None = None, customer: str | None = None,
                     title: str = "", activate: bool = True) -> DiagnosticCase:
-        """Caso nuevo (pausa el activo si había otro)."""
+        """New case (pauses the active one if there was another)."""
         case_id = self._db.create_case(_vin(vin), _clean(plate), _clean(customer), _clean(title) or "")
         if activate:
             current = self.active_case_id
@@ -115,8 +115,8 @@ class CaseManager:
 
     def find_duplicate(self, vin: str | None = None, plate: str | None = None, customer: str | None = None,
                        exclude: int | None = None) -> DiagnosticCase | None:
-        """El caso NO resuelto del mismo auto: mismo VIN; si no, misma placa; y sólo si no se dio VIN ni placa,
-        mismo cliente (un cliente puede tener varios autos, así que el cliente solo no basta si hay placa)."""
+        """The UNRESOLVED case of the same car: same VIN; otherwise same plate; and only if neither VIN nor plate was
+        given, same customer (a customer may have several cars, so the customer alone is not enough if there is a plate)."""
         vin, plate_key, customer_key = _vin(vin), _key(plate), _key(customer)
         candidates = [c for c in self._db.list_cases(500, include_resolved=False) if c.id != exclude]
         if vin:
@@ -133,8 +133,8 @@ class CaseManager:
 
     def open_or_create(self, vin: str | None = None, plate: str | None = None, customer: str | None = None,
                        title: str = "") -> tuple[DiagnosticCase, bool]:
-        """«Empezar caso nuevo» sin duplicar: si ya hay un caso abierto o en pausa del mismo auto (VIN o placa),
-        se retoma ese (completando placa/cliente que le falten). Devuelve (caso, se_creó)."""
+        """"Start new case" without duplicating: if there is already an open or paused case for the same car (VIN or
+        plate), it is resumed (filling in a missing plate/customer). Returns (case, was_created)."""
         existing = self.find_duplicate(vin, plate, customer)
         if existing is None:
             return self.create_case(vin, plate, customer, title), True
@@ -155,8 +155,8 @@ class CaseManager:
         return self._activate(existing.id), False
 
     def merge_into(self, source_id: int, target_id: int) -> DiagnosticCase:
-        """Une dos casos del mismo auto: sesiones, chats, fotos y notas de `source_id` pasan a `target_id` y
-        `source_id` se borra. Se conserva el punto de control más reciente."""
+        """Merge two cases of the same car: sessions, chats, photos and notes of `source_id` move to `target_id` and
+        `source_id` is deleted. The most recent checkpoint is kept."""
         source, target = self._require(source_id), self._require(target_id)
         if source.id == target.id:
             raise CaseError("Elige dos casos distintos para unirlos.")
@@ -186,7 +186,7 @@ class CaseManager:
         return self._require(target.id)
 
     def delete_case(self, case_id: int) -> list[str]:
-        """Borra el caso (y lo deja sin caso activo si era el activo). Devuelve las fotos a borrar del disco."""
+        """Delete the case (leaving no active case if it was the active one). Returns the photos to delete from disk."""
         self._require(case_id)
         was_active = self.active_case_id == case_id
         paths = self._db.delete_case(case_id)
@@ -208,7 +208,7 @@ class CaseManager:
         return self._require(case_id)
 
     def update_notes(self, case_id: int, notes: str) -> None:
-        """Auto-guardado de las notas del taller (se llama en cada cambio, con un pequeño retardo en la UI)."""
+        """Auto-save of the workshop notes (called on every change, with a short delay in the UI)."""
         self._require(case_id)
         self._db.update_case(case_id, notes=notes[:MAX_NOTES])
 
@@ -219,9 +219,9 @@ class CaseManager:
             self._db.delete_setting(ACTIVE_CASE_SETTING)
         return self._require(case_id)
 
-    # ------------------------------------------------------------------ enlaces en tiempo real
+    # ------------------------------------------------------------------ real-time links
     def ensure_active(self, vin: str | None = None) -> DiagnosticCase:
-        """El caso activo; si no hay, abre el del VIN (o uno nuevo). Lo usa todo lo que guarda datos."""
+        """The active case; if there is none, open the VIN's one (or a new one). Used by everything that stores data."""
         case = self.active_case()
         if case is not None:
             return case
@@ -246,9 +246,9 @@ class CaseManager:
         self._db.update_case(case_id, checkpoint_json=checkpoint.model_dump_json())
 
     def previous_case_for(self, vin: str | None) -> DiagnosticCase | None:
-        """El caso guardado de ese VIN que conviene ofrecer al conectarlo: el que no sea el activo, primero los
-        abiertos o en pausa (el más reciente) y, si sólo hay resueltos, el último resuelto. ``None`` si el
-        auto no tiene casos, o si su caso ya es el activo (no hay nada que preguntar)."""
+        """The stored case of that VIN worth offering when it is connected: one that is not the active case, open or
+        paused ones first (the most recent) and, if there are only resolved ones, the last resolved. ``None`` if the
+        car has no cases, or if its case is already the active one (there is nothing to ask)."""
         vin = _vin(vin) if vin and len(vin.strip()) == 17 else None
         if vin is None:
             return None
@@ -261,13 +261,13 @@ class CaseManager:
         return options[0] if options else None
 
     def on_vehicle_identified(self, vin: str | None, resume: bool | None = None) -> VehicleSwitch:
-        """Al conectar un auto. Sin VIN: sigue el caso activo (o abre uno). Con VIN:
-        * el caso activo no tiene VIN → se le asigna (es el auto que el técnico registró antes de conectar);
-        * es el mismo VIN → nada cambia;
-        * es otro VIN → se pausa el activo y se retoma el último caso no resuelto de ese VIN, o se crea uno.
-        ``resume``: ``None`` (automático) retoma sólo un caso abierto o en pausa; ``True`` (el usuario eligió
-        volver) retoma el que ofrece :meth:`previous_case_for`, aunque esté resuelto; ``False`` nunca retoma
-        ni une: se empieza un caso nuevo con ese VIN (o el activo sin VIN se queda con él)."""
+        """When a car is connected. Without VIN: keep the active case (or open one). With VIN:
+        * the active case has no VIN → it is assigned (it is the car the technician registered before connecting);
+        * it is the same VIN → nothing changes;
+        * it is another VIN → the active one is paused and that VIN's last unresolved case is resumed, or one is created.
+        ``resume``: ``None`` (automatic) only resumes an open or paused case; ``True`` (the user chose to go
+        back) resumes the one offered by :meth:`previous_case_for`, even if resolved; ``False`` never resumes
+        or merges: a new case is started with that VIN (or the active one without a VIN takes it)."""
         vin = _vin(vin) if vin and len(vin.strip()) == 17 else None
         current = self.active_case()
         if vin is None:
@@ -275,7 +275,7 @@ class CaseManager:
                 return VehicleSwitch(current, switched=False, created=False)
             return VehicleSwitch(self.create_case(), switched=False, created=True)
         if current is not None and current.vin is None:
-            # El técnico abrió el caso antes de conectar. Si ese auto ya tenía un caso, no se duplica: se unen.
+            # The technician opened the case before connecting. If that car already had a case, do not duplicate: merge.
             twin = self.find_duplicate(vin=vin, exclude=current.id) if resume is not False else None
             if twin is not None:
                 merged = self.merge_into(current.id, twin.id)
@@ -289,13 +289,13 @@ class CaseManager:
             self._pause(current.id, None)
         candidate = self.previous_case_for(vin) if resume is not False else None
         if resume is None and candidate is not None and candidate.status == "resolved":
-            candidate = None                              # un resuelto sólo se reabre si el usuario lo elige
+            candidate = None                              # a resolved one is only reopened if the user chooses it
         if candidate is not None:
             return VehicleSwitch(self._activate(candidate.id), switched=current is not None, created=False,
                                  previous=current)
         return VehicleSwitch(self.create_case(vin=vin), switched=current is not None, created=True, previous=current)
 
-    # ------------------------------------------------------------------ guardar y cambiar
+    # ------------------------------------------------------------------ save and switch
     def _pause(self, case_id: int, checkpoint: CaseCheckpoint | None, status: CaseStatus = "paused") -> None:
         case = self._require(case_id)
         merged = case.checkpoint or CaseCheckpoint()
@@ -312,9 +312,9 @@ class CaseManager:
 
     def save_and_close_current(self, checkpoint: CaseCheckpoint | None = None,
                                status: CaseStatus = "paused", vin: str | None = None) -> DiagnosticCase | None:
-        """Consolida el punto de control del caso activo y lo deja en pausa (o resuelto). Devuelve ese caso.
-        ``vin``: el del auto conectado; si el caso todavía no tenía VIN se guarda, para reconocerlo la próxima
-        vez que se conecte ese auto."""
+        """Consolidate the active case's checkpoint and leave it paused (or resolved). Returns that case.
+        ``vin``: the connected car's; if the case did not have a VIN yet it is stored, so the car is recognized the
+        next time it is connected."""
         case_id = self.active_case_id
         if case_id is None:
             return None
@@ -328,7 +328,7 @@ class CaseManager:
         return self._require(case_id)
 
     def find(self, query: str) -> list[DiagnosticCase]:
-        """`12` o `#12` = número de caso; si no, VIN (o su final), placa, cliente o título."""
+        """`12` or `#12` = case number; otherwise VIN (or its ending), plate, customer or title."""
         text = query.strip().lstrip("#")
         if text.isdigit() and len(text) < 9:
             case = self._db.get_case(int(text))
@@ -337,8 +337,8 @@ class CaseManager:
 
     def switch_to_vehicle(self, query: str | int, checkpoint: CaseCheckpoint | None = None,
                           create_if_missing: bool = True) -> CaseState:
-        """Guarda el caso activo y abre el pedido (número de caso, VIN, placa o cliente). Si el texto es un
-        VIN sin casos, crea uno nuevo para ese VIN."""
+        """Save the active case and open the requested one (case number, VIN, plate or customer). If the text is a
+        VIN without cases, create a new one for that VIN."""
         matches = self.find(str(query))
         if not matches:
             text = str(query).strip().upper()
@@ -357,7 +357,7 @@ class CaseManager:
         self._activate(target.id)
         return self.restore_case_state(target.id)
 
-    # ------------------------------------------------------------------ restaurar / listar
+    # ------------------------------------------------------------------ restore / list
     def restore_case_state(self, case_id: int) -> CaseState:
         case = self._require(case_id)
         attachments = self._db.case_attachments(case_id)
@@ -388,10 +388,10 @@ def checkpoint_from(snapshot_json: str | None = None, dtcs: Sequence[str] = (), 
                     odometer_km: float | None = None, session_id: int | None = None,
                     conversation_id: int | None = None, module_dtcs: Sequence[str] | None = None,
                     sample_count: int | None = None) -> CaseCheckpoint:
-    """Punto de control con sólo los campos conocidos (los demás conservan lo guardado antes)."""
+    """Checkpoint with only the known fields (the others keep what was stored before)."""
     values: dict[str, object] = {"dtcs": sorted(set(dtcs)), "saved_at": utcnow()}
     if snapshot_json:
-        json.loads(snapshot_json)                       # que sea JSON válido
+        json.loads(snapshot_json)                       # must be valid JSON
         values["snapshot_json"] = snapshot_json
     if module_dtcs is not None:
         values["module_dtcs"] = list(module_dtcs)

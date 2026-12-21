@@ -1,4 +1,4 @@
-"""Soporte de DIDs y calibraciones aprendidos por VIN (services/did_knowledge.py)."""
+"""DID support and calibrations learned per VIN (services/did_knowledge.py)."""
 
 from __future__ import annotations
 
@@ -92,14 +92,14 @@ class KnowledgeTests(unittest.TestCase):
         k = DIDKnowledge(self.db, VIN)
         k.record("7e0", "221230", False, 0x31, "NRC 0x31 requestOutOfRange", "p")
         k.record("7E1", "221101", True)
-        k.record("7E1", "221102", False, 0x22, "NRC 0x22")              # condiciones: pasajero, no se guarda
+        k.record("7E1", "221102", False, 0x22, "NRC 0x22")              # conditions: transient, not stored
         k.record("7E1", "221103", False, None, "NO DATA")
-        again = DIDKnowledge(self.db, VIN)                               # otra conexión
+        again = DIDKnowledge(self.db, VIN)                               # another connection
         self.assertIn("0x31", again.unsupported_detail("7E0", "221230") or "")
         self.assertIsNone(again.unsupported_detail("7E1", "221102"))
         self.assertEqual(inventory(again.support_entries()), {"7E0": (0, 1), "7E1": (1, 0)})
         self.assertIsNone(DIDKnowledge(self.db, "KMHDH4AE0GU000002").unsupported_detail("7E0", "221230"))
-        again.record("7E0", "221230", True)                              # p. ej. tras un cambio de módulo
+        again.record("7E0", "221230", True)                              # e.g. after replacing a module
         self.assertIsNone(DIDKnowledge(self.db, VIN).unsupported_detail("7E0", "221230"))
         self.assertEqual(again.forget_support(), 2)
         self.assertEqual(again.support_entries(), [])
@@ -117,7 +117,7 @@ class KnowledgeTests(unittest.TestCase):
 
 
 class LiveTests(unittest.TestCase):
-    """Simulador: el ECM contesta NRC 0x31 al 1230 y el TCM responde el 1101 (ATF)."""
+    """Simulator: the ECM answers NRC 0x31 to 1230 and the TCM answers 1101 (ATF)."""
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -138,7 +138,7 @@ class LiveTests(unittest.TestCase):
             atf_raw = first["test_atf_t"].value
             assert atf_raw is not None
 
-            knowledge = DIDKnowledge(self.db, VIN)                    # «otra conexión» con el mismo auto
+            knowledge = DIDKnowledge(self.db, VIN)                    # "another connection" with the same car
             atf = next(d for d in self.profile.dids if d.key == "test_atf_t")
             sid = signal_id(self.profile.module(atf.target_module), atf)
             knowledge.add_calibration(sid, atf.name, atf.unit, atf_raw, atf_raw + 4)
@@ -152,7 +152,7 @@ class LiveTests(unittest.TestCase):
             elm.request = counting  # type: ignore[method-assign]
             second = {r.key: r for r in UDSClient(elm, self.profile.name, knowledge=knowledge).read_dids(
                 self.profile, self.wanted, include_skipped=True)}
-            self.assertEqual(sent, ["221101"])                         # 1230 ya no se pide, ni a mano
+            self.assertEqual(sent, ["221101"])                         # 1230 is no longer requested, not even by hand
             self.assertEqual(second["test_turbo"].status, "disabled")
             self.assertIn("No existe en este auto", second["test_turbo"].detail or "")
             reading = second["test_atf_t"]
@@ -171,7 +171,7 @@ class LiveTests(unittest.TestCase):
 
 
 class RawConsoleTests(unittest.TestCase):
-    """La consola (y la IA) sólo pueden mandar servicios de lectura: lista de permitidos, no de prohibidos."""
+    """The console (and the AI) can only send read services: an allowlist, not a denylist."""
 
     def test_only_read_services_reach_the_bus(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, _elm(tmp) as elm:
@@ -188,7 +188,7 @@ class RawConsoleTests(unittest.TestCase):
                             "10 03", "11 01", "27 01", "31 01 FF 00", "3E 00", "85 02", "23 00 10"):
                 with self.subTest(request=request), self.assertRaises(ValueError):
                     client.read_raw("7E1", "7E9", request)
-            self.assertEqual(sent, [])                               # nada salió al bus
+            self.assertEqual(sent, [])                               # nothing reached the bus
             replies = client.read_raw("7E1", "7E9", "22 1101")
             self.assertEqual(sent, ["221101"])
             self.assertTrue(replies and replies[0][1].startswith("62 11 01"))

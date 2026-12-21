@@ -1,4 +1,4 @@
-"""Caja del copiloto: Enter envía, Shift+Enter hace salto de línea (como en Claude Desktop)."""
+"""Copilot box: Enter sends, Shift+Enter inserts a line break (as in Claude Desktop)."""
 
 from __future__ import annotations
 

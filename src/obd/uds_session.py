@@ -1,23 +1,23 @@
-"""Sesión UDS (ISO 14229) con un módulo concreto, sobre el ELM/STN del vLinker FS.
+"""UDS session (ISO 14229) with a specific module, over the vLinker FS's ELM/STN.
 
-El adaptador ya se encarga del transporte ISO 15765-2 (ISO-TP): segmenta y arma los mensajes largos y
-contesta el control de flujo. Esta clase agrega lo que falta encima:
+The adapter already handles the ISO 15765-2 transport (ISO-TP): it segments and assembles long messages and
+answers flow control. This class adds what is missing on top:
 
-* **Política de servicios.** Cada sesión se crea con una lista cerrada de servicios permitidos
-  (``READ_POLICY`` o ``CLEAR_POLICY``). Cualquier otra petición lanza ``PermissionError`` antes de salir
-  al bus: ni el escaneo ni la IA pueden escribir, abrir la sesión de programación o pedir acceso de
-  seguridad.
-* **NRC 0x78 «respuesta pendiente».** El módulo avisa que necesita más tiempo. La mayoría de los
-  firmwares ELM/STN siguen esperando solos y devuelven también la respuesta final; si sólo llegó el
-  0x78, se espera y se repite la petición con más tiempo (sólo se usa con servicios que se pueden repetir
-  sin efecto: lecturas, cambio de sesión y borrado de códigos).
-* **TesterPresent (0x3E).** Fuera de la sesión por defecto, el módulo vuelve solo a ella si pasa el
-  tiempo S3 (unos 5 s) sin peticiones. Antes de cada petición, si pasaron más de ``s3_s`` segundos, se
-  envía ``3E 00`` para mantener la sesión abierta.
-* **Cierre.** ``close()`` (o salir del ``with``) devuelve siempre el módulo a la sesión por defecto
+* **Service policy.** Each session is created with a closed list of allowed services
+  (``READ_POLICY`` or ``CLEAR_POLICY``). Any other request raises ``PermissionError`` before reaching
+  the bus: neither the scan nor the AI can write, open the programming session or request security
+  access.
+* **NRC 0x78 "response pending".** The module says it needs more time. Most ELM/STN
+  firmwares keep waiting on their own and also return the final response; if only the 0x78
+  arrived, it waits and repeats the request with more time (only used with services that can be repeated
+  without effect: reads, session change and clearing codes).
+* **TesterPresent (0x3E).** Outside the default session, the module falls back to it on its own after the
+  S3 time (about 5 s) without requests. Before each request, if more than ``s3_s`` seconds went by,
+  ``3E 00`` is sent to keep the session open.
+* **Closing.** ``close()`` (or leaving the ``with``) always returns the module to the default session
   (``10 01``).
 
-Los NRC se describen en español con :func:`~vektor_obd.obd.uds_client.nrc_text`.
+NRCs are described in Spanish with :func:`~vektor_obd.obd.uds_client.nrc_text`.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ log = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class ServicePolicy:
-    """Peticiones permitidas, como prefijos hexadecimales sin espacios («19», «1003»…)."""
+    """Allowed requests, as hexadecimal prefixes without spaces ("19", "1003"…)."""
 
     name: str
     allowed: frozenset[str]
@@ -50,10 +50,10 @@ class ServicePolicy:
         return ServicePolicy(name, self.allowed | frozenset(extra))
 
 
-# Sesión por defecto (10 01), extendida UDS (10 03) y estándar KWP2000 (10 81); lecturas de códigos (18/19) y
-# de datos (22), y TesterPresent (3E). Nunca la sesión de programación (10 02) ni la 10 85.
+# Default session (10 01), UDS extended (10 03) and KWP2000 standard (10 81); code reads (18/19) and
+# data reads (22), and TesterPresent (3E). Never the programming session (10 02) or 10 85.
 READ_POLICY = ServicePolicy("sólo lectura", frozenset({"1001", "1003", "1081", "18", "19", "22", "3E"}))
-# Lo mismo más ClearDiagnosticInformation (14): borrar los códigos de UN módulo, a pedido del usuario.
+# The same plus ClearDiagnosticInformation (14): clear ONE module's codes, at the user's request.
 CLEAR_POLICY = READ_POLICY.extended("borrar códigos", {"14"})
 
 
@@ -63,13 +63,13 @@ def spaced(request: str) -> str:
 
 @dataclass
 class UDSReply:
-    """Respuesta de un módulo a una petición: la positiva (si llegó) o el NRC final."""
+    """A module's response to a request: the positive one (if it arrived) or the final NRC."""
 
     request: str
     payloads: list[bytes]
     positive: bytes | None
     nrc: int | None
-    pending: int = 0                     # cuántos 0x78 mandó el módulo antes de contestar
+    pending: int = 0                     # how many 0x78 the module sent before answering
 
     @property
     def ok(self) -> bool:
@@ -86,7 +86,7 @@ class UDSReply:
 
 @dataclass
 class UDSSession:
-    """Peticiones físicas a UN módulo cuyo header (ATSH/ATCRA) ya está puesto."""
+    """Physical requests to ONE module whose header (ATSH/ATCRA) is already set."""
 
     elm: ELM327
     policy: ServicePolicy = READ_POLICY
@@ -100,7 +100,7 @@ class UDSSession:
     session: int = 0x01
     _last: float = field(default=0.0, init=False)
 
-    # ------------------------------------------------------------------ peticiones
+    # ------------------------------------------------------------------ requests
     def _send(self, request: str, timeout: float) -> list[bytes]:
         try:
             return [m.payload for m in self.elm.request(request, timeout=timeout).messages if m.payload]
@@ -124,7 +124,7 @@ class UDSSession:
             pending += waiting
             if positive is not None or final or not waiting or pending > self.max_pending:
                 break
-            # Sólo llegó «respuesta pendiente»: el ELM no puede escuchar sin enviar, así que se repite.
+            # Only "response pending" arrived: the ELM cannot listen without sending, so it is repeated.
             self.sleep(0.3)
             timeout = self.pending_timeout_s
         self._last = self.clock()
@@ -134,9 +134,9 @@ class UDSSession:
                           + (f" (tras {pending} × 0x78)" if pending and reply.ok else ""))
         return reply
 
-    # ------------------------------------------------------------------ sesiones
+    # ------------------------------------------------------------------ sessions
     def keep_alive(self) -> None:
-        """TesterPresent si la sesión no es la por defecto y pasó el tiempo ``s3_s`` sin peticiones."""
+        """TesterPresent if the session is not the default one and ``s3_s`` went by without requests."""
         if self.session != 0x01 and self.clock() - self._last >= self.s3_s:
             self.request("3E00")
 
@@ -148,18 +148,18 @@ class UDSSession:
         return False
 
     def close(self) -> None:
-        """Vuelve a la sesión por defecto. Nunca lanza: es lo último que se hace con el módulo."""
+        """Return to the default session. Never raises: it is the last thing done with the module."""
         if self.session == 0x01:
             return
         try:
             self.request("1001")
-        except Exception as exc:  # noqa: BLE001 - el módulo vuelve solo a 10 01 al vencer S3
-            log.warning("No se pudo volver a la sesión por defecto: %s", exc)
+        except Exception as exc:  # noqa: BLE001 - the module returns to 10 01 on its own when S3 expires
+            log.warning("Could not return to the default session: %s", exc)
         self.session = 0x01
 
     @contextmanager
     def in_session(self, sub: int) -> Iterator[bool]:
-        """``with session.in_session(0x03) as opened:`` abre la sesión y al salir vuelve siempre a 10 01."""
+        """``with session.in_session(0x03) as opened:`` opens the session and always returns to 10 01 on exit."""
         opened = self.open(sub)
         try:
             yield opened

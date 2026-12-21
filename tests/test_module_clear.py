@@ -1,4 +1,4 @@
-"""Borrado de códigos por módulo (0x14), sesión UDS (0x78, TesterPresent, política) y MS-CAN, sin auto."""
+"""Clearing codes per module (0x14), UDS session (0x78, TesterPresent, policy) and MS-CAN, without a car."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _module(result: ModuleScanResult, tx: str) -> ModuleScanEntry:
 
 
 class FakeELM:
-    """ELM mínimo: devuelve las respuestas programadas y anota lo enviado."""
+    """Minimal ELM: returns the scripted responses and records what was sent."""
 
     def __init__(self, script: list[list[bytes]]) -> None:
         self.script = script
@@ -63,22 +63,22 @@ class SessionTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 CLEAR_POLICY.check(request)
         with self.assertRaises(PermissionError):
-            READ_POLICY.check("14FFFFFF")          # leer no incluye borrar
+            READ_POLICY.check("14FFFFFF")          # reading does not include clearing
         CLEAR_POLICY.check("14FFFFFF")
         CLEAR_POLICY.check("1003")
 
     def test_response_pending_then_final(self) -> None:
-        # 78 y la respuesta final en el mismo intercambio.
+        # 78 and the final response in the same exchange.
         fake = FakeELM([[bytes([0x7F, 0x14, 0x78]), bytes([0x54])]])
         reply = UDSSession(fake, CLEAR_POLICY, sleep=lambda _s: None).request("14FFFFFF")  # type: ignore[arg-type]
         self.assertTrue(reply.ok)
         self.assertEqual(reply.pending, 1)
-        # Sólo 78: se repite la petición hasta la respuesta final.
+        # Only 78: the request is repeated until the final response.
         fake = FakeELM([[bytes([0x7F, 0x14, 0x78])], [bytes([0x7F, 0x14, 0x78])], [bytes([0x54])]])
         reply = UDSSession(fake, CLEAR_POLICY, sleep=lambda _s: None).request("14FFFFFF")  # type: ignore[arg-type]
         self.assertTrue(reply.ok)
         self.assertEqual(len(fake.sent), 3)
-        # Un NRC definitivo corta enseguida y se describe en español.
+        # A final NRC stops right away and is described in Spanish.
         fake = FakeELM([[bytes([0x7F, 0x14, 0x22])]])
         reply = UDSSession(fake, CLEAR_POLICY).request("14FFFFFF")  # type: ignore[arg-type]
         self.assertEqual(reply.nrc, 0x22)
@@ -92,7 +92,7 @@ class SessionTests(unittest.TestCase):
         session = UDSSession(fake, READ_POLICY, clock=lambda: now[0])  # type: ignore[arg-type]
         with session.in_session(0x03) as opened:
             self.assertTrue(opened)
-            now[0] = 3.0                       # pasó más que s3_s sin peticiones
+            now[0] = 3.0                       # more than s3_s went by without requests
             session.request("1902FF")
         self.assertEqual(fake.sent, ["1003", "3E00", "1902FF", "1001"])
         self.assertEqual(session.session, 0x01)
@@ -103,18 +103,18 @@ class ClearTests(unittest.TestCase):
         with _elm() as elm:
             srs = _module(_scan(elm), "7D2")
             self.assertTrue(any("Airbag" in w for w in clear_warnings(srs)))
-            self.assertTrue(any("B1620" in w for w in clear_warnings(srs)))     # falla presente
+            self.assertTrue(any("B1620" in w for w in clear_warnings(srs)))     # fault present
             result = ModuleDTCClearer(elm).clear(srs, make="HYUNDAI")
             self.assertTrue(result.accepted)
             self.assertEqual(result.cleared, ["B1404-13"])
-            self.assertEqual(result.returned, ["B1620"])                         # falla presente: vuelve
+            self.assertEqual(result.returned, ["B1620"])                         # fault present: comes back
             self.assertIn("volvió enseguida", result.message)
             trace = "\n".join(result.trace)
-            self.assertIn("14 FF FF FF → NRC 0x7F", trace)                      # pide la sesión extendida
+            self.assertIn("14 FF FF FF → NRC 0x7F", trace)                      # asks for the extended session
             self.assertIn("10 03 → 50 03", trace)
             self.assertIn("tras 1 × 0x78", trace)
             self.assertIn("10 01", trace)
-            # Después del borrado la lectura normal sigue funcionando y el OBD-II también.
+            # After the clear, normal reading still works and so does OBD-II.
             self.assertEqual([d.code for d in _module(_scan(elm), "7D2").dtcs], ["B1620"])
             self.assertTrue(elm.query(0x01, 0x0C).messages)
 
@@ -124,7 +124,7 @@ class ClearTests(unittest.TestCase):
             result = ModuleDTCClearer(elm).clear(_module(scan, "7D1"))
             self.assertEqual((result.cleared, result.remaining), (["C1611"], []))
             self.assertIn("la relectura no muestra ninguno", result.message)
-            bcm = ModuleDTCClearer(elm).clear(_module(scan, "7A0"), make="HYUNDAI")    # KWP con sesión 10 81
+            bcm = ModuleDTCClearer(elm).clear(_module(scan, "7A0"), make="HYUNDAI")    # KWP with session 10 81
             self.assertTrue(bcm.accepted)
             self.assertIn("14 FF 00", "\n".join(bcm.trace))
             self.assertIn("10 81", "\n".join(bcm.trace))
@@ -145,9 +145,9 @@ class BusTests(unittest.TestCase):
             self.assertEqual((ddm.bus, [d.code for d in ddm.dtcs]), ("MS-CAN", ["B1318"]))
             self.assertEqual(result.buses, ["HS-CAN", "MS-CAN"])
             self.assertEqual(_module(result, "7D2").bus, "HS-CAN")
-            cleared = ModuleDTCClearer(elm).clear(ddm)                  # el borrado también cambia de bus
+            cleared = ModuleDTCClearer(elm).clear(ddm)                  # clearing also switches bus
             self.assertEqual(cleared.remaining, [])
-            self.assertTrue(elm.query(0x01, 0x0C).messages)             # volvió al HS-CAN
+            self.assertTrue(elm.query(0x01, 0x0C).messages)             # returned to HS-CAN
 
     def test_adapter_without_ms_can_is_reported(self) -> None:
         with _elm() as elm:
@@ -186,8 +186,8 @@ class HistoryTests(unittest.TestCase):
                                 None, None, t0 + timedelta(minutes=5))
         self._scan(db, t0 + timedelta(days=1), [("B1620", "7D2"), ("C1611", "7D1")])
         alerts = {a.kind: a for a in analyze(db.diagnostic_checks(self.VIN))}
-        self.assertEqual(alerts["returned"].codes, ("B1620",))      # C1611 (ABS) no se borró: no «volvió»
-        self.assertNotIn("resolved", alerts)                       # B1404 desapareció por el borrado
+        self.assertEqual(alerts["returned"].codes, ("B1620",))      # C1611 (ABS) was not cleared: it did not "come back"
+        self.assertNotIn("resolved", alerts)                       # B1404 disappeared because of the clear
         db.close()
 
     def test_v12_migration_keeps_checks(self) -> None:
@@ -195,7 +195,7 @@ class HistoryTests(unittest.TestCase):
         db = Database(path)
         db.add_diagnostic_check(self.VIN, "connect", [{"code": "P0171"}], [], True, 100.0)
         db.close()
-        conn = sqlite3.connect(path)          # simula una base v11 con el CHECK viejo
+        conn = sqlite3.connect(path)          # simulates a v11 database with the old CHECK
         conn.executescript("""
             CREATE TABLE old_checks AS SELECT * FROM diagnostic_checks; DROP TABLE diagnostic_checks;
             CREATE TABLE diagnostic_checks (id INTEGER PRIMARY KEY AUTOINCREMENT, vin TEXT NOT NULL, ts TEXT NOT NULL,

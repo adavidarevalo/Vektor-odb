@@ -1,4 +1,4 @@
-"""Selector de señales de la telemetría: catálogo, agrupación en paneles y el diálogo."""
+"""Telemetry signal selector: catalog, grouping into panels and the dialog."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ APP = QApplication.instance() or QApplication([])
 class CatalogTests(unittest.TestCase):
     def test_only_supported_pids_plus_derived_and_voltage(self) -> None:
         keys = [s.key for s in available_signals({0x06, 0x07, 0x0C, 0x14, 0x03}, {"X:oil": ("Aceite ATF", "°C")})]
-        self.assertEqual(keys, ["TFT1", "0106", "0107", "010C", "0114", VOLTAGE_KEY, "X:oil"])   # 0103 es un código
+        self.assertEqual(keys, ["TFT1", "0106", "0107", "010C", "0114", VOLTAGE_KEY, "X:oil"])   # 0103 is a code
         o2 = next(s for s in available_signals({0x14}) if s.key == "0114")
         self.assertEqual((o2.unit, o2.group), ("V", "Sensores de oxígeno"))
 
@@ -66,7 +66,7 @@ class PanelTests(unittest.TestCase):
 class DialogTests(unittest.TestCase):
     def test_presets_limit_and_kept_hidden_keys(self) -> None:
         signals = available_signals({0x06, 0x07, 0x0C, 0x14, 0x15})
-        dialog = SignalPickerDialog(signals, ["010C", "011B"], connected=True)   # 011B: no está en este auto
+        dialog = SignalPickerDialog(signals, ["010C", "011B"], connected=True)   # 011B: not on this car
         self.assertEqual(dialog.selection(), ["010C", "011B"])
         dialog.set_selection(O2_PRESET)
         self.assertEqual(dialog.selection(), ["0106", "0107", "0114", "0115"])

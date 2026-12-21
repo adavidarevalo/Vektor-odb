@@ -3,10 +3,10 @@
 
 Lo usan packaging/build_deb.sh, packaging/build_windows.ps1 y packaging/build_macos.sh.
 
-`config.py` busca assets/, profiles/ y data/ en la carpeta padre del paquete; en el ejecutable esa
-carpeta es `_internal/` (o `Contents/Frameworks` en macOS), así que se copian ahí con el mismo nombre.
+`config.py` looks for assets/, profiles/ and data/ in the package's parent folder; in the executable that
+folder is `_internal/` (or `Contents/Frameworks` on macOS), so they are copied there with the same name.
 
-Variables: VEKTOR_VERSION (versión, la pone el script), VEKTOR_ICON (PNG 1024 px de make_icons.py).
+Variables: VEKTOR_VERSION (version, set by the script), VEKTOR_ICON (1024 px PNG from make_icons.py).
 """
 
 import os
@@ -18,8 +18,8 @@ SRC = ROOT / "src"
 VERSION = os.environ.get("VEKTOR_VERSION", "0.0.0")
 ICON = os.environ.get("VEKTOR_ICON") or None
 
-# El proyecto se instala en modo editable (vektor_obd → src/) y PyInstaller no ve ese mapeo:
-# los scripts crean build/pkgsrc/vektor_obd (enlace o copia de src/) y aquí se agrega a la búsqueda.
+# The project is installed in editable mode (vektor_obd → src/) and PyInstaller cannot see that mapping:
+# the scripts create build/pkgsrc/vektor_obd (link or copy of src/) and it is added to the search path here.
 PKGSRC = ROOT / "build" / "pkgsrc"
 
 datas = [
@@ -27,10 +27,10 @@ datas = [
     (str(SRC / "services" / "obdex_seed.json"), "vektor_obd/services"),
     (str(ROOT / "assets"), "assets"),
     (str(ROOT / "profiles"), "profiles"),
-    (str(ROOT / "data"), "data"),                     # datos públicos sin red: OBDex (CC0) y TSBs de NHTSA
+    (str(ROOT / "data"), "data"),                     # public offline data: OBDex (CC0) and NHTSA TSBs
 ]
 
-# Partes de Qt y paquetes que la app no usa: hacen el paquete cientos de MB más grande.
+# Parts of Qt and packages the app does not use: they make the bundle hundreds of MB larger.
 EXCLUDES = [
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtWebEngineQuick", "PySide6.QtWebChannel",
     "PySide6.QtPdf", "PySide6.QtPdfWidgets", "PySide6.QtQuick", "PySide6.QtQuickWidgets", "PySide6.QtQml",
@@ -60,7 +60,7 @@ def executable(name, console):
 
 app_exe = executable("vektor-obd", console=False)
 if sys.platform == "win32":
-    # En Windows un programa de ventana no tiene consola: se agrega `vektor.exe` para usar la CLI.
+    # On Windows a windowed program has no console: `vektor.exe` is added to use the CLI.
     cli_exe = executable("vektor", console=True)
     coll = COLLECT(app_exe, cli_exe, a.binaries, a.datas, name="vektor-obd", strip=False, upx=False)
 else:

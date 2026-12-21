@@ -1,13 +1,13 @@
-"""Puente thread-safe entre el hardware/servicios (hilos Python) y la interfaz Qt (hilo GUI).
+"""Thread-safe bridge between the hardware/services (Python threads) and the Qt interface (GUI thread).
 
-Reglas de concurrencia de la app:
-    * Ningún acceso al vLinker FS, a SQLite pesado ni a la red ocurre en el hilo GUI.
-    * Las operaciones de control OBD (conectar, cambiar modo, releer DTCs, calibrar) se
-      serializan en un único hilo `vektor-obd-ctl`; el muestreo lo hace el hilo de
-      `SessionLogger` y la escritura su hilo writer (Fase 1).
-    * Los hilos nunca tocan widgets: entregan datos con `StateBridge.post()` (señal Qt en
-      cola → se ejecuta en el hilo GUI) o depositan lecturas en un búfer con lock que un
-      QTimer drena a 5 Hz. Así la UI nunca se bloquea ni recibe miles de señales por segundo.
+Concurrency rules of the app:
+    * No access to the vLinker FS, heavy SQLite or the network happens in the GUI thread.
+    * OBD control operations (connect, change mode, re-read DTCs, calibrate) are
+      serialized in a single `vektor-obd-ctl` thread; sampling is done by the `SessionLogger`
+      thread and writing by its writer thread (Phase 1).
+    * Threads never touch widgets: they deliver data with `StateBridge.post()` (queued Qt
+      signal → runs in the GUI thread) or drop readings in a locked buffer that a
+      QTimer drains at 5 Hz. So the UI never blocks or gets thousands of signals per second.
 """
 
 from __future__ import annotations
@@ -88,20 +88,20 @@ from .theme import State
 log = logging.getLogger(__name__)
 T = TypeVar("T")
 
-HISTORY_SECONDS = 900.0   # 15 min de historial en memoria para gráficas y snapshots en vivo
+HISTORY_SECONDS = 900.0   # 15 min of history in memory for charts and live snapshots
 
 
-# ============================================================================ modelos de estado
+# ============================================================================ state models
 @dataclass
 class ConnectionRequest:
-    mock_profile: str | None = None        # None → adaptador real
-    port: str | None = None                # None → autodetección del vLinker FS
+    mock_profile: str | None = None        # None → real adapter
+    port: str | None = None                # None → auto-detect the vLinker FS
     baudrate: int | None = None
     mock_fault: MockFault = "none"
     mock_fault_after_s: float = 60.0
-    offline: bool = False                  # no consultar NHTSA
-    bench_file: str | None = None          # modo banco: reproducir esta grabación en vez de un adaptador
-    record_bench: bool = False             # grabar las respuestas del auto real para el modo banco
+    offline: bool = False                  # do not query NHTSA
+    bench_file: str | None = None          # bench mode: replay this recording instead of an adapter
+    record_bench: bool = False             # record the real car's responses for bench mode
 
 
 @dataclass
@@ -125,8 +125,8 @@ class VehicleInfo:
 
 @dataclass
 class RecordingInfo:
-    active: bool = False                   # escribiendo en SQLite
-    sampling: bool = False                 # el poller está activo (con o sin grabar)
+    active: bool = False                   # writing to SQLite
+    sampling: bool = False                 # the poller is active (recording or not)
     session_id: int | None = None
     mode: SessionMode = "parked"
     started_monotonic: float | None = None
@@ -149,10 +149,10 @@ class Marker:
     at: datetime
 
 
-# ============================================================================ preferencias
+# ============================================================================ preferences
 @dataclass
 class ExtendedState:
-    """Fase 4: perfiles de DIDs aplicables al vehículo conectado y última lectura de cada DID."""
+    """Phase 4: DID profiles applicable to the connected vehicle and last reading of each DID."""
 
     matches: list[ProfileMatch] = field(default_factory=list)
     active: str | None = None
@@ -175,7 +175,7 @@ class CanState:
 
 @dataclass
 class SnapshotExtras:
-    """Qué contexto de Fase 4 se adjunta a un snapshot en vivo."""
+    """Which Phase 4 context is attached to a live snapshot."""
 
     note_ids: list[int] = field(default_factory=list)
     auto_notes: bool = True
@@ -189,12 +189,12 @@ class AlertThresholds:
     volt_min_running_v: float = 13.2
     volt_max_v: float = 15.0
     sound: bool = True
-    atf_max_c: float = 110.0          # temperatura de la transmisión (DIDs con rol «atf_temp»)
-    auto_markers: bool = True         # cada alerta y cada DTC nuevo deja un marcador en la grabación
+    atf_max_c: float = 110.0          # transmission temperature (DIDs with the "atf_temp" role)
+    auto_markers: bool = True         # each alert and each new DTC leaves a marker in the recording
 
 
 class UiPreferences:
-    """Preferencias persistidas en la tabla `settings` (SQLite) mediante SettingsService."""
+    """Preferences persisted in the `settings` table (SQLite) through SettingsService."""
 
     def __init__(self, settings: SettingsService, cfg: AppConfig) -> None:
         self._s = settings
@@ -254,9 +254,9 @@ class UiPreferences:
         self._s.set("alerts.auto_markers", "1" if t.auto_markers else "0")
 
 
-# ============================================================================ alertas por umbral
+# ============================================================================ threshold alerts
 class AlertEngine:
-    """Evalúa umbrales con histéresis: avisa una vez al cruzar y se rearma al normalizarse."""
+    """Evaluates thresholds with hysteresis: warns once on crossing and re-arms when back to normal."""
 
     ECT_HYSTERESIS_C = 3.0
     VOLT_HYSTERESIS_V = 0.2
@@ -264,7 +264,7 @@ class AlertEngine:
     def __init__(self, thresholds: AlertThresholds) -> None:
         self.thresholds = thresholds
         self._active: set[str] = set()
-        self.atf_keys: list[tuple[str, str]] = []   # ("X:<key>", unidad) de los DIDs con rol «atf_temp»
+        self.atf_keys: list[tuple[str, str]] = []   # ("X:<key>", unit) of the DIDs with the "atf_temp" role
 
     def reset(self) -> None:
         self._active.clear()
@@ -305,31 +305,31 @@ class AlertEngine:
         return out
 
 
-# ============================================================================ puente Qt
+# ============================================================================ Qt bridge
 class StateBridge(QObject):
-    """Único punto por el que los hilos de trabajo entregan estado a la UI."""
+    """Single point through which worker threads deliver state to the UI."""
 
-    readings_updated = Signal(object)        # dict[str, PIDReading] con las lecturas más recientes
+    readings_updated = Signal(object)        # dict[str, PIDReading] with the most recent readings
     connection_changed = Signal(object)      # ConnectionInfo
     vehicle_changed = Signal(object)         # VehicleInfo
     diagnostics_changed = Signal(object)     # DiagnosticReport
-    diagnostics_failed = Signal(str)         # «Releer» o «Borrar códigos» falló (sin conexión, error de la ECU)
-    dtcs_cleared = Signal(object)            # ClearResult (Mode 04 aceptado)
+    diagnostics_failed = Signal(str)         # "Releer" or "Borrar códigos" failed (no connection, ECU error)
+    dtcs_cleared = Signal(object)            # ClearResult (Mode 04 accepted)
     recording_changed = Signal(object)       # RecordingInfo
     alert_raised = Signal(object)            # Alert
     marker_added = Signal(object)            # Marker
     status_message = Signal(str)
-    error_raised = Signal(str, str)          # título, detalle
-    extended_changed = Signal(object)        # ExtendedState (Fase 4)
-    can_changed = Signal(object)             # CanState (Fase 4)
+    error_raised = Signal(str, str)          # title, detail
+    extended_changed = Signal(object)        # ExtendedState (Phase 4)
+    can_changed = Signal(object)             # CanState (Phase 4)
     monitor_report_changed = Signal(object)  # MonitorReport (Mode 06)
     monitor_failed = Signal(str)
-    module_scan_changed = Signal(object)     # ModuleScanResult (códigos de airbag, ABS, TPMS…)
+    module_scan_changed = Signal(object)     # ModuleScanResult (airbag, ABS, TPMS codes…)
     module_scan_progress = Signal(int, int, str)
     module_scan_failed = Signal(str)
-    module_clear_done = Signal(object)       # ModuleClearResult (códigos de UN módulo borrados con 0x14)
-    module_busy = Signal(str)                # «Borrando…» / «Releyendo…» mientras trabaja sobre un módulo
-    history_changed = Signal(object)         # list[HistoryAlert] tras guardar una revisión
+    module_clear_done = Signal(object)       # ModuleClearResult (codes of ONE module cleared with 0x14)
+    module_busy = Signal(str)                # "Borrando…" / "Releyendo…" while working on a module
+    history_changed = Signal(object)         # list[HistoryAlert] after storing a check
     _invoke = Signal(object)
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -346,23 +346,23 @@ class StateBridge(QObject):
         self._timer.timeout.connect(self._drain)
         self._timer.start()
 
-    # --- llamado desde cualquier hilo ------------------------------------------------
+    # --- called from any thread ------------------------------------------------------
     def post(self, fn: Callable[[], None]) -> None:
-        """Ejecuta `fn` en el hilo GUI (conexión en cola)."""
+        """Run `fn` in the GUI thread (queued connection)."""
         self._invoke.emit(fn)
 
     def push_reading(self, reading: PIDReading) -> None:
         with self._lock:
             self._pending.append(reading)
 
-    # --- hilo GUI -------------------------------------------------------------------
+    # --- GUI thread -----------------------------------------------------------------
     @staticmethod
     def _run_invoke(fn: object) -> None:
         if callable(fn):
             try:
                 fn()
             except Exception:
-                log.exception("Error en callback de UI")
+                log.exception("Error in a UI callback")
 
     def reset_history(self) -> None:
         with self._lock:
@@ -402,7 +402,7 @@ class StateBridge(QObject):
 
 
 class TaskRunner:
-    """Ejecuta trabajo bloqueante (SQLite pesado, red, Claude) fuera del hilo GUI."""
+    """Runs blocking work (heavy SQLite, network, Claude) outside the GUI thread."""
 
     def __init__(self, bridge: StateBridge, workers: int = 4, name: str = "vektor-task") -> None:
         self._bridge = bridge
@@ -418,7 +418,7 @@ class TaskRunner:
             try:
                 result = fn()
             except BaseException as exc:
-                log.debug("Tarea falló", exc_info=True)
+                log.debug("Task failed", exc_info=True)
                 if on_error is not None:
                     self._bridge.post(functools.partial(on_error, exc))
                 else:
@@ -433,9 +433,9 @@ class TaskRunner:
         self._pool.shutdown(wait=False, cancel_futures=True)
 
 
-# ============================================================================ controlador OBD
+# ============================================================================ OBD controller
 class ObdController(QObject):
-    """Dueño de la conexión al vLinker FS y del `SessionLogger`. Métodos públicos: hilo GUI."""
+    """Owner of the vLinker FS connection and of the `SessionLogger`. Public methods: GUI thread."""
 
     DTC_WATCH_INTERVAL_MS = 30_000
 
@@ -446,7 +446,7 @@ class ObdController(QObject):
         self.cfg = cfg
         self.prefs = prefs
         self._ctl = TaskRunner(bridge, workers=1, name="vektor-obd-ctl")
-        self._ctl_free = TaskRunner(bridge, workers=1, name="vektor-did-knowledge")   # sin esperar al bus OBD
+        self._ctl_free = TaskRunner(bridge, workers=1, name="vektor-did-knowledge")   # without waiting for the OBD bus
         self._transport: Transport | None = None
         self._elm: ELM327 | None = None
         self._logger: SessionLogger | None = None
@@ -458,7 +458,7 @@ class ObdController(QObject):
         self.record_requested = False
         self.alerts = AlertEngine(prefs.thresholds)
         self._known_dtcs: set[str] = set()
-        # --- Fase 4 ----------------------------------------------------------------------
+        # --- Phase 4 ---------------------------------------------------------------------
         self.library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir, obdb_dir=cfg.obdb_profiles_dir)
         self.extended = ExtendedState()
         self.last_module_scan: ModuleScanResult | None = None
@@ -467,13 +467,13 @@ class ObdController(QObject):
         self.fast_did_keys: list[str] = []
         self._bench_recorder: BenchRecorder | None = None
         self._uds: UDSClient | None = None
-        self.knowledge: DIDKnowledge | None = None   # soporte y calibraciones de DIDs del VIN conectado
+        self.knowledge: DIDKnowledge | None = None   # DID support and calibrations of the connected VIN
         self._poller: ExtendedPoller | None = None
         self.sniffer: CANSniffer | None = None
         self.can = CanState()
         self.last_can_summary: CanCaptureSummary | None = None
         self.last_monitor_report: MonitorReport | None = None
-        self.offline = False                 # --offline: sin consultas a NHTSA (sólo caché)
+        self.offline = False                 # --offline: no NHTSA queries (cache only)
         self.simulated = False
         self._preload_thread: threading.Thread | None = None
         self._dtc_timer = QTimer(self)
@@ -512,7 +512,7 @@ class ObdController(QObject):
         if poller is not None:
             try:
                 readings = dict(poller.last)
-            except RuntimeError:  # el hilo de muestreo modificó el dict durante la copia
+            except RuntimeError:  # the sampling thread modified the dict during the copy
                 readings = {}
             if readings and readings != self.extended.readings:
                 self.extended.readings = readings
@@ -522,7 +522,7 @@ class ObdController(QObject):
             self.connection.voltage = reading.value
             self.bridge.connection_changed.emit(self.connection)
 
-    # ------------------------------------------------------------------ conexión
+    # ------------------------------------------------------------------ connection
     def connect_adapter(self, request: ConnectionRequest) -> None:
         if self.connection.state in {"connecting", "connected"}:
             return
@@ -571,7 +571,7 @@ class ObdController(QObject):
                               protocol=protocol.description, voltage=protocol.voltage,
                               simulated=self._is_simulated(request), message="Conectado")
         vehicle = VehicleInfo(resolved.vin, resolved.profile, resolved.caps, odometer)
-        # Se asignan aquí (antes de arrancar el logger en este mismo hilo); la UI se entera vía post().
+        # Assigned here (before starting the logger in this same thread); the UI finds out through post().
         self._transport, self._elm = transport, elm
         self.vehicle, self.report = vehicle, report
         self.knowledge = DIDKnowledge(self.db, vehicle.vin) if vehicle.vin else None
@@ -588,7 +588,7 @@ class ObdController(QObject):
         return f"Banco (grabación) · {label}" if isinstance(transport, BenchTransport) else label
 
     def _on_connected(self, info: ConnectionInfo, vehicle: VehicleInfo, report: DiagnosticReport) -> None:
-        self.last_module_scan, self.last_module_scan_at = None, None   # otro auto u otra conexión: escanear de nuevo
+        self.last_module_scan, self.last_module_scan_at = None, None   # another car or another connection: scan again
         self._set_connection(info)
         self._known_dtcs = {d.code for d in report.stored + report.pending}
         self.bridge.vehicle_changed.emit(vehicle)
@@ -611,7 +611,7 @@ class ObdController(QObject):
 
     def _record_check(self, source: Source, dtcs: list[dict[str, object]], report: DiagnosticReport | None = None,
                       unread: list[str] | None = None) -> list[HistoryAlert]:
-        """Guarda la revisión para el seguimiento de códigos y publica las alertas resultantes."""
+        """Store the check for code tracking and publish the resulting alerts."""
         vin = self.vehicle.vin if self.vehicle is not None else None
         if not vin:
             return []
@@ -619,7 +619,7 @@ class ObdController(QObject):
             record_check(self.db, vin, source, dtcs, report, self.odometer_km, unread_modules=unread or [])
             alerts = history_alerts(self.db, vin)
         except Exception:
-            log.exception("No se pudo guardar la revisión (%s)", source)
+            log.exception("Could not save the check (%s)", source)
             return []
         self.bridge.history_changed.emit(alerts)
         return alerts
@@ -631,7 +631,7 @@ class ObdController(QObject):
         try:
             due = MaintenanceService(self.db).reminders(vin, self.odometer_km)
         except Exception:
-            log.exception("Recordatorios de mantenimiento")
+            log.exception("Maintenance reminders failed")
             return
         if due:
             text = "; ".join(f"{d.label}: {d.text}" for d in due[:3])
@@ -641,7 +641,7 @@ class ObdController(QObject):
     def run_battery_step(self, step: Step, on_done: Callable[[StepResult], None],
                          on_error: Callable[[BaseException], None],
                          on_progress: Callable[[float], None] | None = None) -> None:
-        """Mide un paso de la prueba de batería en el hilo de control (reserva el adaptador mientras mide)."""
+        """Measure one step of the battery test in the control thread (reserves the adapter while measuring)."""
         if not self.connected or self._elm is None:
             on_error(RuntimeError("conecta el vLinker FS para medir."))
             return
@@ -658,10 +658,10 @@ class ObdController(QObject):
                       on_error=on_error)
 
     def _start_preload(self, vehicle: VehicleInfo) -> None:
-        """Auto nuevo → OBDex completo, recalls, quejas y TSBs de su marca, en un hilo aparte.
+        """New car → full OBDex, recalls, complaints and TSBs of its make, in a separate thread.
 
-        No usa el hilo de control (los TSBs tardan ~30 s y bloquearían las lecturas OBD). La base es segura entre
-        hilos; los mensajes llegan a la barra de estado vía post().
+        It does not use the control thread (TSBs take ~30 s and would block OBD reads). The database is
+        thread-safe; messages reach the status bar through post().
         """
         if not preload_enabled(self.simulated) or (self._preload_thread and self._preload_thread.is_alive()):
             return
@@ -675,13 +675,13 @@ class ObdController(QObject):
         def work() -> None:
             try:
                 report = preloader.preload(vehicle.profile, progress=status)
-            except Exception as exc:  # noqa: BLE001 — la precarga nunca debe tumbar la app
-                log.warning("Precarga de datos falló: %s", exc)
+            except Exception as exc:  # noqa: BLE001 — the preload must never bring the app down
+                log.warning("Data preload failed: %s", exc)
                 status(f"No se pudieron precargar los datos de referencia: {exc}")
                 return
             status(report.summary())
             if report.obdex_loaded and self.report is not None:
-                current = self.report    # refrescar descripciones/tooltips OBDex del panel de DTCs
+                current = self.report    # refresh the DTC panel's OBDex descriptions/tooltips
                 self.bridge.post(lambda: self.bridge.diagnostics_changed.emit(current))
 
         status("Auto nuevo: precargando OBDex, recalls, quejas y TSBs en segundo plano…")
@@ -711,7 +711,7 @@ class ObdController(QObject):
         self._save_bench()
 
     def _save_bench(self) -> None:
-        """Al desconectar: guarda la grabación del modo banco (si se pidió) en la carpeta de datos local."""
+        """On disconnect: save the bench mode recording (if requested) in the local data folder."""
         recorder, self._bench_recorder = self._bench_recorder, None
         if recorder is None:
             return
@@ -721,7 +721,7 @@ class ObdController(QObject):
             path = recorder.save(self.cfg.bench_dir, vin=vehicle.vin if vehicle else None,
                                  vehicle=profile.display_name() if profile else None)
         except OSError as exc:
-            log.warning("No se pudo guardar la grabación de banco: %s", exc)
+            log.warning("Could not save the bench recording: %s", exc)
             message = f"No se pudo guardar la grabación de banco: {exc}"
             self.bridge.post(lambda: self.bridge.status_message.emit(message))
             return
@@ -730,7 +730,7 @@ class ObdController(QObject):
                 f"Grabación de banco guardada: {path.name} ({recorder.exchanges} intercambios)"))
 
     def shutdown(self) -> None:
-        """Cierre síncrono al salir: garantiza que la sesión activa quede cerrada en SQLite."""
+        """Synchronous close on exit: guarantees that the active session is closed in SQLite."""
         self._dtc_timer.stop()
         if self.sniffer is not None:
             self.sniffer.stop()
@@ -740,13 +740,13 @@ class ObdController(QObject):
         self._save_bench()
         self._ctl.shutdown()
 
-    # ------------------------------------------------------------------ muestreo / grabación
+    # ------------------------------------------------------------------ sampling / recording
     def set_mode(self, mode: SessionMode) -> None:
         if mode == self.mode:
             return
         self.mode = mode
-        # Cambiar de modo NUNCA empieza a grabar: la grabación sólo la decide el usuario con el botón
-        # ● Grabar. Si ya estaba grabando, sigue grabando en el modo nuevo (nueva sesión con ese modo).
+        # Changing mode NEVER starts recording: only the user decides to record, with the
+        # ● Grabar button. If it was already recording, it goes on in the new mode (new session with that mode).
         if self.connected:
             self._ctl.run(lambda: self._restart_logger_worker(mode, self.record_requested))
         else:
@@ -790,7 +790,7 @@ class ObdController(QObject):
             self.bridge.status_message.emit(f"Grabando sesión #{state.session_id} en SQLite ({state.mode})")
 
     def _supervise(self, logger: SessionLogger) -> None:
-        """Detecta el fin espontáneo del muestreo (motor apagado, USB desconectado)."""
+        """Detect sampling ending on its own (engine off, USB disconnected)."""
         logger.wait()
         reason = logger.end_reason or "user"
         if reason in {"user", "mode_change", "can_monitor", "profile_change"}:
@@ -817,7 +817,7 @@ class ObdController(QObject):
             self._elm, self._transport = None, None
             self._set_connection(ConnectionInfo(state="error", message=texts.get(reason, reason)))
 
-    # ------------------------------------------------------------------ diagnóstico
+    # ------------------------------------------------------------------ diagnostics
     def refresh_diagnostics(self) -> None:
         if not self.connected or self._elm is None or self.vehicle is None:
             self.bridge.diagnostics_failed.emit("Conecta el vLinker FS con el contacto en ON para leer los códigos.")
@@ -840,7 +840,7 @@ class ObdController(QObject):
 
     def run_ai_requests(self, requests: list[ValidatedRequest], on_done: Callable[[list[CommandResult]], None],
                         on_error: Callable[[BaseException], None]) -> None:
-        """Lecturas pedidas por la IA y AUTORIZADAS por el usuario, en el hilo de control (ver ai/obd_requests.py)."""
+        """Readings requested by the AI and AUTHORIZED by the user, in the control thread (see ai/obd_requests.py)."""
         if not self.connected or self._elm is None:
             on_error(RuntimeError("el adaptador no está conectado"))
             return
@@ -848,11 +848,11 @@ class ObdController(QObject):
             on_error(RuntimeError("el monitor CAN está usando el adaptador; detén la captura primero"))
             return
         elm, db = self._elm, self.db
-        allowed = [r for r in requests if r.allowed]          # la validación vuelve a mandar aquí
+        allowed = [r for r in requests if r.allowed]          # validation decides here again
         self._ctl.run(lambda: AIOBDExecutor(elm, OBDexLookup(db)).run(allowed), on_done=on_done, on_error=on_error)
 
     def read_monitor_tests(self) -> None:
-        """Mode 06 en el hilo de control; guarda la lectura para comparar la tendencia."""
+        """Mode 06 in the control thread; stores the reading to compare the trend."""
         if not self.connected or self._elm is None or self.vehicle is None:
             self.bridge.monitor_failed.emit("conecta el vLinker FS con el contacto en ON.")
             return
@@ -887,8 +887,8 @@ class ObdController(QObject):
         return self.vehicle.profile.make if self.vehicle is not None and self.vehicle.profile else None
 
     def scan_modules(self, full: bool = False, ms_can: bool | None = None) -> None:
-        """Pide los DTCs a cada módulo (servicios 19/18, sólo lectura) en el hilo de control. ``ms_can``:
-        escanear también el MS-CAN del conector (None = según la marca)."""
+        """Ask each module for its DTCs (services 19/18, read-only) in the control thread. ``ms_can``:
+        also scan the connector's MS-CAN (None = depending on the make)."""
         if not self.connected or self._elm is None or self.vehicle is None:
             self.module_scan_failed_msg("conecta el vLinker FS con el contacto en ON.")
             return
@@ -911,9 +911,9 @@ class ObdController(QObject):
                 full=full, make=make, extra=extra, buses=buses,
                 progress=lambda i, n, tx: bridge.post(functools.partial(bridge.module_scan_progress.emit, i, n, tx)))
             try:
-                log.info("Detalle del escaneo de módulos: %s", save_technical_detail(result, scans_dir, vehicle=label))
+                log.info("Module scan detail: %s", save_technical_detail(result, scans_dir, vehicle=label))
             except OSError as exc:
-                log.warning("No se pudo guardar el detalle del escaneo: %s", exc)
+                log.warning("Could not save the scan detail: %s", exc)
             return result
 
         def done(result: ModuleScanResult) -> None:
@@ -935,7 +935,7 @@ class ObdController(QObject):
         return next((m for m in scan.modules if m.tx == tx and m.bus == bus), None) if scan is not None else None
 
     def _replace_module(self, old: ModuleScanEntry, new: ModuleScanEntry | None) -> None:
-        """Pone la relectura de un módulo en el último escaneo (para la tabla, la topología, la IA y el PDF)."""
+        """Put a module's re-read into the last scan (for the table, the topology, the AI and the PDF)."""
         scan = self.last_module_scan
         if scan is None or new is None:
             return
@@ -955,7 +955,7 @@ class ObdController(QObject):
         return entry
 
     def reread_module(self, tx: str, bus: BusName = "HS-CAN") -> None:
-        """Vuelve a leer los códigos de un solo módulo (sólo lectura)."""
+        """Read a single module's codes again (read-only)."""
         entry = self._module_ready(tx, bus)
         if entry is None or self._elm is None:
             return
@@ -974,10 +974,10 @@ class ObdController(QObject):
                       on_error=lambda exc: self.module_scan_failed_msg(str(exc) or type(exc).__name__))
 
     def clear_module(self, tx: str, bus: BusName = "HS-CAN") -> None:
-        """Borra los códigos de UN módulo (0x14) a pedido del usuario y los vuelve a leer.
+        """Clear ONE module's codes (0x14) at the user's request and read them again.
 
-        La vista ya pidió confirmación. Queda una revisión «module_clear» (para avisar si un código vuelve) y
-        una nota en el conocimiento del vehículo, como el borrado de los códigos del motor."""
+        The view already asked for confirmation. It leaves a "module_clear" check (to warn if a code comes back) and
+        a note in the vehicle's knowledge, like clearing the engine codes."""
         entry = self._module_ready(tx, bus)
         if entry is None or self._elm is None or self.vehicle is None:
             return
@@ -996,8 +996,8 @@ class ObdController(QObject):
                     KnowledgeBase(db, recalls_url, timeout).add(
                         key, title[:200], result.message + "\n\n" + "\n".join(result.trace), category="note",
                         tags=["borrado-dtc", "modulo", *codes])
-                except Exception as exc:  # noqa: BLE001 - la nota es un extra; el borrado ya ocurrió
-                    log.warning("No se pudo guardar la nota del borrado: %s", exc)
+                except Exception as exc:  # noqa: BLE001 - the note is an extra; the clear already happened
+                    log.warning("Could not save the note about the clear: %s", exc)
             return result
 
         def done(result: ModuleClearResult) -> None:
@@ -1014,7 +1014,7 @@ class ObdController(QObject):
         self._ctl.run(work, on_done=done, on_error=failed)
 
     def clear_dtcs(self) -> None:
-        """Mode 04 en el hilo de control; al terminar publica la lectura posterior y guarda una nota."""
+        """Mode 04 in the control thread; when done it publishes the later reading and stores a note."""
         if not self.connected or self._elm is None or self.vehicle is None:
             self.bridge.diagnostics_failed.emit("Conecta el vLinker FS con el contacto en ON para borrar los códigos.")
             return
@@ -1033,8 +1033,8 @@ class ObdController(QObject):
                 try:
                     KnowledgeBase(db, recalls_url, timeout).add(key, title[:200], result.summary(), category="note",
                                                                 tags=["borrado-dtc", *result.cleared])
-                except Exception as exc:  # noqa: BLE001 - la nota es un extra; el borrado ya ocurrió
-                    log.warning("No se pudo guardar la nota del borrado: %s", exc)
+                except Exception as exc:  # noqa: BLE001 - the note is an extra; the clear already happened
+                    log.warning("Could not save the note about the clear: %s", exc)
             return result
 
         def done(result: ClearResult) -> None:
@@ -1078,18 +1078,18 @@ class ObdController(QObject):
                 self.report.stored, self.report.pending = stored, pending
                 self._on_report(self.report)
 
-        self._ctl.run(read, on_done=done, on_error=lambda exc: log.debug("Vigilancia de DTCs: %s", exc))
+        self._ctl.run(read, on_done=done, on_error=lambda exc: log.debug("DTC watch: %s", exc))
 
-    # ------------------------------------------------------------------ marcadores
+    # ------------------------------------------------------------------ markers
     def _auto_marker(self, alert: Alert) -> None:
-        """Cada alerta por umbral y cada DTC nuevo deja un marcador en la grabación, para encontrarlo al revisar."""
+        """Each threshold alert and each new DTC leaves a marker in the recording, to find it when reviewing."""
         if not self.prefs.thresholds.auto_markers or not self.recording.active or self.recording.session_id is None:
             return
         session_id, at = self.recording.session_id, alert.at
         text = f"⚑ auto · {alert.message}"[:200]
         self._ctl_free.run(lambda: self.db.add_marker(session_id, text, at),
                            on_done=lambda _: self.bridge.marker_added.emit(Marker(session_id, text, at)),
-                           on_error=lambda exc: log.warning("No se pudo guardar el marcador automático: %s", exc))
+                           on_error=lambda exc: log.warning("Could not save the automatic marker: %s", exc))
 
     def drop_marker(self, label: str) -> None:
         session_id = self.recording.session_id if self.recording.active else None
@@ -1101,7 +1101,7 @@ class ObdController(QObject):
         self._ctl.run(lambda: self.db.add_marker(session_id, text, at),
                       on_done=lambda _: self.bridge.marker_added.emit(Marker(session_id, text, at)))
 
-    # ------------------------------------------------------------------ odómetro
+    # ------------------------------------------------------------------ odometer
     def calibrate_odometer(self, dashboard_km: float) -> None:
         if not self.connected or self._elm is None or self.vehicle is None or self.vehicle.vin is None:
             self.bridge.error_raised.emit("Sin vehículo", "Conecta el vLinker FS para leer 0131 y calibrar.")
@@ -1118,9 +1118,9 @@ class ObdController(QObject):
         self._ctl.run(lambda: OdometerService(elm, self.db).calibrate(vin, dashboard_km, vehicle.caps), on_done=done,
                       on_error=lambda exc: self.bridge.error_raised.emit("No se pudo calibrar", str(exc)))
 
-    # ------------------------------------------------------------------ Fase 4: DIDs extendidos
+    # ------------------------------------------------------------------ Phase 4: extended DIDs
     def _select_profile_worker(self) -> None:
-        """Hilo de control: empareja perfiles con el vehículo y prepara el cliente UDS."""
+        """Control thread: match profiles with the vehicle and prepare the UDS client."""
         vehicle, elm = self.vehicle, self._elm
         if vehicle is None or elm is None or elm.protocol is None:
             return
@@ -1151,7 +1151,7 @@ class ObdController(QObject):
                               fast_keys=self.fast_did_keys)
 
     def set_extended_profile(self, name: str) -> None:
-        """'auto', 'none' o el nombre de un perfil compatible. Reinicia el muestreo para aplicarlo."""
+        """'auto', 'none' or the name of a compatible profile. Restarts sampling to apply it."""
         self.profile_choice = name
         if not self.connected:
             return
@@ -1164,7 +1164,7 @@ class ObdController(QObject):
         self._ctl.run(work)
 
     def set_fast_dids(self, keys: list[str]) -> None:
-        """DIDs que se leen cada segundo aunque el perfil diga «slow» (vacío = como dice el perfil)."""
+        """DIDs read every second even if the profile says "slow" (empty = as the profile says)."""
         if set(keys) == set(self.fast_did_keys):
             return
         self.fast_did_keys = list(keys)
@@ -1186,7 +1186,7 @@ class ObdController(QObject):
             self.bridge.extended_changed.emit(self.extended)
 
     def read_dids_now(self, keys: list[str] | None = None, on_finished: Callable[[], None] | None = None) -> None:
-        """``on_finished`` se llama al terminar, bien o mal (p. ej. para quitar la animación del botón)."""
+        """``on_finished`` is called at the end, whether it went well or not (e.g. to remove the button animation)."""
         finished = on_finished or (lambda: None)
         match, uds, vehicle = self.extended.match, self._uds, self.vehicle
         if not self.connected or match is None or uds is None:
@@ -1223,7 +1223,7 @@ class ObdController(QObject):
         self._ctl.run(lambda: client.read_raw(tx, rx, request), on_done=on_done,
                       on_error=lambda exc: on_error(str(exc)))
 
-    # ------------------------------------------------------------------ soporte y calibración por VIN
+    # ------------------------------------------------------------------ support and calibration per VIN
     def knowledge_for(self, vin: str | None) -> DIDKnowledge | None:
         if not vin:
             return None
@@ -1237,7 +1237,7 @@ class ObdController(QObject):
         return verification_texts(knowledge, profiles)
 
     def did_location(self, key: str) -> tuple[ModuleSpec, DIDDefinition] | None:
-        """Módulo y definición del DID `key` en el perfil activo."""
+        """Module and definition of DID `key` in the active profile."""
         match = self.extended.match
         if match is None:
             return None
@@ -1247,8 +1247,8 @@ class ObdController(QObject):
     def calibrate_did(self, key: str, app_value: float, reference_value: float, mode: CalibrationMode,
                       instrument: str | None, note: str | None, on_done: Callable[[SignalCalibration | None], None],
                       on_error: Callable[[BaseException], None]) -> None:
-        """Guarda la medición del técnico en segundo plano (la base de datos puede estar ocupada con el muestreo) y
-        después, en el hilo de la GUI, recalcula la última lectura. `app_value` es el valor SIN corregir."""
+        """Store the technician's measurement in the background (the database may be busy with sampling) and
+        then, in the GUI thread, recompute the last reading. `app_value` is the UNCORRECTED value."""
         knowledge, located = self.knowledge, self.did_location(key)
         if knowledge is None or located is None:
             on_done(None)
@@ -1278,7 +1278,7 @@ class ObdController(QObject):
         self._ctl_free.run(lambda: knowledge.remove_calibration(sid), on_done=done, on_error=on_error)
 
     def _recorrect(self, key: str, sid: str) -> None:
-        """Vuelve a aplicar la corrección vigente a la última lectura mostrada (sin pedirla de nuevo al auto)."""
+        """Re-apply the current correction to the last reading shown (without asking the car again)."""
         reading, knowledge = self.extended.readings.get(key), self.knowledge
         if reading is not None and reading.status == "ok" and reading.value is not None and knowledge is not None:
             raw = reading.uncorrected if reading.uncorrected is not None else reading.value
@@ -1287,12 +1287,12 @@ class ObdController(QObject):
                 "value": round(value, 4), "uncorrected": raw if calibrated else None, "calibrated": calibrated})
             self.extended.readings[key] = updated
             poller = self._poller
-            if poller is not None and key in poller.last:   # si no, el muestreo la pisaría con la vieja
+            if poller is not None and key in poller.last:   # otherwise sampling would overwrite it with the old one
                 poller.last[key] = updated
         self.bridge.extended_changed.emit(self.extended)
 
     def forget_did_support(self) -> int:
-        """Olvida qué DIDs «no existen» en este auto: la próxima lectura vuelve a probarlos todos."""
+        """Forget which DIDs "do not exist" on this car: the next read tries them all again."""
         if self.knowledge is None:
             return 0
         removed = self.knowledge.forget_support()
@@ -1311,7 +1311,7 @@ class ObdController(QObject):
             specs.update({d.key: d for d in match.spec.dids})
         return specs
 
-    # ------------------------------------------------------------------ Fase 4: monitor CAN
+    # ------------------------------------------------------------------ Phase 4: CAN monitor
     def start_can(self, filter_text: str, duration_s: float, max_frames: int) -> None:
         if not self.connected or self._elm is None:
             self.bridge.error_raised.emit("Sin conexión", "Conecta el vLinker FS para monitorear el bus CAN.")
@@ -1380,11 +1380,11 @@ class ObdController(QObject):
         self._ctl.run(work, on_done=on_done,
                       on_error=lambda exc: self.bridge.error_raised.emit("No se pudo guardar", str(exc)))
 
-    # ------------------------------------------------------------------ snapshot en vivo
+    # ------------------------------------------------------------------ live snapshot
     def snapshot_job(self, window_s: float, anonymize: bool,
                      extras: SnapshotExtras | None = None) -> Callable[[], TelemetrySnapshot]:
-        """Congela (copia en el hilo GUI) los últimos `window_s` s del búfer en vivo y devuelve la
-        función que construye el snapshot, para ejecutarla en un TaskRunner."""
+        """Freeze (copy in the GUI thread) the last `window_s` s of the live buffer and return the
+        function that builds the snapshot, to run it in a TaskRunner."""
         if self.vehicle is None:
             raise SnapshotError("Conecta el vLinker FS (o el simulador) para capturar telemetría en vivo.")
         samples = self.bridge.recent_samples(window_s)
@@ -1443,7 +1443,7 @@ class ObdController(QObject):
                                               else "NO SE PUDO LEER — " + "; ".join(m.trace))
                     for m in scan.modules]
             if extras.attach_nhtsa:
-                # Caché primero; si falta, una consulta con timeout corto (corre en el TaskRunner, no en la GUI).
+                # Cache first; if missing, a query with a short timeout (runs in the TaskRunner, not in the GUI).
                 attach_safety(snapshot, NHTSAService(db, recalls_url=recalls_url, timeout_s=timeout,
                                                      offline=offline), vehicle.profile)
             return snapshot

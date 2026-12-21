@@ -1,8 +1,8 @@
-; Instalador de Windows para Vektor OBD (Inno Setup 6). Lo llama packaging\build_windows.ps1 con
-; /DAppVersion, /DSourceDir (carpeta de PyInstaller) y /DOutputDir.
+; Windows installer for Vektor OBD (Inno Setup 6). Called by packaging\build_windows.ps1 with
+; /DAppVersion, /DSourceDir (PyInstaller folder) and /DOutputDir.
 ;
-; Se instala por usuario, sin permisos de administrador (se puede elegir "para todos" en el asistente).
-; Los datos del usuario (%LOCALAPPDATA%\vektor-obd y %APPDATA%\vektor-obd) no se borran al desinstalar.
+; Installed per user, without administrator rights ("for all users" can be chosen in the wizard).
+; User data (%LOCALAPPDATA%\vektor-obd and %APPDATA%\vektor-obd) is not deleted on uninstall.
 
 #define AppName "Vektor OBD"
 

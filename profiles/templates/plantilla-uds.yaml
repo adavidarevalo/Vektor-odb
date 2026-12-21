@@ -1,32 +1,32 @@
-# Plantilla de perfil de DIDs para Vektor OBD (Fase 4).
+# DID profile template for Vektor OBD (Phase 4).
 #
-# Copia este archivo a ~/.config/vektor-obd/profiles/<tu-auto>.yaml (o usa
-# `vektor profiles install archivo.yaml`) y reemplaza los valores con datos de TU documentación:
-# manual de servicio, mediciones propias o la información pública del fabricante.
-# Vektor no trae DIDs de marcas reales: un DID equivocado sólo devuelve NRC 0x31 o NO DATA, pero
-# un factor de escala equivocado produce lecturas falsas — verifica contra un valor conocido.
+# Copy this file to ~/.config/vektor-obd/profiles/<your-car>.yaml (or use
+# `vektor profiles install file.yaml`) and replace the values with data from YOUR documentation:
+# service manual, your own measurements or the manufacturer's public information.
+# Vektor ships no DIDs of real makes: a wrong DID only returns NRC 0x31 or NO DATA, but
+# a wrong scale factor produces false readings — check against a known value.
 #
-# Sólo se envían lecturas (servicio 0x22 ReadDataByIdentifier, o 0x21 en KWP). Ningún perfil
-# puede escribir, borrar ni entrar en sesiones extendidas.
+# Only reads are sent (service 0x22 ReadDataByIdentifier, or 0x21 on KWP). No profile
+# can write, clear or enter extended sessions.
 schema_version: 1
-name: mi-auto-ejemplo              # único; se usa en `--profile mi-auto-ejemplo`
+name: mi-auto-ejemplo              # unique; used in `--profile mi-auto-ejemplo`
 description: Qué cubre este perfil
 author: Tu nombre
 source: De dónde salieron los DIDs (manual, medición, foro con referencia…)
 
-vehicle_match:                     # todos los campos son opcionales; vacíos = no restringen
-  vin_prefixes: ["XXXXXXXX"]       # WMI + VDS (primeros 8 del VIN) o el VIN completo
-  makes: ["MARCA"]                 # como lo devuelve NHTSA vPIC (mayúsculas indiferente)
+vehicle_match:                     # every field is optional; empty = no restriction
+  vin_prefixes: ["XXXXXXXX"]       # WMI + VDS (first 8 of the VIN) or the full VIN
+  makes: ["MARCA"]                 # as returned by NHTSA vPIC (case-insensitive)
   models: ["MODELO"]
   year_min: 2016
   year_max: 2020
-  engine_contains: "2.0 L"         # contra "2.0 L 4 cil" (cilindrada + cilindros de vPIC)
-  can_bits: 11                     # 11 o 29: los DIDs con headers de otro ancho se descartan
+  engine_contains: "2.0 L"         # against "2.0 L 4 cil" (vPIC displacement + cylinders)
+  can_bits: 11                     # 11 or 29: DIDs with headers of another width are discarded
 
 modules:
-  # tx_header = ATSH (petición física); rx_header = ATCRA (filtro de respuesta).
-  # 11-bit: 3 dígitos (7E0/7E8 motor, 7E1/7E9 transmisión son los pares OBD estándar).
-  # 29-bit: 8 dígitos; Vektor envía ATCP <2 primeros> + ATSH <6 restantes>.
+  # tx_header = ATSH (physical request); rx_header = ATCRA (response filter).
+  # 11-bit: 3 digits (7E0/7E8 engine, 7E1/7E9 transmission are the standard OBD pairs).
+  # 29-bit: 8 digits; Vektor sends ATCP <first 2> + ATSH <remaining 6>.
   - id: ECM
     name: Motor
     tx_header: 7E0
@@ -37,19 +37,19 @@ modules:
     rx_header: 7E9
 
 dids:
-  - key: atf_temp                  # [a-z0-9_]; aparece como X:atf_temp en snapshots y SQLite
+  - key: atf_temp                  # [a-z0-9_]; appears as X:atf_temp in snapshots and SQLite
     name: Temperatura ATF
-    mode: "22"                     # "22" (UDS, DID de 4 hex) o "21" (KWP, id de 2 hex)
-    did: "1234"                    # ← DID de tu documentación
+    mode: "22"                     # "22" (UDS, 4-hex DID) or "21" (KWP, 2-hex id)
+    did: "1234"                    # ← DID from your documentation
     target_module: TCM
-    # tx_header / rx_header: override opcional por DID
-    start_byte: 0                  # offset dentro de los datos que siguen al eco del DID
-    length: 1                      # bytes que ve la fórmula como A, B, C… (máx. 8)
-    formula: "A - 40"              # A..H, N (entero big-endian), s8 s16 u16 u24 u32 bit min max abs round
+    # tx_header / rx_header: optional per-DID override
+    start_byte: 0                  # offset inside the data following the DID echo
+    length: 1                      # bytes the formula sees as A, B, C… (max. 8)
+    formula: "A - 40"              # A..H, N (big-endian integer), s8 s16 u16 u24 u32 bit min max abs round
     unit: "°C"
-    expected_min: -40              # fuera de rango → marcado en la UI y en el snapshot para Claude
+    expected_min: -40              # out of range → flagged in the UI and in the snapshot for Claude
     expected_max: 120
-    rate: fast                     # fast = cada ciclo de muestreo; slow = cada ~10 s
+    rate: fast                     # fast = every sampling cycle; slow = every ~10 s
     category: transmision
-    mode01_pid: null               # p.ej. "05": si la ECU ya lo da en Mode 01 se marca redundante
+    mode01_pid: null               # e.g. "05": if the ECU already gives it in Mode 01 it is marked redundant
     description: Notas libres

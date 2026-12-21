@@ -1,9 +1,9 @@
-"""Mantenimiento por kilometraje y tiempo: «te toca el cambio de aceite en 500 km».
+"""Maintenance by mileage and time: "oil change due in 500 km".
 
-Los intervalos por defecto son GENÉRICOS para un auto de gasolina en uso normal; cada quien los ajusta
-a su manual del propietario (uso severo: tráfico pesado, polvo, viajes cortos ⇒ intervalos más cortos).
-El kilometraje actual sale del odómetro que lee la app (01A6 o la estimación calibrada) o se escribe a
-mano al registrar un servicio.
+The default intervals are GENERIC for a gasoline car in normal use; everyone adjusts them
+to their owner's manual (severe use: heavy traffic, dust, short trips ⇒ shorter intervals).
+The current mileage comes from the odometer the app reads (01A6 or the calibrated estimate) or is typed in
+by hand when recording a service.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from ..storage.database import Database
 
 DueState = Literal["vencido", "pronto", "ok", "sin_datos"]
 
-# (tipo, nombre, cada km, cada meses)
+# (type, name, every km, every months)
 DEFAULT_PLAN: tuple[tuple[str, str, float | None, int | None], ...] = (
     ("aceite", "Cambio de aceite y filtro", 8000, 6),
     ("filtro_aire", "Filtro de aire del motor", 24000, 24),
@@ -108,7 +108,7 @@ class MaintenanceService:
         self.db = db
 
     def ensure_plan(self, vin: str) -> None:
-        """Crea el plan genérico la primera vez (no toca lo que el usuario ya ajustó)."""
+        """Create the generic plan the first time (does not touch what the user already adjusted)."""
         if self.db.maintenance_items(vin):
             return
         for kind, label, km, months in DEFAULT_PLAN:
@@ -127,5 +127,5 @@ class MaintenanceService:
         return self.db.upsert_maintenance_item(vin, kind, label, interval_km, interval_months)
 
     def reminders(self, vin: str, current_km: float | None) -> list[MaintenanceStatus]:
-        """Sólo lo vencido o próximo: para avisos al conectar."""
+        """Only what is overdue or coming up: for notices on connect."""
         return [s for s in self.status(vin, current_km) if s.state in ("vencido", "pronto")]

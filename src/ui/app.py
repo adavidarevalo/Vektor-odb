@@ -1,8 +1,8 @@
-"""Punto de entrada de la app de escritorio y ventana principal.
+"""Desktop app entry point and main window.
 
-    vektor ui --mock                 simulador de auto (sin hardware)
-    vektor ui --mock --mock-ai       + copiloto simulado (sin API key ni tokens)
-    vektor ui                        vLinker FS real (autodetección del puerto)
+    vektor ui --mock                 car simulator (no hardware)
+    vektor ui --mock --mock-ai       + simulated copilot (no API key or tokens)
+    vektor ui                        real vLinker FS (port auto-detection)
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ log = logging.getLogger(__name__)
 
 COPILOT_VISIBLE_SETTING = "ui.copilot_visible"
 COPILOT_WIDTH_SETTING = "ui.copilot_width"
-OBDB_AUTO_SETTING = "obdb.auto_download"     # «1» (por defecto): bajar el perfil de OBDb al conectar o abrir un caso        # ancho de la barra lateral del copiloto (px), al arrastrar su borde
+OBDB_AUTO_SETTING = "obdb.auto_download"     # "1" (default): download the OBDb profile when connecting or opening a case        # width of the copilot side bar (px), when dragging its edge
 
 NAV_ITEMS = (
     ("parked", "◉  Parked / Diagnostics"),
@@ -141,7 +141,7 @@ class MainWindow(QMainWindow):
         self.cases = CaseManager(db)
         self.media = MediaService(db, media_root(cfg.data_dir))
 
-        # --- estructura ----------------------------------------------------------------
+        # --- structure -----------------------------------------------------------------
         root = QWidget()
         root.setObjectName("Root")
         self.setCentralWidget(root)
@@ -183,8 +183,8 @@ class MainWindow(QMainWindow):
                                           "knowledge": self.knowledge, "monitors": self.monitors,
                                           "car": self.car, "settings": self.settings_view,
                                           "assistant": self.assistant}
-        # Cada vista va dentro de un área con scroll: así su ancho mínimo (tablas, tarjetas lado a
-        # lado) nunca obliga a la ventana a crecer más que la pantalla al llegar datos del auto.
+        # Each view goes inside a scroll area: its minimum width (tables, side-by-side cards) then
+        # never forces the window to grow beyond the screen when car data arrives.
         self._pages: dict[str, QWidget] = {}
         for key, view in self.views.items():
             page = view if isinstance(view, QScrollArea) else _scrollable(view)
@@ -210,7 +210,7 @@ class MainWindow(QMainWindow):
         self._width_timer.timeout.connect(self._save_copilot_width)
         self.splitter.splitterMoved.connect(lambda _pos, _index: self._width_timer.start())
 
-        # Mensajes completos: si no caben en una línea la barra crece (con el ancho real, no el mínimo).
+        # Full messages: if they do not fit in one line the bar grows (using the real width, not the minimum).
         self.status = WrappingStatusLabel("Listo. Conecta el vLinker FS o elige un perfil de simulador en Configuración.")
         self.statusBar().addWidget(self.status, 1)
         self.statusBar().addPermanentWidget(self.internet_label)
@@ -226,7 +226,7 @@ class MainWindow(QMainWindow):
         self._set_mode(args.mode)
         self.sessions.reload()
         active = self.cases.active_case()
-        if active is not None:                       # seguir donde se quedó la última vez
+        if active is not None:                       # continue where it was left last time
             self.copilot.restore_case(self.cases.restore_case_state(active.id))
             self._auto_obdb_for_case(active.vin)
         self._refresh_cases()
@@ -267,7 +267,7 @@ class MainWindow(QMainWindow):
         return nav
 
     def set_nav_collapsed(self, collapsed: bool, animate: bool = True) -> None:
-        """Menú lateral tipo drawer: plegado queda un riel de íconos (con tooltip); desplegado, el texto completo."""
+        """Drawer-style side menu: collapsed, an icon rail (with tooltip) remains; expanded, the full text."""
         self._nav_collapsed = collapsed
         for key, text in NAV_ITEMS:
             button = self.nav_buttons[key]
@@ -295,7 +295,7 @@ class MainWindow(QMainWindow):
             self._nav_anim = anim
         self.settings.set(NAV_COLLAPSED_SETTING, "1" if collapsed else "0")
 
-    # ------------------------------------------------------------------ cableado de señales
+    # ------------------------------------------------------------------ signal wiring
     def _wire(self) -> None:
         b, c = self.bridge, self.controller
         b.connection_changed.connect(self._on_connection)
@@ -359,7 +359,7 @@ class MainWindow(QMainWindow):
         sv.queue_flush_requested.connect(self.copilot.flush_queue)
         sv.restart_requested.connect(self._restart)
 
-        # --- Fase 4 ----------------------------------------------------------------------
+        # --- Phase 4 ---------------------------------------------------------------------
         b.extended_changed.connect(self._on_extended)
         b.can_changed.connect(self._on_can)
         m = self.modules
@@ -416,12 +416,12 @@ class MainWindow(QMainWindow):
         nav_action.setShortcut("Ctrl+B")
         nav_action.triggered.connect(lambda: self.set_nav_collapsed(not self._nav_collapsed))
         self.set_nav_collapsed(self.settings.get(NAV_COLLAPSED_SETTING) == "1", animate=False)
-        for i, (key, _) in enumerate(NAV_ITEMS[:10], 1):       # Ctrl+1…9 y Ctrl+0; el resto, sin atajo
+        for i, (key, _) in enumerate(NAV_ITEMS[:10], 1):       # Ctrl+1…9 and Ctrl+0; the rest have no shortcut
             action = self.addAction(f"view-{key}")
             action.setShortcut(f"Ctrl+{i % 10}")
             action.triggered.connect(lambda _=False, k=key: self.navigate(k))
 
-    # ------------------------------------------------------------------ navegación / modo
+    # ------------------------------------------------------------------ navigation / mode
     def navigate(self, key: str) -> None:
         if key in {"parked", "driving"}:
             self._set_mode("driving" if key == "driving" else "parked")
@@ -449,12 +449,12 @@ class MainWindow(QMainWindow):
         self.header.set_mode(mode)
         self._show_view(mode)
 
-    # ------------------------------------------------------------------ estado entrante
+    # ------------------------------------------------------------------ incoming state
     def _on_diagnostics(self, report: DiagnosticReport | None) -> None:
         self.parked.set_report(report)
         self.assistant.set_report(report)
         if report is not None and report.all_dtcs:
-            # SQLite local con índices: < 1 ms, no hace falta otro hilo.
+            # Local SQLite with indexes: < 1 ms, no other thread needed.
             self.parked.dtc_panel.set_obdex(self.obdex.analyze_dtc_set(report.all_dtcs))
 
     def _on_connection(self, info: ConnectionInfo) -> None:
@@ -472,7 +472,7 @@ class MainWindow(QMainWindow):
             self._set_status(info.message)
 
     def _confirm_clear_dtcs(self) -> None:
-        """Confirmación explícita antes del Mode 04: el borrado no se puede deshacer."""
+        """Explicit confirmation before Mode 04: clearing cannot be undone."""
         report = self.controller.report
         if not self.controller.connected or report is None:
             self.parked.show_diagnostics_error("Conecta el vLinker FS y lee los códigos antes de borrarlos.")
@@ -512,7 +512,7 @@ class MainWindow(QMainWindow):
         self.knowledge.refresh_vehicles(self.controller.vehicle.vin if self.controller.vehicle else None)
 
     def _edit_odometer(self) -> None:
-        """«✎ Editar» de la cabecera: lectura del tablero → calibra la base de la estimación."""
+        """"✎ Editar" in the header: dashboard reading → calibrates the base of the estimate."""
         vehicle = self.controller.vehicle
         if vehicle is None or vehicle.vin is None or not self.controller.connected:
             QMessageBox.information(self, "Editar odómetro",
@@ -527,7 +527,7 @@ class MainWindow(QMainWindow):
         self.header.set_odometer_unit(dialog.unit())
         self.controller.calibrate_odometer(dialog.value_km())
 
-    # ------------------------------------------------------------------ casos de taller
+    # ------------------------------------------------------------------ workshop cases
     def _refresh_cases(self) -> None:
         self.header.set_cases(self.cases.active_case(), self.cases.list_recent_cases(12, include_resolved=False))
 
@@ -559,7 +559,7 @@ class MainWindow(QMainWindow):
         self._set_status(tr("Caso {0} eliminado").format(case.short_label))
 
     def _ask_resume_case(self, case: DiagnosticCase) -> bool:
-        """Al conectar un auto que ya tiene un caso guardado: ¿volver a ese caso o empezar uno nuevo?"""
+        """When connecting a car that already has a stored case: go back to it or start a new one?"""
         when = case.updated_at.astimezone().strftime("%Y-%m-%d %H:%M")
         details = [tr(CASE_STATUS_LABELS[case.status]), tr("guardado el {0}").format(when)]
         details += [p for p in (case.plate, case.customer) if p and p not in case.label]
@@ -583,22 +583,22 @@ class MainWindow(QMainWindow):
             self._switch_case(dialog.choice)
 
     def _fresh_snapshot_json(self) -> str | None:
-        """Snapshot NUEVO con todo lo que hay en memoria (hasta 15 min de lecturas, códigos, monitores, DIDs,
-        módulos). Sin red: los recalls de NHTSA se agregan cuando se le pregunta a la IA."""
+        """NEW snapshot with everything in memory (up to 15 min of readings, codes, monitors, DIDs,
+        modules). No network: NHTSA recalls are added when the AI is asked."""
         try:
             extras = SnapshotExtras(auto_notes=False, attach_nhtsa=False)
             extras.attach_can = self.can_view.attach_check.isChecked()
             build = self.controller.snapshot_job(HISTORY_SECONDS, self.prefs.anonymize_vin, extras)
             return to_compact_json(build())
         except SnapshotError:
-            return None                                  # sin auto conectado o sin lecturas todavía
+            return None                                  # no car connected or no readings yet
         except Exception:
-            log.exception("No se pudo construir el snapshot del punto de control")
+            log.exception("Could not build the checkpoint snapshot")
             return None
 
     def _save_live_buffer(self) -> tuple[int | None, int]:
-        """Si no se estaba grabando, guarda las lecturas en memoria (gráficas) como una sesión del caso, para
-        verlas después en «Sesiones». Si se estaba grabando, esa sesión ya tiene todo."""
+        """If not recording, save the readings in memory (charts) as a session of the case, to
+        see them later in "Sesiones". If it was recording, that session already has everything."""
         c = self.controller
         if c.recording.active and c.recording.session_id:
             return c.recording.session_id, c.recording.samples
@@ -611,7 +611,7 @@ class MainWindow(QMainWindow):
             count = self.db.insert_samples(session_id, samples)
             self.db.close_session(session_id, "checkpoint", count)
         except Exception:
-            log.exception("No se pudieron guardar las lecturas en memoria")
+            log.exception("Could not save the readings in memory")
             return None, 0
         self.cases.link_session(session_id)
         return session_id, count
@@ -624,7 +624,7 @@ class MainWindow(QMainWindow):
                 for m, d in scan.dtcs]
 
     def _checkpoint(self) -> CaseCheckpoint:
-        """Todo lo del auto actual, en el momento de guardar: snapshot nuevo, lecturas, códigos y módulos."""
+        """Everything about the current car at the time of saving: new snapshot, readings, codes and modules."""
         c = self.controller
         report = c.report
         session_id, samples = self._save_live_buffer()
@@ -639,7 +639,7 @@ class MainWindow(QMainWindow):
             sample_count=samples or None)
 
     def _clear_vehicle_views(self) -> None:
-        """Nada del auto anterior queda a la vista: chat, gráficas, lecturas, códigos y módulos."""
+        """Nothing from the previous car stays in sight: chat, charts, readings, codes and modules."""
         self.copilot.clear_for_switch()
         self.bridge.reset_history()
         self.parked.plot.clear()
@@ -650,7 +650,7 @@ class MainWindow(QMainWindow):
         self.modules.clear_scan()
 
     def _switch_case(self, choice: CaseChoice) -> None:
-        """Guardar y cambiar de carro: detiene vLinker y grabación, consolida el caso, limpia y abre el otro."""
+        """Save and switch car: stop vLinker and recording, consolidate the case, clear and open the other one."""
         if self.copilot.busy:
             self._show_error("Espera a la IA", "El copiloto está respondiendo: espera a que termine antes de "
                                                "cambiar de carro.")
@@ -660,7 +660,7 @@ class MainWindow(QMainWindow):
         vehicle = self.controller.vehicle
         current_vin = vehicle.vin if vehicle is not None and self.controller.connected else None
         try:
-            self.controller.disconnect_adapter()          # detiene el muestreo y cierra la sesión grabada
+            self.controller.disconnect_adapter()          # stops sampling and closes the recorded session
             previous = self.cases.save_and_close_current(checkpoint, choice.leave_status, vin=current_vin)
             self._clear_vehicle_views()
             reused = False
@@ -703,7 +703,7 @@ class MainWindow(QMainWindow):
                 switch, candidate, resume = None, None, None
             if switch is not None and candidate is not None and switch.case.id == candidate.id \
                     and switch.merged_from is None and not switch.switched and before != candidate.id:
-                # Sin caso activo (p. ej. tras «Guardar y cambiar carro»): se volvió al caso guardado de este auto.
+                # No active case (e.g. after "Guardar y cambiar carro"): went back to this car's stored case.
                 self.copilot.clear_for_switch()
                 self.copilot.restore_case(self.cases.restore_case_state(switch.case.id))
                 self._set_status(tr("Retomado el caso {0}.").format(switch.case.label))
@@ -712,13 +712,13 @@ class MainWindow(QMainWindow):
                 self._set_status(tr("Caso nuevo para este auto ({0} queda guardado).").format(
                     candidate.label if candidate else "?"))
             elif switch is not None and switch.merged_from is not None:
-                # Se abrió un caso nuevo para un auto que ya tenía uno: se unieron en vez de duplicarse.
+                # A new case was opened for a car that already had one: they were merged instead of duplicated.
                 self.copilot.clear_for_switch()
                 self.copilot.restore_case(self.cases.restore_case_state(switch.case.id))
                 self._set_status(f"Este auto ya tenía el caso #{switch.case.id}: se le unió el caso "
                                  f"#{switch.merged_from} (chat, fotos y notas) para no duplicarlo.")
             elif switch is not None and switch.switched:
-                # Se conectó OTRO auto sin pasar por «cambiar carro»: el caso anterior quedó en pausa.
+                # ANOTHER car was connected without going through "cambiar carro": the previous case was paused.
                 self.copilot.clear_for_switch()
                 self.copilot.restore_case(self.cases.restore_case_state(switch.case.id))
                 self._set_status(f"Otro VIN conectado: caso #{switch.previous.id if switch.previous else '?'} en "
@@ -760,7 +760,7 @@ class MainWindow(QMainWindow):
             self.sessions.reload()
 
     def _provider_selected(self, name: str) -> None:
-        """Elegir proveedor en Configuración sustituye al `--provider` con que se abrió la app."""
+        """Choosing a provider in Settings replaces the `--provider` the app was opened with."""
         self.copilot.provider_override = None
         self.copilot.refresh_ai_state()
         self._set_status(f"Proveedor del copiloto: {provider_label(name)}")
@@ -770,11 +770,11 @@ class MainWindow(QMainWindow):
         self.modules.set_connected(self.controller.connected)
         self._refresh_did_knowledge()
         self.assistant.set_extended(state, self.controller.verifications())
-        if self.assistant.fast_check.isChecked():         # otro perfil: otras claves para leer cada segundo
+        if self.assistant.fast_check.isChecked():         # another profile: other keys to read every second
             self.controller.set_fast_dids(self.assistant.fast_keys())
 
     def _refresh_did_knowledge(self) -> None:
-        """Calibraciones e inventario de soporte del auto conectado (lo aprendido de ese VIN)."""
+        """Calibrations and support inventory of the connected car (what was learned about that VIN)."""
         c = self.controller
         knowledge = c.knowledge if c.connected else None
         if knowledge is None:
@@ -813,7 +813,7 @@ class MainWindow(QMainWindow):
         existing = c.knowledge.calibration(signal_id(module, did))
         dialog = CalibrationDialog(did.name, f"{module.name} · {did.mode} {did.did}", did.unit, app_value,
                                    existing, self)
-        QApplication.restoreOverrideCursor()          # el cursor de espera no debe seguir dentro del diálogo
+        QApplication.restoreOverrideCursor()          # the wait cursor must not remain inside the dialog
         result = dialog.exec()
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
 
@@ -848,14 +848,14 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------ internet
     def _register_online_features(self) -> None:
-        """Lo único que necesita internet. Todo lo demás funciona sin conexión."""
+        """The only things that need internet. Everything else works offline."""
         gate = self.online_gate
         gate.register(self.car.nhtsa.card_header_button, "Actualizar desde NHTSA")
         gate.register(self.knowledge.recalls_button, "Recalls NHTSA")
         gate.register(self.modules.obdb_button, "Descargar perfil de OBDb")
         for row in self.settings_view._key_rows.values():
             gate.register(row.test_button, "Probar la API key")
-        if not self.args.mock_ai:                          # el copiloto simulado no usa la red
+        if not self.args.mock_ai:                          # the simulated copilot does not use the network
             gate.register(self.copilot.sync_button, "Sincronizar la cola del copiloto")
             gate.register(self.settings_view.queue_flush_button, "Sincronizar la cola del copiloto")
             ai = "Análisis con IA"
@@ -882,17 +882,17 @@ class MainWindow(QMainWindow):
         if not online:
             self._set_status(tr("Sin conexión a internet: las funciones en línea quedan en pausa"))
             return
-        # Volvió la red: todo se rehabilita solo y se reanuda lo que había quedado en pausa.
+        # The network is back: everything is re-enabled on its own and whatever was paused resumes.
         self._set_status(tr("Volvió la conexión a internet"))
         vehicle = self.controller.vehicle
         if vehicle is not None and vehicle.vin:
-            self.car.nhtsa.load()                         # usa la copia si sigue vigente; si venció, consulta
+            self.car.nhtsa.load()                         # uses the copy if still fresh; if expired, queries
             self._auto_obdb(vehicle.profile, "volvió internet")
         self.copilot.refresh_queue_count()
 
     def _auto_obdb(self, profile: VehicleProfile | None, origin: str) -> None:
-        """Descarga en segundo plano el perfil de OBDb del auto (al conectarlo o al abrir su caso), una sola vez:
-        si ya está guardado no hace nada. Silencioso si OBDb no tiene el modelo o no hay red."""
+        """Download the car's OBDb profile in the background (when connecting it or opening its case), only once:
+        if it is already stored it does nothing. Silent if OBDb does not have the model or there is no network."""
         if (self.settings.get(OBDB_AUTO_SETTING, "1") == "0" or getattr(self.args, "offline", False)
                 or not self.connectivity.online
                 or getattr(self.args, "mock", None) or self.controller.simulated):
@@ -917,7 +917,7 @@ class MainWindow(QMainWindow):
             self.controller.reload_profiles()
 
         def failed(exc: BaseException) -> None:
-            log.info("OBDb automático %s %s: %s", repo, year, exc)
+            log.info("Automatic OBDb %s %s: %s", repo, year, exc)
             self._set_status(f"OBDb: sin perfil automático para {repo} {year} ({exc})")
 
         self.runner.run(lambda: service.ensure(make, model, year), on_done=done, on_error=failed)
@@ -937,7 +937,7 @@ class MainWindow(QMainWindow):
             self._auto_obdb(self.db.get_vehicle(vin), "caso abierto")
 
     def _download_obdb(self) -> None:
-        """«Descargar perfil de OBDb»: elige repositorio y año, descarga, convierte y recarga los perfiles."""
+        """"Descargar perfil de OBDb": choose repository and year, download, convert and reload the profiles."""
         vehicle = self.controller.vehicle
         profile = vehicle.profile if vehicle is not None else None
         make, model = (profile.make, profile.model) if profile is not None else (None, None)
@@ -992,7 +992,7 @@ class MainWindow(QMainWindow):
         self.modules.sections.setCurrentIndex(0)
         self.modules.start_scan()
 
-    # ------------------------------------------------------------------ reporte PDF y batería
+    # ------------------------------------------------------------------ PDF report and battery
     def _generate_report(self) -> None:
         c = self.controller
         vehicle = c.vehicle
@@ -1022,7 +1022,7 @@ class MainWindow(QMainWindow):
             target = Path(path if path.lower().endswith(".pdf") else path + ".pdf")
             try:
                 write_pdf(render_report_html(data, anonymize_vin=self.prefs.anonymize_vin), target)
-            except Exception as exc:  # noqa: BLE001 - se muestra al usuario
+            except Exception as exc:  # noqa: BLE001 - shown to the user
                 self._show_error("No se pudo crear el PDF", str(exc))
                 return
             self._set_status(f"Reporte guardado en {target}")
@@ -1075,7 +1075,7 @@ class MainWindow(QMainWindow):
 
     # ------------------------------------------------------------------ snapshot → Claude
     def _set_copilot_visible(self, visible: bool, persist: bool = True) -> None:
-        """El copiloto es una barra lateral: se oculta para ganar espacio y se abre al pedirle algo."""
+        """The copilot is a side bar: it is hidden to gain space and opened when something is asked of it."""
         if visible and not self.copilot.isVisible():
             self.copilot.show()
             sizes = self.splitter.sizes()
@@ -1090,7 +1090,7 @@ class MainWindow(QMainWindow):
             self.settings.set(COPILOT_VISIBLE_SETTING, "1" if visible else "0")
 
     def _set_copilot_expanded(self, expanded: bool) -> None:
-        """Expandido: el copiloto ocupa toda la ventana (se ocultan la navegación y la vista actual)."""
+        """Expanded: the copilot takes the whole window (navigation and the current view are hidden)."""
         if expanded and not self.copilot.isVisible():
             self._set_copilot_visible(True)
         self.main_area.setVisible(not expanded)
@@ -1119,19 +1119,19 @@ class MainWindow(QMainWindow):
                 "elige otro proveedor o abre con --mock-ai.")
 
     def _read_dids_with_spinner(self, spinner: ButtonSpinner) -> None:
-        """«Leer ahora» (DIDs o Asistente): animación de carga en el botón hasta que la ECU responde."""
+        """"Leer ahora" (DIDs or Assistant): loading animation in the button until the ECU answers."""
         spinner.start()
         self.controller.read_dids_now(on_finished=spinner.stop)
 
     def _ai_needs_internet(self) -> bool:
-        """Atajos de teclado y señales que no pasan por un botón: el mismo aviso que los botones bloqueados."""
+        """Keyboard shortcuts and signals that do not go through a button: the same notice as the blocked buttons."""
         if self.connectivity.online or self.args.mock_ai:
             return False
         show_offline_popup(self, "Análisis con IA")
         return True
 
     def capture_and_ask(self, question: str) -> None:
-        """Congela la telemetría reciente, la adjunta al panel del copiloto y enfoca el chat."""
+        """Freeze the recent telemetry, attach it to the copilot panel and focus the chat."""
         if self._ai_needs_internet():
             return
         self._focus_copilot()
@@ -1168,7 +1168,7 @@ class MainWindow(QMainWindow):
                         on_error=lambda exc: self._show_error("No se pudo construir el snapshot", str(exc)))
 
     def _session_snapshot_job(self, session_id: int, baseline: int | None) -> Callable[[], TelemetrySnapshot]:
-        """Snapshot de una sesión grabada + notas del vehículo (+ comparación si hay baseline)."""
+        """Snapshot of a recorded session + vehicle notes (+ comparison if there is a baseline)."""
         anonymize = self.prefs.anonymize_vin
         extras: SnapshotExtras = self.knowledge.extras()
         specs = self.controller.did_specs()
@@ -1207,7 +1207,7 @@ class MainWindow(QMainWindow):
         self.runner.run(self._session_snapshot_job(test, baseline), on_done=lambda snap: self._attach(snap, question),
                         on_error=lambda exc: self._show_error("No se pudo construir el snapshot", str(exc)))
 
-    # ------------------------------------------------------------------ arranque / cierre
+    # ------------------------------------------------------------------ startup / shutdown
     def autoconnect(self) -> None:
         if getattr(self.args, "bench", None):
             self.controller.connect_adapter(ConnectionRequest(bench_file=str(Path(self.args.bench).expanduser()),
@@ -1221,7 +1221,7 @@ class MainWindow(QMainWindow):
                                                               offline=self.args.offline))
 
     def _restart(self) -> None:
-        """Reabre la app con los mismos argumentos (para aplicar el idioma nuevo)."""
+        """Reopen the app with the same arguments (to apply the new language)."""
         if self.controller.recording.active:
             QMessageBox.information(self, "Reiniciar", "Detén la grabación antes de reiniciar la app.")
             return
@@ -1248,7 +1248,7 @@ def _scrollable(view: QWidget) -> QScrollArea:
 
 
 def app_icon() -> QIcon:
-    """Icono SVG de la app (escala a cualquier tamaño); si falta, el del tema instalado o uno genérico."""
+    """SVG app icon (scales to any size); if missing, the installed theme's one or a generic one."""
     if ICON_SVG.exists():
         icon = QIcon(str(ICON_SVG))
         if not icon.isNull():
@@ -1257,13 +1257,13 @@ def app_icon() -> QIcon:
 
 
 def run_app(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    # El idioma se instala antes de crear cualquier widget: Qt traduce al vuelo lo que recibe.
+    # The language is installed before creating any widget: Qt translates on the fly whatever it receives.
     install_qt(language_from_env_or(SettingsService(db, cfg.keyring_service).get(LANGUAGE_SETTING)))
     app = QApplication.instance() or QApplication(sys.argv[:1])
     assert isinstance(app, QApplication)
     app.setApplicationName("Vektor OBD")
     app.setApplicationVersion(__version__)
-    # app_id de Wayland / WM_CLASS = nombre del .desktop: GNOME agrupa la ventana con el lanzador y su icono.
+    # Wayland app_id / WM_CLASS = .desktop name: GNOME groups the window with the launcher and its icon.
     app.setDesktopFileName(DESKTOP_APP_ID)
     app.setWindowIcon(app_icon())
     apply_theme(app)

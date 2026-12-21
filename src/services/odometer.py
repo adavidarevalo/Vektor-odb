@@ -1,11 +1,11 @@
-"""Odómetro en cascada.
+"""Cascading odometer.
 
-1) PID 01A6 (odómetro oficial, OBD-II 2019+ / algunos 2017+), si aparece en ECUCapabilities.
-2) Si no está soportado o devuelve NO DATA → `source="estimated"`:
-       odómetro ≈ odometer_base_km + distancia desde borrado de códigos (PID 0131)
-   `odometer_base_km` se calibra con `calibrate(vin, km_del_tablero)`. Si se detecta que 0131
-   retrocedió (alguien borró los códigos), la base se re-ancla automáticamente sumando la
-   última distancia vista, de modo que la estimación no "salta hacia atrás".
+1) PID 01A6 (official odometer, OBD-II 2019+ / some 2017+), if it appears in ECUCapabilities.
+2) If not supported or it returns NO DATA → `source="estimated"`:
+       odometer ≈ odometer_base_km + distance since codes cleared (PID 0131)
+   `odometer_base_km` is calibrated with `calibrate(vin, dashboard_km)`. If 0131 is found to have
+   gone back (someone cleared the codes), the base is re-anchored automatically by adding the
+   last distance seen, so the estimate does not "jump backwards".
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from ..storage.database import Database
 
 log = logging.getLogger(__name__)
 
-# Tolerancia para considerar que 0131 retrocedió por un borrado de códigos.
+# Tolerance for considering that 0131 went back because codes were cleared.
 _RESET_TOLERANCE_KM = 2.0
 
 
@@ -34,7 +34,7 @@ class OdometerService:
             msg = response.primary(0x01, pid)
             return decode_mode01_payload(msg.payload, msg.ecu).value
         except (NoDataError, AdapterError, DecodeError) as exc:
-            log.debug("PID 01%02X no disponible: %s", pid, exc)
+            log.debug("PID 01%02X not available: %s", pid, exc)
             return None
 
     def read(self, vin: str | None, caps: ECUCapabilities) -> OdometerReading:
@@ -60,7 +60,7 @@ class OdometerService:
         last = vehicle.last_distance_since_clear_km if vehicle else None
 
         if base is not None and last is not None and distance + _RESET_TOLERANCE_KM < last:
-            log.info("0131 retrocedió (%.0f → %.0f km): códigos borrados, re-anclando base", last, distance)
+            log.info("0131 went back (%.0f → %.0f km): codes cleared, re-anchoring base", last, distance)
             base += last
         if vin and base is not None:
             self._db.update_odometer_calibration(vin, base, distance)
@@ -77,7 +77,7 @@ class OdometerService:
         )
 
     def calibrate(self, vin: str, dashboard_km: float, caps: ECUCapabilities) -> OdometerReading:
-        """Fija la base para que base + 0131 == lectura actual del tablero."""
+        """Set the base so that base + 0131 == current dashboard reading."""
         if dashboard_km < 0:
             raise ValueError("El odómetro no puede ser negativo")
         if not caps.has_distance_since_clear:

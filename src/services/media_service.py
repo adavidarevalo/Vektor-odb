@@ -1,18 +1,18 @@
-"""Fotos adjuntas a los casos: validación, redimensionado seguro y guardado en la carpeta del caso.
+"""Photos attached to cases: validation, safe resizing and storage in the case folder.
 
-Reglas:
-  * Sólo JPEG, PNG y WebP, reconocidos por su contenido (los primeros bytes), no por la extensión.
-  * Archivo de entrada de hasta 25 MB y como mucho 60 megapíxeles: el tamaño se lee de la cabecera
-    ANTES de decodificar, así una imagen «bomba» no llena la memoria.
-  * El lado mayor se reduce a 1600 px manteniendo la proporción. Se guarda como JPEG (calidad 85);
-    un PNG/WebP con transparencia se guarda como PNG para no perderla.
-  * Al re-codificar se descartan los metadatos EXIF (incluida la ubicación GPS del teléfono). Lo útil
-    (medidas, tamaño, nombre original y huella SHA-256) queda en `chat_attachments`.
-  * Destino: `<carpeta de fotos>/<case_id>/<uuid>.<ext>`. La ruta guardada es relativa y siempre se
-    resuelve y comprueba dentro de la carpeta de fotos (nada de `../`). Se escribe en un archivo
-    temporal y se renombra al final: nunca queda una foto a medias.
+Rules:
+  * Only JPEG, PNG and WebP, recognized by their content (the first bytes), not by extension.
+  * Input file up to 25 MB and at most 60 megapixels: the size is read from the header
+    BEFORE decoding, so a "bomb" image does not fill the memory.
+  * The longer side is reduced to 1600 px keeping the ratio. Saved as JPEG (quality 85);
+    a PNG/WebP with transparency is saved as PNG so as not to lose it.
+  * Re-encoding discards the EXIF metadata (including the phone's GPS location). The useful part
+    (dimensions, size, original name and SHA-256 hash) is kept in `chat_attachments`.
+  * Destination: `<photo folder>/<case_id>/<uuid>.<ext>`. The stored path is relative and is always
+    resolved and checked inside the photo folder (no `../`). It is written to a temporary
+    file and renamed at the end: a half-written photo is never left behind.
 
-Usa QImage (PySide6, que la app ya trae); no necesita QApplication.
+Uses QImage (PySide6, already shipped with the app); needs no QApplication.
 """
 
 from __future__ import annotations
@@ -45,11 +45,11 @@ _EXTENSIONS: dict[str, str] = {"image/jpeg": "jpg", "image/png": "png"}
 
 
 class MediaError(ValueError):
-    """La imagen no se acepta (tipo, tamaño, archivo dañado o ruta inválida). El mensaje es para el usuario."""
+    """The image is not accepted (type, size, damaged file or invalid path). The message is for the user."""
 
 
 def sniff_mime(data: bytes) -> MimeType | None:
-    """Tipo real por la firma del archivo."""
+    """Real type from the file signature."""
     if data.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
@@ -68,7 +68,7 @@ class ProcessedImage:
 
 
 def process_image(data: bytes) -> ProcessedImage:
-    """Valida y re-codifica una imagen en memoria (sin EXIF, lado mayor ≤ 1600 px)."""
+    """Validate and re-encode an image in memory (no EXIF, longer side ≤ 1600 px)."""
     if not data:
         raise MediaError("El archivo está vacío.")
     if len(data) > MAX_INPUT_BYTES:
@@ -80,7 +80,7 @@ def process_image(data: bytes) -> ProcessedImage:
     buffer.setData(QByteArray(data))
     buffer.open(QIODevice.OpenModeFlag.ReadOnly)
     reader = QImageReader(buffer, {"image/jpeg": b"jpeg", "image/png": b"png", "image/webp": b"webp"}[mime])
-    reader.setAutoTransform(True)              # respeta la orientación del teléfono antes de quitar el EXIF
+    reader.setAutoTransform(True)              # honors the phone's orientation before removing the EXIF
     size = reader.size()
     if not size.isValid() or size.width() <= 0 or size.height() <= 0:
         raise MediaError("La imagen está dañada o no se puede leer.")
@@ -88,13 +88,13 @@ def process_image(data: bytes) -> ProcessedImage:
         raise MediaError(f"La imagen es demasiado grande ({size.width()}×{size.height()} px).")
     longest = max(size.width(), size.height())
     if longest > MAX_SIDE_PX:
-        # Decodificar ya reducida ahorra memoria con fotos de 48 MP.
+        # Decoding already reduced saves memory with 48 MP photos.
         scale = MAX_SIDE_PX / longest
         reader.setScaledSize(QSize(max(1, round(size.width() * scale)), max(1, round(size.height() * scale))))
     image = reader.read()
     if image.isNull():
         raise MediaError(f"La imagen está dañada o no se puede leer ({reader.errorString()}).")
-    if max(image.width(), image.height()) > MAX_SIDE_PX:     # setScaledSize no aplica tras rotar en algunos casos
+    if max(image.width(), image.height()) > MAX_SIDE_PX:     # setScaledSize does not apply after rotating in some cases
         image = image.scaled(MAX_SIDE_PX, MAX_SIDE_PX, Qt.AspectRatioMode.KeepAspectRatio,
                              Qt.TransformationMode.SmoothTransformation)
     keep_alpha = image.hasAlphaChannel() and mime != "image/jpeg"
@@ -112,14 +112,14 @@ def process_image(data: bytes) -> ProcessedImage:
 
 
 class MediaService:
-    """Guarda y recupera las fotos de los casos."""
+    """Stores and retrieves the photos of the cases."""
 
     def __init__(self, db: Database, root: Path) -> None:
         self._db = db
         self.root = Path(root)
 
     def resolve(self, relative: str) -> Path:
-        """Ruta absoluta de una foto guardada; rechaza cualquier ruta fuera de la carpeta de fotos."""
+        """Absolute path of a stored photo; rejects any path outside the photo folder."""
         root = self.root.resolve()
         path = (root / relative).resolve()
         if not path.is_relative_to(root) or path == root:
@@ -167,7 +167,7 @@ class MediaService:
         return self.store_bytes(case_id, source.read_bytes(), source.name, caption)
 
     def store_qimage(self, case_id: int, image: QImage, caption: str = "") -> ChatAttachment:
-        """Imagen pegada desde el portapapeles (Ctrl+V)."""
+        """Image pasted from the clipboard (Ctrl+V)."""
         if image.isNull():
             raise MediaError("El portapapeles no tiene una imagen.")
         buffer = QBuffer()
@@ -183,7 +183,7 @@ class MediaService:
         return base64.b64encode(self.read(attachment)).decode("ascii")
 
     def discard(self, attachment_id: int) -> bool:
-        """Borra una foto que todavía no se envió (registro y archivo)."""
+        """Delete a photo that has not been sent yet (record and file)."""
         removed = self._db.delete_attachment(attachment_id)
         if removed is None:
             return False
@@ -195,7 +195,7 @@ class MediaService:
 
 
     def purge(self, case_id: int, relative_paths: list[str]) -> int:
-        """Quita del disco las fotos de un caso borrado y su carpeta si quedó vacía."""
+        """Remove a deleted case's photos from disk, and its folder if left empty."""
         removed = 0
         for relative in relative_paths:
             try:
@@ -204,7 +204,7 @@ class MediaService:
                     path.unlink()
                     removed += 1
             except (MediaError, OSError):
-                log.warning("No se pudo borrar una foto del caso #%s", case_id)
+                log.warning("Could not delete a photo of case #%s", case_id)
         folder = self.root / str(case_id)
         try:
             if folder.is_dir() and not any(folder.iterdir()):

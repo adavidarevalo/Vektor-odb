@@ -1,29 +1,29 @@
-"""CLI de prueba de Vektor OBD (Fase 1).
+"""Vektor OBD test CLI (Phase 1).
 
-Comandos:
-    scan       Conecta, inicializa el vLinker, descubre PIDs soportados, lee VIN y guarda el perfil.
-    info       Vehículo (VIN + NHTSA), protocolo, capacidades y odómetro.
-    pids       Lectura única de todos los PIDs Mode 01 soportados.
-    dtcs       Readiness (0101), DTCs almacenados/pendientes/permanentes y freeze frame.
-    monitor    Sesión de telemetría en segundo plano (--mode parked|driving).
-    odometer   Lee el odómetro (01A6 o estimado) y permite calibrar la base (--calibrate KM).
-    config     Proveedor de IA y sus keys: --set-provider, --set-{claude,deepseek,kimi}-key, --status.
-    ports      Lista los puertos serie detectados.
-    sessions   Lista las sesiones grabadas.
+Commands:
+    scan       Connect, initialize the vLinker, discover supported PIDs, read VIN and save the profile.
+    info       Vehicle (VIN + NHTSA), protocol, capabilities and odometer.
+    pids       Single read of every supported Mode 01 PID.
+    dtcs       Readiness (0101), stored/pending/permanent DTCs and freeze frame.
+    monitor    Background telemetry session (--mode parked|driving).
+    odometer   Read the odometer (01A6 or estimated) and optionally calibrate the base (--calibrate KM).
+    config     AI provider and its keys: --set-provider, --set-{claude,deepseek,kimi}-key, --status.
+    ports      List the detected serial ports.
+    sessions   List the recorded sessions.
 
-Fase 4:
-    profiles   Perfiles declarativos de DIDs (listar, validar, instalar, ver).
-    dids       Lectura Mode 22 de DIDs de módulos (TCM, IPC…) según un perfil; consola --raw.
-    can        Monitor del bus CAN con filtros (ATMA/ATCRA/ATCF/ATCM), guardar y exportar.
-    notes      Notas técnicas, mediciones, archivos y recalls NHTSA por vehículo.
-    compare    Comparar dos sesiones (antes/después) y exportar JSON/CSV/Markdown.
-    export     Exportar una sesión a CSV/JSON/Markdown.
+Phase 4:
+    profiles   Declarative DID profiles (list, validate, install, show).
+    dids       Mode 22 reading of module DIDs (TCM, IPC…) from a profile; --raw console.
+    can        CAN bus monitor with filters (ATMA/ATCRA/ATCF/ATCM), save and export.
+    notes      Technical notes, measurements, files and NHTSA recalls per vehicle.
+    compare    Compare two sessions (before/after) and export JSON/CSV/Markdown.
+    export     Export a session to CSV/JSON/Markdown.
 
-Fase 5:
-    desktop    Instalar/quitar el lanzador de Ubuntu (vektor-obd.desktop + icono).
-    analyze/chat/queue/compare/ui aceptan --provider claude|deepseek|kimi (y --mock-ai).
+Phase 5:
+    desktop    Install/remove the Ubuntu launcher (vektor-obd.desktop + icon).
+    analyze/chat/queue/compare/ui accept --provider claude|deepseek|kimi (and --mock-ai).
 
-Todos los comandos que hablan con el carro aceptan --mock [perfil] para usar el simulador.
+Every command that talks to the car accepts --mock [profile] to use the simulator.
 """
 
 from __future__ import annotations
@@ -157,7 +157,7 @@ err_console = Console(stderr=True)
 log = logging.getLogger("vektor_obd")
 
 
-# ============================================================================ contexto
+# ============================================================================ context
 @dataclass
 class ObdContext:
     transport: Transport
@@ -193,7 +193,7 @@ def obd_connection(args: argparse.Namespace, cfg: AppConfig) -> Iterator[ObdCont
 def resolve_vehicle(
     ctx: ObdContext, db: Database, cfg: AppConfig, args: argparse.Namespace, force_discovery: bool
 ) -> ResolvedVehicle:
-    """VIN → perfil guardado (capacidades en caché) o interrogación de bitmaps; luego NHTSA/caché."""
+    """VIN → stored profile (cached capabilities) or bitmap interrogation; then NHTSA/cache."""
     with console.status("Identificando vehículo…"):
         resolved = identify_vehicle(ctx.elm, ctx.protocol, db, cfg, force_discovery, allow_network=not args.offline)
     preload_vehicle_data(db, cfg, resolved.profile, offline=args.offline, simulated=bool(getattr(args, "mock", None)))
@@ -202,7 +202,7 @@ def resolve_vehicle(
 
 def preload_vehicle_data(db: Database, cfg: AppConfig, profile: VehicleProfile | None, *, offline: bool,
                          simulated: bool) -> None:
-    """Auto (o marca) nuevo: deja OBDex, recalls, quejas y TSBs en la base. Sólo trabaja la primera vez."""
+    """New car (or make): stores OBDex, recalls, complaints and TSBs in the database. Only works the first time."""
     if not preload_enabled(simulated):
         return
     preloader = VehiclePreloader(db, cfg, offline=offline)
@@ -343,7 +343,7 @@ def _fmt(reading: PIDReading) -> str:
     return f"{v:.2f}"
 
 
-# ============================================================================ comandos
+# ============================================================================ commands
 def cmd_scan(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
     with obd_connection(args, cfg) as ctx:
         console.print(render_protocol(ctx))
@@ -515,7 +515,7 @@ def _print_module_scan(elm: ELM327, db: Database, make: str | None, full: bool, 
 
 def _clear_module(elm: ELM327, db: Database, cfg: AppConfig, rv: ResolvedVehicle, scan: ModuleScanResult, address: str,
                   yes: bool) -> int:
-    """Borra los códigos de UN módulo del escaneo (0x14), con confirmación, y los vuelve a leer."""
+    """Clear the codes of ONE scanned module (0x14), with confirmation, and read them again."""
     wanted = address.upper().replace(" ", "")
     matches = [m for m in scan.modules if m.tx == wanted or f"{m.tx}@{m.bus}" == wanted]
     if len(matches) != 1:
@@ -563,7 +563,7 @@ def _severity(info: OBDexDTCInfo) -> Text:
 
 
 def render_obdex_scan(reports: list[EnrichedDTCReport]) -> Group:
-    """DTCs del escaneo con su ficha OBDex local y los grupos de códigos vinculados (sin IA)."""
+    """Scan DTCs with their local OBDex entry and the groups of linked codes (no AI)."""
     table = Table(title="Contexto OBDex (base local, sin IA)", expand=True)
     table.add_column("Código", style="bold", no_wrap=True)
     table.add_column("Descripción (OBDex)")
@@ -621,7 +621,7 @@ def render_obdex_card(info: OBDexDTCInfo) -> Panel:
 
 
 def cmd_obdex(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    """Base local OBDex: importar, consultar DTCs/PIDs y buscar. Todo offline una vez importado."""
+    """Local OBDex database: import, look up DTCs/PIDs and search. Fully offline once imported."""
     action = args.obdex_action
     if action == "import":
         if args.seed_minimal:
@@ -729,7 +729,7 @@ def cmd_obdex(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 
 def _safety_table(title: str, items: list[SafetyItem]) -> Table | Group:
     if console.width < 110:
-        # Terminal angosta: una tabla de 5 columnas deja una palabra por renglón; mejor una lista.
+        # Narrow terminal: a 5-column table leaves one word per line; a list is better.
         lines: list[Text] = [Text(title, style="bold italic")]
         for item in items:
             head = Text("• ")
@@ -770,7 +770,7 @@ def render_safety(ctx: VehicleSafetyContext) -> Group:
 
 
 def cmd_nhtsa(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    """Recalls, quejas y TSBs públicos de NHTSA, cacheados en SQLite y resumidos como pistas."""
+    """Public NHTSA recalls, complaints and TSBs, cached in SQLite and summarized as leads."""
     service = NHTSAService(db, recalls_url=cfg.nhtsa_recalls_url, timeout_s=cfg.http_timeout_s, offline=args.offline)
     if args.nhtsa_action == "stats":
         stats = db.nhtsa_stats()
@@ -793,7 +793,7 @@ def cmd_nhtsa(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
         if args.path:
             files = [Path(args.path).expanduser()]
         else:
-            # Por defecto, los archivos ya descargados en data/nhtsa; sólo se descarga lo que falta.
+            # By default, the files already downloaded in data/nhtsa; only what is missing is downloaded.
             periods = args.period or (NHTSAService.periods_for(args.year) if args.year
                                       else NHTSAService.all_periods() if args.all_makes else [])
             if not periods:
@@ -823,7 +823,7 @@ def cmd_nhtsa(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
             total += rows
         if args.make and not args.model and not args.all_makes and not args.path and not args.period \
                 and not args.year:
-            for make in args.make:       # todos los archivos locales de la marca: la precarga ya no la repite
+            for make in args.make:       # all local files of the make: the preload does not repeat it
                 db.nhtsa_tsb_make_done(make.strip().upper(), total, ", ".join(f.name for f in files))
         elif args.all_makes and not args.model and not args.path and not args.period and not args.year and total:
             db.nhtsa_tsb_make_done(ALL_MAKES, total, ", ".join(f.name for f in files))
@@ -854,7 +854,7 @@ _MONITOR_STYLE = {"fail": ("✗ Falla", "bold red"), "near": ("▲ Cerca", "yell
 
 
 def cmd_monitors(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    """Mode 06: pruebas de automonitoreo con margen al límite y comparación con la lectura anterior."""
+    """Mode 06: self-monitoring tests with margin to the limit and comparison with the previous reading."""
     with obd_connection(args, cfg) as ctx:
         rv = resolve_vehicle(ctx, db, cfg, args, force_discovery=False)
         with console.status("Leyendo pruebas de automonitoreo (Mode 06)…"):
@@ -977,7 +977,7 @@ def cmd_odometer(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 
 
 def _key_args(args: argparse.Namespace) -> tuple[str, AIProviderName, str | None] | None:
-    """('set'|'clear', proveedor, valor) a partir de --set-<p>-key / --clear-<p>-key."""
+    """('set'|'clear', provider, value) from --set-<p>-key / --clear-<p>-key."""
     for name in AI_PROVIDERS:
         value = getattr(args, f"set_{name}_key", None)
         if value is not None:
@@ -1137,7 +1137,7 @@ def _delete_sessions(args: argparse.Namespace, db: Database) -> int:
     return 0
 
 
-# ============================================================================ Fase 2: métricas, snapshot e IA
+# ============================================================================ Phase 2: metrics, snapshot and AI
 def _session_arg(value: str) -> str:
     if value != "last" and not value.isdigit():
         raise argparse.ArgumentTypeError("usa un número de sesión o 'last'")
@@ -1154,7 +1154,7 @@ def _resolve_session_id(db: Database, value: str) -> int:
 
 
 def capture_live_session(args: argparse.Namespace, cfg: AppConfig, db: Database, seconds: float) -> int:
-    """Graba una ventana en vivo de `seconds` (queda como sesión normal) y devuelve su id."""
+    """Record a live window of `seconds` (kept as a normal session) and return its id."""
     with obd_connection(args, cfg) as ctx:
         rv = resolve_vehicle(ctx, db, cfg, args, force_discovery=False)
         with console.status("Leyendo diagnóstico inicial…"):
@@ -1194,7 +1194,7 @@ def obtain_snapshot(args: argparse.Namespace, cfg: AppConfig, db: Database) -> T
 
 def enrich_snapshot(snapshot: TelemetrySnapshot, args: argparse.Namespace, cfg: AppConfig,
                     db: Database) -> TelemetrySnapshot:
-    """Fase 4: adjunta notas del vehículo (--notes) y la comparación con un baseline (--baseline)."""
+    """Phase 4: attach vehicle notes (--notes) and the comparison with a baseline (--baseline)."""
     session = db.get_session(snapshot.capture.session_id) if snapshot.capture.session_id else None
     notes_arg = getattr(args, "notes", "auto")
     if session is not None and session.vin and notes_arg != "none":
@@ -1314,7 +1314,7 @@ def _model_label(copilot: BaseAIProvider, model: str) -> str:
 
 
 def _stream_card(copilot: BaseAIProvider, run: Callable[[TextCallback], AnalysisResult]) -> AnalysisResult:
-    """Ejecuta un análisis mostrando el progreso del JSON estructurado en vivo."""
+    """Run an analysis showing the progress of the structured JSON live."""
     buffer: list[str] = []
 
     def render() -> Panel:
@@ -1350,7 +1350,7 @@ def _ai_unavailable(exc: AIUnavailableError) -> int:
 
 
 def _make_copilot(args: argparse.Namespace, cfg: AppConfig, db: Database) -> BaseAIProvider:
-    """Proveedor de --provider (o el guardado). Lanza AIUnavailableError si falta su key (salvo --mock-ai)."""
+    """Provider from --provider (or the stored one). Raises AIUnavailableError if its key is missing (unless --mock-ai)."""
     settings = SettingsService(db, cfg.keyring_service)
     copilot = create_provider(settings, db, cfg.ai, args.provider, mock=args.mock_ai,
                               force_offline=args.simulate_offline)
@@ -1386,7 +1386,7 @@ def cmd_metrics(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 
 
 def cmd_analyze(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
-    # La regla de activación se evalúa antes de tocar el carro o la red.
+    # The activation rule is evaluated before touching the car or the network.
     try:
         copilot = _make_copilot(args, cfg, db)
     except AIUnavailableError as exc:
@@ -1442,7 +1442,7 @@ def cmd_chat(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
     try:
         copilot = _make_copilot(args, cfg, db)
     except AIUnavailableError as exc:
-        # Sin IA las fotos igual quedan guardadas en el caso, para enviarlas cuando haya key.
+        # Without AI the photos are still saved in the case, to be sent once there is a key.
         if args.images:
             try:
                 case = cases.ensure_active()
@@ -1459,14 +1459,14 @@ def cmd_chat(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
     session_id: int | None = None
     fresh_card: DiagnosticCard | None = None
     if conversation_id is None and not args.session:
-        # Sin --session ni --conversation: seguir el chat del caso activo.
+        # Without --session or --conversation: continue the active case's chat.
         active = cases.active_case()
         if active is not None:
             state = cases.restore_case_state(active.id)
             if state.active_conversation is not None:
                 conversation_id = state.active_conversation.conversation.id
                 console.print(f"[dim]Caso #{active.id} ({active.label}): conversación #{conversation_id}.[/dim]")
-    # Fotos: las de --image más las pendientes del caso; viajan con la primera consulta.
+    # Photos: those from --image plus the case's pending ones; they travel with the first query.
     vin_hint: str | None = None
     if args.session:
         hinted = db.get_session(_resolve_session_id(db, args.session))
@@ -1508,7 +1508,7 @@ def cmd_chat(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
             snapshot = snapshot_from_session(db, session_id, None, cfg.ai.anonymize_vin and not args.no_anonymize)
             snapshot_json = to_compact_json(snapshot)
             session = db.get_session(session_id)
-            first_photos = [] if args.question else take_photos()   # con pregunta, las fotos van con ella
+            first_photos = [] if args.question else take_photos()   # with a question, the photos go with it
             try:
                 result = _stream_card(copilot, lambda on_text: copilot.analyze(
                     snapshot_json, session_id=session_id, vin=session.vin if session else None,
@@ -1533,7 +1533,7 @@ def cmd_chat(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
     executor: AIOBDExecutor | None = None
 
     def run_reads(requests: list[OBDCommandRequest]) -> str | None:
-        """Lecturas pedidas por la IA: el usuario autoriza una por una; devuelve el mensaje de resultados."""
+        """Readings requested by the AI: the user authorizes them one by one; returns the results message."""
         nonlocal executor
         if not requests:
             return None
@@ -1570,7 +1570,7 @@ def cmd_chat(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
         return results_message(results, declined, [v for v in validated if not v.allowed])
 
     card_json = db.get_conversation_card_json(conversation_id)
-    # Análisis recién hecho: si la IA pidió lecturas, se resuelven (con autorización) antes de seguir.
+    # Fresh analysis: if the AI requested readings, resolve them (with authorization) before going on.
     initial_reads = run_reads(fresh_card.obd_requests) if fresh_card is not None else None
     if args.conversation is not None and card_json and not args.question:
         record = db.get_conversation(conversation_id)
@@ -1618,7 +1618,7 @@ def cmd_chat(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 
 def _chat_photos(args: argparse.Namespace, cases: CaseManager, media: MediaService,
                  vin: str | None) -> tuple[int, list[ChatAttachment]] | None:
-    """Fotos de --image (guardadas en el caso activo) más las que el caso tenía pendientes de enviar."""
+    """Photos from --image (saved in the active case) plus those the case had waiting to be sent."""
     try:
         case = cases.ensure_active(vin)
         stored = [media.store_file(case.id, path) for path in args.images]
@@ -1655,7 +1655,7 @@ def cmd_queue(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
             return 0
         settings = SettingsService(db, cfg.keyring_service)
         if args.provider:
-            # Reasignar los pendientes a otro proveedor (p.ej. el original se quedó sin saldo).
+            # Reassign pending jobs to another provider (e.g. the original ran out of balance).
             target = settings.resolve_provider(args.provider)
             moved = db.reassign_ai_jobs(target)
             if moved:
@@ -1701,7 +1701,7 @@ def cmd_queue(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
     return 0
 
 
-# ============================================================================ Fase 3: app de escritorio
+# ============================================================================ Phase 3: desktop app
 def cmd_ui(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
     try:
         from .ui.app import run_app
@@ -1739,7 +1739,7 @@ def cmd_desktop(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 
 
 # ============================================================================ parser
-# ============================================================================ Fase 4
+# ============================================================================ Phase 4
 def profile_library(cfg: AppConfig) -> ProfileLibrary:
     library = ProfileLibrary(cfg.profiles_dir, cfg.bundled_profiles_dir, obdb_dir=cfg.obdb_profiles_dir)
     library.reload()
@@ -1747,7 +1747,7 @@ def profile_library(cfg: AppConfig) -> ProfileLibrary:
 
 
 def did_specs(library: ProfileLibrary) -> dict[str, DIDDefinition]:
-    """Definiciones por key (para rangos esperados en snapshots). El primer perfil que la define gana."""
+    """Definitions by key (for expected ranges in snapshots). The first profile that defines it wins."""
     specs: dict[str, DIDDefinition] = {}
     for loaded in library.loaded:
         for did in loaded.spec.dids if loaded.spec else []:
@@ -1984,7 +1984,7 @@ def cmd_can(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
         def worker() -> None:
             try:
                 sniffer.run(can_filter, args.duration)
-            except Exception as exc:  # noqa: BLE001 - se re-lanza en el hilo principal
+            except Exception as exc:  # noqa: BLE001 - re-raised in the main thread
                 failures.append(exc)
 
         thread = threading.Thread(target=worker, name="vektor-can", daemon=True)
@@ -2024,7 +2024,7 @@ def cmd_can(args: argparse.Namespace, cfg: AppConfig, db: Database) -> int:
 
 
 def _vehicle_key(args: argparse.Namespace, db: Database, cfg: AppConfig) -> VehicleKey:
-    """--make/--model explícitos > --vin > vehículo del simulador (--mock) > última sesión > único vehículo."""
+    """explicit --make/--model > --vin > simulator vehicle (--mock) > last session > only vehicle."""
     if args.make and args.model:
         return VehicleKey(args.vin, args.year, args.make.upper(), args.model.upper())
     vin = args.vin
@@ -2275,7 +2275,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Borrar sesiones: 3 · 3 5 8 · 3,5 · 3-7 (pide confirmación)")
     p.add_argument("--yes", "-y", action="store_true", help="No pedir confirmación al borrar")
 
-    # --- Fase 2 -------------------------------------------------------------------------
+    # --- Phase 2 ------------------------------------------------------------------------
     source = argparse.ArgumentParser(add_help=False)
     sg = source.add_argument_group("origen de la telemetría")
     sx = sg.add_mutually_exclusive_group()
@@ -2320,7 +2320,7 @@ def build_parser() -> argparse.ArgumentParser:
     qx.add_argument("--list", action="store_true", help="Listar trabajos (default)")
     qx.add_argument("--flush", action="store_true", help="Procesar los trabajos pendientes")
 
-    # --- Fase 3 -------------------------------------------------------------------------
+    # --- Phase 3 ------------------------------------------------------------------------
     p = sub.add_parser("ui", parents=[common, ai], help="Abrir la aplicación de escritorio (PySide6)")
     p.add_argument("--mode", choices=("parked", "driving"), default="parked", help="Vista/modo inicial")
     p.add_argument("--profile", metavar="NOMBRE|auto", default="auto",
@@ -2335,7 +2335,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--launch-args", default="", metavar="'ARGS'",
                    help="Argumentos extra de `vektor ui` en el lanzador, p.ej. '--provider deepseek'")
 
-    # --- Fase 4 -------------------------------------------------------------------------
+    # --- Phase 4 ------------------------------------------------------------------------
     p = sub.add_parser("profiles", parents=[common], help="Perfiles declarativos de DIDs / módulos")
     px = p.add_mutually_exclusive_group()
     px.add_argument("--list", action="store_true", help="Listar perfiles cargados (default)")
@@ -2432,12 +2432,12 @@ def main(argv: list[str] | None = None) -> int:
         _error("Configuración inválida", str(exc))
         return 2
     db = Database(cfg.db_path)
-    # La CLI sigue en español; el idioma elegido aplica a las respuestas de la IA y al reporte PDF.
+    # The CLI stays in Spanish; the chosen language applies to the AI's answers and the PDF report.
     set_language(language_from_env_or(SettingsService(db, cfg.keyring_service).get(LANGUAGE_SETTING)))
     try:
         orphans = db.close_orphan_sessions()
         if orphans:
-            log.warning("%d sesión(es) abiertas de una ejecución anterior se marcaron como 'interrupted'", orphans)
+            log.warning("%d session(s) left open by an earlier run were marked as 'interrupted'", orphans)
         return COMMANDS[args.command](args, cfg, db)
     except PortPermissionError as exc:
         _error("Permiso denegado en el puerto serie", str(exc))

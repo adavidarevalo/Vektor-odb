@@ -1,4 +1,4 @@
-"""Configuración: vLinker FS, odómetro base, privacidad, alertas, proveedor/keys del copiloto IA y cola offline."""
+"""Settings: vLinker FS, base odometer, privacy, alerts, AI copilot provider/keys and offline queue."""
 
 from __future__ import annotations
 
@@ -55,12 +55,12 @@ MILES_TO_KM = 1.609344
 class SettingsView(QScrollArea):
     connect_requested = Signal(object)      # ConnectionRequest
     disconnect_requested = Signal()
-    calibrate_requested = Signal(float)     # km del tablero
+    calibrate_requested = Signal(float)     # dashboard km
     odometer_unit_changed = Signal(str)     # "km" | "mi"
     ai_settings_changed = Signal()
     provider_selected = Signal(str)
     preferences_changed = Signal()
-    restart_requested = Signal()             # aplicar el idioma nuevo reiniciando la app
+    restart_requested = Signal()             # apply the new language by restarting the app
     queue_flush_requested = Signal()
 
     def __init__(
@@ -100,7 +100,7 @@ class SettingsView(QScrollArea):
         self.refresh_ai_status()
         self.refresh_queue()
 
-    # ------------------------------------------------------------------ idioma
+    # ------------------------------------------------------------------ language
     def _build_language(self) -> Card:
         card = Card("Idioma · Language · Idioma")
         row = QHBoxLayout()
@@ -128,7 +128,7 @@ class SettingsView(QScrollArea):
         self._settings.set(LANGUAGE_SETTING, code)
         self.restart_button.setVisible(code != current_language())
 
-    # ------------------------------------------------------------------ conexión
+    # ------------------------------------------------------------------ connection
     def _build_connection(self, default_mock: str | None) -> Card:
         card = Card("Conexión vLinker FS")
         self.conn_badge = Badge("desconectado", "na")
@@ -221,7 +221,7 @@ class SettingsView(QScrollArea):
         self.connect_button.setEnabled(info.state != "connecting")
         self.calibrate_button.setEnabled(self._connected)
 
-    # ------------------------------------------------------------------ odómetro
+    # ------------------------------------------------------------------ odometer
     def _build_odometer(self) -> Card:
         card = Card("Odómetro base (estimación)")
         self.odo_status = muted("Conecta el vehículo para calibrar.")
@@ -269,7 +269,7 @@ class SettingsView(QScrollArea):
                                     f"(base {odo.base_km or 0:,.1f} + 0131 {odo.distance_since_clear_km or 0:,.0f}).")
             self.odo_value.setValue(odo.value_km)
 
-    # ------------------------------------------------------------------ privacidad y alertas
+    # ------------------------------------------------------------------ privacy and alerts
     def _build_privacy_alerts(self) -> Card:
         card = Card("Privacidad y alertas")
         self.anonymize_check = QCheckBox("Anonimizar VIN en snapshots enviados a la IA (oculta los 6 últimos)")
@@ -324,7 +324,7 @@ class SettingsView(QScrollArea):
         )
         self.preferences_changed.emit()
 
-    # ------------------------------------------------------------------ copiloto IA (multi-proveedor)
+    # ------------------------------------------------------------------ AI copilot (multi-provider)
     def _build_claude(self) -> Card:
         card = Card("Copiloto IA · proveedor y API keys")
         self.ai_badge = Badge("—", "na")
@@ -459,7 +459,7 @@ class SettingsView(QScrollArea):
         self._runner.run(work, on_done=lambda msg: self.test_result.setText(f"✓ {label}: {msg}"),
                          on_error=lambda exc: self.test_result.setText(f"✗ {label}: {exc}"))
 
-    # ------------------------------------------------------------------ cola offline
+    # ------------------------------------------------------------------ offline queue
     def _build_queue(self) -> Card:
         card = Card("Cola offline de consultas al copiloto")
         self.queue_badge = Badge("—", "na")
@@ -521,7 +521,7 @@ class SettingsView(QScrollArea):
 
 
 class _ProviderRow:
-    """Fila de un proveedor en Configuración: estado, key, guardar/borrar, modelo, endpoint y prueba."""
+    """A provider's row in Settings: status, key, save/delete, model, endpoint and test."""
 
     def __init__(self, provider: AIProviderName, view: SettingsView) -> None:
         spec = PROVIDER_DEFAULTS[provider]

@@ -1,4 +1,4 @@
-"""Historial de sesiones (SQLite): reproducción con cursor, marcadores y comparación de dos sesiones."""
+"""Session history (SQLite): replay with cursor, markers and comparison of two sessions."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ PATTERN_STATE: dict[str, State] = {
 class SessionData:
     record: SessionRecord
     series: dict[str, list[tuple[float, float]]]
-    names: dict[str, tuple[str, str]]               # clave → (nombre, unidad)
+    names: dict[str, tuple[str, str]]               # key → (name, unit)
     markers: list[tuple[float, str]]
     metrics: DerivedMetrics | None
     duration_s: float
@@ -84,8 +84,8 @@ def _fmt(seconds: float) -> str:
 
 
 class SessionsView(QWidget):
-    analyze_session = Signal(int)          # session_id → adjuntar snapshot al copiloto
-    sessions_deleted = Signal(list)        # ids borrados → otras vistas refrescan sus listas
+    analyze_session = Signal(int)          # session_id → attach snapshot to the copilot
+    sessions_deleted = Signal(list)        # deleted ids → other views refresh their lists
 
     def __init__(self, db: Database, runner: TaskRunner, anonymize: bool = True, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -101,7 +101,7 @@ class SessionsView(QWidget):
         splitter = QSplitter(Qt.Orientation.Horizontal)
         root.addWidget(splitter)
 
-        # --- lista -----------------------------------------------------------------------
+        # --- list ------------------------------------------------------------------------
         list_card = Card("Sesiones grabadas")
         reload_button = QPushButton("Actualizar")
         reload_button.clicked.connect(self.reload)
@@ -129,7 +129,7 @@ class SessionsView(QWidget):
         list_card.body.addWidget(self.table)
         splitter.addWidget(list_card)
 
-        # --- detalle -----------------------------------------------------------------------
+        # --- detail ------------------------------------------------------------------------
         detail = QWidget()
         dl = QVBoxLayout(detail)
         dl.setContentsMargins(0, 0, 0, 0)
@@ -213,7 +213,7 @@ class SessionsView(QWidget):
         self._play_timer.timeout.connect(self._advance)
         self._set_enabled(False)
 
-    # ------------------------------------------------------------------ carga
+    # ------------------------------------------------------------------ loading
     def reload(self) -> None:
         self._runner.run(lambda: self._db.list_sessions(limit=200), on_done=self._fill)
 
@@ -339,7 +339,7 @@ class SessionsView(QWidget):
         self.plot.update_data(data.series, overlay=True)
         self._set_cursor(self._cursor)
 
-    # ------------------------------------------------------------------ cursor / reproducción
+    # ------------------------------------------------------------------ cursor / replay
     def _set_enabled(self, enabled: bool) -> None:
         for widget in (self.play_button, self.speed, self.slider, self.compare_combo, self.ai_button,
                        self.export_button):
@@ -401,7 +401,7 @@ class SessionsView(QWidget):
         if self._data is not None and 0 <= row < len(self._data.markers):
             self._set_cursor(self._data.markers[row][0])
 
-    # ------------------------------------------------------------------ acciones
+    # ------------------------------------------------------------------ actions
     def _analyze(self) -> None:
         if self._data is not None:
             self.analyze_session.emit(self._data.record.id)

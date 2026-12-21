@@ -1,0 +1,422 @@
+{
+"Vektor OBD: diagnóstico OBD-II con copiloto de IA": [
+"Vektor OBD: OBD-II diagnostics with an AI copilot",
+"Vektor OBD: diagnóstico OBD-II com copiloto de IA"
+],
+"App de escritorio gratuita para el adaptador vLinker FS: telemetría en vivo, códigos de todos los módulos y un copiloto de IA que razona con los datos medidos de tu auto.": [
+"Free desktop app for the vLinker FS adapter: live telemetry, codes from every module and an AI copilot that reasons from your car's measured data.",
+"App de desktop gratuito para o adaptador vLinker FS: telemetria ao vivo, códigos de todos os módulos e um copiloto de IA que raciocina com os dados medidos do seu carro."
+],
+"Licencia MIT · vLinker FS USB · ISO 15765-4": [
+"MIT license · vLinker FS USB · ISO 15765-4",
+"Licença MIT · vLinker FS USB · ISO 15765-4"
+],
+"Telemetría OBD-II y copiloto de IA para encontrar la falla real": [
+"OBD-II telemetry and an AI copilot to find the real fault",
+"Telemetria OBD-II e copiloto de IA para encontrar a falha real"
+],
+"Conecta tu vLinker FS y mira los sensores en vivo, lee los códigos de todos los módulos y pide un diagnóstico basado en lo que midió tu auto. La app es gratuita y funciona sin internet; la IA es opcional y usa tu propia API key.": [
+"Plug in your vLinker FS to watch live sensors, read codes from every module and get a diagnosis based on what your car measured. The app is free and works offline; the AI is optional and uses your own API key.",
+"Conecte seu vLinker FS para ver os sensores ao vivo, ler os códigos de todos os módulos e pedir um diagnóstico baseado no que seu carro mediu. O app é gratuito e funciona sem internet; a IA é opcional e usa sua própria API key."
+],
+"Descargar gratis": [
+"Download for free",
+"Baixar grátis"
+],
+"Leer la documentación": [
+"Read the documentation",
+"Ler a documentação"
+],
+"Muestreo en modo Driving": [
+"Sampling in Driving mode",
+"Amostragem no modo Rodando"
+],
+"0,25 s": [
+"0.25 s",
+"0,25 s"
+],
+"Códigos explicados sin internet": [
+"Codes explained offline",
+"Códigos explicados sem internet"
+],
+"9.533": [
+"9,533",
+"9.533"
+],
+"IA a elegir: Claude, DeepSeek o Kimi": [
+"AIs to choose from: Claude, DeepSeek or Kimi",
+"IAs à escolha: Claude, DeepSeek ou Kimi"
+],
+"vLinker FS · CAN 29/500": [
+"vLinker FS · CAN 29/500",
+"vLinker FS · CAN 29/500"
+],
+"Simulador incluido": [
+"Simulator included",
+"Simulador incluído"
+],
+"Vista Parked de Vektor OBD: voltaje, refrigerante, fuel trims, gráficas en vivo y códigos P0171 y P0174": [
+"Vektor OBD Parked view: voltage, coolant, fuel trims, live charts and codes P0171 and P0174",
+"Tela Estacionado do Vektor OBD: tensão, arrefecimento, fuel trims, gráficos ao vivo e códigos P0171 e P0174"
+],
+"Honda Pilot 2019 3.5L V6": [
+"2019 Honda Pilot 3.5L V6",
+"Honda Pilot 2019 3.5L V6"
+],
+"P0171 · P0174 detectados": [
+"P0171 · P0174 detected",
+"P0171 · P0174 detectados"
+],
+"Qué puedes hacer": [
+"What you can do",
+"O que você pode fazer"
+],
+"Del testigo encendido a la prueba que lo confirma": [
+"From the warning light to the test that confirms it",
+"Da luz acesa ao teste que confirma a causa"
+],
+"Mide, graba, compara y comprueba la reparación en la misma app.": [
+"Measure, record, compare and verify the repair in the same app.",
+"Meça, grave, compare e confirme o reparo no mesmo app."
+],
+"hasta 16 señales": [
+"up to 16 signals",
+"até 16 sinais"
+],
+"Telemetría en vivo": [
+"Live telemetry",
+"Telemetria ao vivo"
+],
+"Fuel trims, RPM, sensores de oxígeno, temperaturas y voltaje, cada magnitud en su propia escala.": [
+"Fuel trims, RPM, oxygen sensors, temperatures and voltage, each on its own scale.",
+"Fuel trims, RPM, sensores de oxigênio, temperaturas e tensão, cada grandeza na sua própria escala."
+],
+"con tu permiso": [
+"with your permission",
+"com sua permissão"
+],
+"Copiloto de IA": [
+"AI copilot",
+"Copiloto de IA"
+],
+"Causas probables con porcentaje, evidencia medida y pruebas físicas. Si necesita otra lectura, te la pide antes.": [
+"Likely causes with percentages, measured evidence and physical tests. If it needs another reading, it asks you first.",
+"Causas prováveis com porcentagem, evidência medida e testes físicos. Se precisar de outra leitura, pede a você antes."
+],
+"Driving": [
+"Driving",
+"Rodando"
+],
+"Caja negra": [
+"Black box",
+"Caixa-preta"
+],
+"Graba mientras manejas, marca el momento del tirón y reproduce la sesión hasta a 60×.": [
+"Record while you drive, mark the moment it jerks and replay the session at up to 60×.",
+"Grave enquanto dirige, marque o momento do tranco e reproduza a sessão em até 60×."
+],
+"Todos los módulos": [
+"Every module",
+"Todos os módulos"
+],
+"Códigos de airbag, ABS, llantas y carrocería, con un mapa de la red que muestra quién contestó.": [
+"Airbag, ABS, tire and body codes, with a network map showing which modules replied.",
+"Códigos de airbag, ABS, pneus e carroceria, com um mapa da rede que mostra quem respondeu."
+],
+"veredicto": [
+"verdict",
+"veredito"
+],
+"Antes y después": [
+"Before and after",
+"Antes e depois"
+],
+"Compara dos sesiones y sabe si la reparación mejoró, empeoró o si faltan datos para decirlo.": [
+"Compare two sessions and see whether the repair helped, made it worse or needs more data to tell.",
+"Compare duas sessões e saiba se o reparo melhorou, piorou ou se faltam dados para dizer."
+],
+"reporte PDF": [
+"PDF report",
+"relatório PDF"
+],
+"Casos de taller": [
+"Workshop cases",
+"Casos de oficina"
+],
+"Guarda cada auto con su placa, cliente, chat y fotos. Al reconectarlo, retoma donde quedaste.": [
+"Save each car with its plate, customer, chat and photos. Reconnect it and pick up where you left off.",
+"Salve cada carro com placa, cliente, chat e fotos. Ao reconectar, continue de onde parou."
+],
+"Ejemplo de salida": [
+"Sample output",
+"Exemplo de saída"
+],
+"Un diagnóstico que muestra su evidencia": [
+"A diagnosis that shows its evidence",
+"Um diagnóstico que mostra sua evidência"
+],
+"Mezcla pobre · P0171 y P0174": [
+"Lean mixture · P0171 and P0174",
+"Mistura pobre · P0171 e P0174"
+],
+"618 muestras · 59 s": [
+"618 samples · 59 s",
+"618 amostras · 59 s"
+],
+"Causas probables": [
+"Likely causes",
+"Causas prováveis"
+],
+"Sensor MAF contaminado": [
+"Dirty MAF sensor",
+"Sensor MAF contaminado"
+],
+"Fuga de vacío después del MAF": [
+"Vacuum leak after the MAF",
+"Entrada falsa de ar depois do MAF"
+],
+"Presión de combustible baja": [
+"Low fuel pressure",
+"Pressão de combustível baixa"
+],
+"Evidencia medida:": [
+"Measured evidence:",
+"Evidência medida:"
+],
+"el trim total del banco 1 va de +16,1 % en ralentí a +11,9 % con carga.": [
+"bank 1 total trim goes from +16.1% at idle to +11.9% under load.",
+"o trim total do banco 1 vai de +16,1 % em marcha lenta a +11,9 % com carga."
+],
+"Prueba recomendada:": [
+"Recommended test:",
+"Teste recomendado:"
+],
+"prueba de humo en admisión.": [
+"intake smoke test.",
+"teste de fumaça na admissão."
+],
+"Ejemplo del simulador incluido, con IA simulada. No es un auto real.": [
+"Example from the included simulator, with simulated AI. Not a real car.",
+"Exemplo do simulador incluído, com IA simulada. Não é um carro real."
+],
+"Compatibilidad": [
+"Compatibility",
+"Compatibilidade"
+],
+"Especificaciones": [
+"Specifications",
+"Especificações"
+],
+"Adaptador": [
+"Adapter",
+"Adaptador"
+],
+"vLinker FS USB": [
+"vLinker FS USB",
+"vLinker FS USB"
+],
+"Protocolos": [
+"Protocols",
+"Protocolos"
+],
+"ISO 15765-4 CAN (11/29 bits), UDS, KWP2000, MS-CAN": [
+"ISO 15765-4 CAN (11/29-bit), UDS, KWP2000, MS-CAN",
+"ISO 15765-4 CAN (11/29 bits), UDS, KWP2000, MS-CAN"
+],
+"Muestreo": [
+"Sampling",
+"Amostragem"
+],
+"Cada 0,25 s en Driving": [
+"Every 0.25 s in Driving",
+"A cada 0,25 s em Rodando"
+],
+"Sistemas": [
+"Systems",
+"Sistemas"
+],
+"Windows 10/11 x64, macOS con chip M, Ubuntu 24.04+": [
+"Windows 10/11 x64, macOS on Apple silicon, Ubuntu 24.04+",
+"Windows 10/11 x64, macOS com chip M, Ubuntu 24.04+"
+],
+"Idiomas": [
+"Languages",
+"Idiomas"
+],
+"Español, inglés, portugués": [
+"Spanish, English, Portuguese",
+"Espanhol, inglês, português"
+],
+"Exportación": [
+"Export",
+"Exportação"
+],
+"CSV, JSON, Markdown, PDF": [
+"CSV, JSON, Markdown, PDF",
+"CSV, JSON, Markdown, PDF"
+],
+"Privacidad": [
+"Privacy",
+"Privacidade"
+],
+"Datos en tu equipo; VIN anonimizado para la IA": [
+"Data stays on your computer; VIN anonymized for the AI",
+"Dados no seu computador; VIN anonimizado para a IA"
+],
+"Descargas": [
+"Downloads",
+"Downloads"
+],
+"Gratis para tu garaje, auditable para tu taller": [
+"Free for your garage, auditable for your shop",
+"Grátis para sua garagem, auditável para sua oficina"
+],
+"El instalador ya incluye todo lo necesario. Puedes probarlo sin auto con el simulador.": [
+"The installer includes everything you need. You can try it without a car using the simulator.",
+"O instalador já inclui tudo o que é necessário. Você pode testar sem carro com o simulador."
+],
+"App de escritorio": [
+"Desktop app",
+"App de desktop"
+],
+"Gratis": [
+"Free",
+"Grátis"
+],
+"Los instaladores se publican en GitHub Releases.": [
+"Installers are published on GitHub Releases.",
+"Os instaladores são publicados no GitHub Releases."
+],
+"Telemetría y caja negra sin límites": [
+"Unlimited telemetry and black box",
+"Telemetria e caixa-preta sem limites"
+],
+"Vehículos y casos ilimitados": [
+"Unlimited vehicles and cases",
+"Veículos e casos ilimitados"
+],
+"Tu propia API key, guardada en el llavero del sistema": [
+"Your own API key, stored in the system keychain",
+"Sua própria API key, guardada no chaveiro do sistema"
+],
+"Ver descargas en GitHub": [
+"See downloads on GitHub",
+"Ver downloads no GitHub"
+],
+"Código fuente": [
+"Source code",
+"Código-fonte"
+],
+"Python 3.11+ y PySide6": [
+"Python 3.11+ and PySide6",
+"Python 3.11+ e PySide6"
+],
+"Capa serial propia, sin librerías OBD opacas": [
+"Its own serial layer, no opaque OBD libraries",
+"Camada serial própria, sem bibliotecas OBD opacas"
+],
+"Perfiles de DIDs en YAML o JSON para tu marca": [
+"DID profiles in YAML or JSON for your make",
+"Perfis de DIDs em YAML ou JSON para sua marca"
+],
+"Simulador para desarrollar sin auto": [
+"Simulator for developing without a car",
+"Simulador para desenvolver sem carro"
+],
+"Explorar el repositorio": [
+"Explore the repository",
+"Explorar o repositório"
+],
+"Los instaladores no tienen firma digital: Windows y macOS muestran un aviso la primera vez.": [
+"The installers are not digitally signed: Windows and macOS show a warning the first time.",
+"Os instaladores não têm assinatura digital: o Windows e o macOS mostram um aviso na primeira vez."
+],
+"Cómo abrirla": [
+"How to open it",
+"Como abrir"
+],
+"Documentación de Vektor OBD": [
+"Vektor OBD documentation",
+"Documentação do Vektor OBD"
+],
+"Manual de Vektor OBD: instalación, telemetría, módulos, copiloto de IA, línea de comandos y solución de problemas.": [
+"Vektor OBD manual: installation, telemetry, modules, AI copilot, command line and troubleshooting.",
+"Manual do Vektor OBD: instalação, telemetria, módulos, copiloto de IA, linha de comando e solução de problemas."
+],
+"Contenido del manual": [
+"Manual contents",
+"Conteúdo do manual"
+],
+"Buscar en el manual": [
+"Search the manual",
+"Buscar no manual"
+],
+"airbag, P0171, puerto…": [
+"airbag, P0171, port…",
+"airbag, P0171, porta…"
+],
+"Sin resultados.": [
+"No results.",
+"Sem resultados."
+],
+"Saltar al contenido": [
+"Skip to content",
+"Pular para o conteúdo"
+],
+"Principal": [
+"Main",
+"Principal"
+],
+"Idioma": [
+"Language",
+"Idioma"
+],
+"Pie": [
+"Footer",
+"Rodapé"
+],
+"Funciones": [
+"Features",
+"Recursos"
+],
+"Documentación": [
+"Documentation",
+"Documentação"
+],
+"Descargar": [
+"Download",
+"Baixar"
+],
+"Licencia MIT": [
+"MIT license",
+"Licença MIT"
+],
+"La primera versión pública aún no está publicada.": [
+"The first public version has not been released yet.",
+"A primeira versão pública ainda não foi publicada."
+],
+"Ver Releases en GitHub": [
+"See Releases on GitHub",
+"Ver Releases no GitHub"
+],
+"Windows, macOS con chip M y Linux": [
+"Windows, macOS on Apple silicon and Linux",
+"Windows, macOS com chip M e Linux"
+],
+"macOS, chip M": [
+"macOS, Apple silicon",
+"macOS, chip M"
+],
+"Copiar": [
+"Copy",
+"Copiar"
+],
+"Copiado": [
+"Copied",
+"Copiado"
+],
+"No se pudo": [
+"Failed",
+"Não foi possível"
+]
+}

@@ -1,8 +1,8 @@
-"""Ejecuta en el adaptador las lecturas que la IA pidió y el usuario autorizó (ver `ai/obd_requests.py`).
+"""Runs on the adapter the readings the AI requested and the user authorized (see `ai/obd_requests.py`).
 
-Sólo recibe `ValidatedRequest` con ``allowed=True`` (la validación es la lista blanca de lecturas). Todo corre
-dentro de ``transport.exclusive()``, así el registrador de la sesión no intercala sus PIDs con estas peticiones.
-Cada resultado se devuelve decodificado cuando hay decodificador (PIDs, DTCs, Mode 06, voltaje); si no, en hex.
+It only receives `ValidatedRequest` with ``allowed=True`` (validation is the allowlist of reads). Everything runs
+inside ``transport.exclusive()``, so the session logger does not interleave its PIDs with these requests.
+Each result is returned decoded when there is a decoder (PIDs, DTCs, Mode 06, voltage); otherwise in hex.
 """
 
 from __future__ import annotations
@@ -95,13 +95,13 @@ class AIOBDExecutor:
                     out.append(f"{mid_name(rec.mid)} / {tid_name(rec.mid, rec.tid)}: {_fmt(value)} {unit} "
                                f"(mín {_fmt(low)}, máx {_fmt(high)}) {verdict}")
                 return out or ["sin pruebas en ese MID"]
-        except Exception as exc:  # noqa: BLE001 — si no se puede decodificar, se manda el hex
-            log.debug("No se pudo decodificar %s: %s", cmd, exc)
+        except Exception as exc:  # noqa: BLE001 — if it cannot be decoded, the hex is sent
+            log.debug("Could not decode %s: %s", cmd, exc)
         return [f"hex {payload.hex(' ').upper()}"]
 
     def _module(self, req: ValidatedRequest) -> CommandResult:
         assert req.module is not None and req.response_header is not None
-        # read_raw toma el transporte en exclusiva otra vez: es reentrante (mismo hilo).
+        # read_raw takes the transport exclusively again: it is reentrant (same thread).
         answers = UDSClient(self._elm).read_raw(req.module, req.response_header, req.command)
         if not answers:
             return CommandResult(req.command, req.module, False, error="NO DATA (el módulo no respondió)")

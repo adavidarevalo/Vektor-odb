@@ -1,7 +1,7 @@
-"""Importación de perfiles OBDb: filtrado por año, headers, fórmulas, casos inválidos, descarga y NRC 0x31.
+"""Import of OBDb profiles: filtering by year, headers, formulas, invalid cases, download and NRC 0x31.
 
-El fixture tiene la ESTRUCTURA de un signalset v3 de OBDb con valores inventados: el repositorio no
-redistribuye datos de OBDb.
+The fixture has the STRUCTURE of an OBDb v3 signalset with made-up values: the repository does not
+redistribute OBDb data.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def _doc() -> dict[str, Any]:
 
 
 def _value(fmt: dict[str, Any], payload: bytes) -> float:
-    """Evalúa la fórmula traducida sobre los datos que siguen al eco del DID, como hace UDSClient."""
+    """Evaluate the translated formula over the data following the DID echo, as UDSClient does."""
     ex = build_extraction(fmt)
     return Formula(ex.formula).evaluate(payload[ex.start_byte: ex.start_byte + ex.length])
 
@@ -60,7 +60,7 @@ class YearFilterTests(unittest.TestCase):
     def test_conversion_keeps_only_commands_for_the_year(self) -> None:
         result = convert_signalset(_doc(), repo="Hyundai-Elantra", year=2016, make="HYUNDAI", model="ELANTRA")
         names = {d.name for d in result.profile.dids}
-        self.assertIn("Listed year signal", names)          # años en lista
+        self.assertIn("Listed year signal", names)          # years in a list
         self.assertNotIn("Old RPM", names)                  # to 2015
         self.assertNotIn("New gear", names)                 # from 2021
         self.assertEqual(result.excluded_by_year, 2)
@@ -73,11 +73,11 @@ class HeaderTests(unittest.TestCase):
     def test_modules_and_response_headers(self) -> None:
         result = convert_signalset(_doc(), repo="Hyundai-Elantra", year=2016)
         modules = {(m.tx_header, m.rx_header): m.id for m in result.profile.modules}
-        self.assertEqual(modules[("7E1", "7E9")], "TCM_7E1")          # tipo de `ecu`
+        self.assertEqual(modules[("7E1", "7E9")], "TCM_7E1")          # type from `ecu`
         self.assertEqual(modules[("7C6", "7CE")], "IPC_7C6")
         self.assertEqual(modules[("7E0", "7E8")], "ECM_7E0")
-        self.assertEqual(modules[("18DA28F1", "18DAF128")], "BMS_18DA28F1")  # sin rax: convención 29 bits
-        self.assertNotIn(("7A0", "7A8"), modules)                     # su único comando usa fcm1
+        self.assertEqual(modules[("18DA28F1", "18DAF128")], "BMS_18DA28F1")  # no rax: 29-bit convention
+        self.assertNotIn(("7A0", "7A8"), modules)                     # its only command uses fcm1
         self.assertEqual(response_header("7E1", None), "7E9")
         self.assertEqual(response_header("7A0", "7A8"), "7A8")
         with self.assertRaises(ValueError):
@@ -104,7 +104,7 @@ class FormulaTests(unittest.TestCase):
         self.assertAlmostEqual(_value({"bix": 8, "len": 8, "mul": 100, "div": 255}, bytes([0, 255])), 100.0)
 
     def test_bit_fields_msb_first(self) -> None:
-        # bix 0 len 4 = nibble alto; bix 4 len 4 = nibble bajo; bix 1 len 7 = 7 bits bajos (como 0101 en OBDb).
+        # bix 0 len 4 = high nibble; bix 4 len 4 = low nibble; bix 1 len 7 = 7 low bits (like 0101 in OBDb).
         self.assertEqual(_value({"bix": 0, "len": 4}, bytes([0xA5])), 0xA)
         self.assertEqual(_value({"bix": 4, "len": 4}, bytes([0xA5])), 0x5)
         self.assertEqual(_value({"bix": 1, "len": 7}, bytes([0x83])), 3)
@@ -216,7 +216,7 @@ class DownloadTests(unittest.TestCase):
         first = service.ensure("HYUNDAI", "Elantra", 2016)
         assert first is not None
         self.assertEqual(first.repo, "Hyundai-Elantra")
-        self.assertIsNone(service.ensure("HYUNDAI", "Elantra", 2016))       # ya guardado: no vuelve a pedirlo
+        self.assertIsNone(service.ensure("HYUNDAI", "Elantra", 2016))       # already stored: not requested again
         self.assertEqual(len(self._raw()), 1)
         self.assertIsNone(service.ensure("HYUNDAI", None, 2016))
         self.assertIsNone(service.ensure("HYUNDAI", "Elantra", None))
@@ -278,7 +278,7 @@ def _elm() -> Iterator[ELM327]:
 
 
 class LiveReadTests(unittest.TestCase):
-    """Contra el simulador: TCM 7E1 tiene el DID 1101 (ATF + 40); el ECM 7E0 contesta NRC 0x31 al 1230."""
+    """Against the simulator: TCM 7E1 has DID 1101 (ATF + 40); ECM 7E0 answers NRC 0x31 to 1230."""
 
     def test_one_request_per_command_and_nrc31_blacklist(self) -> None:
         profile = convert_signalset(_doc(), repo="Hyundai-Elantra", year=2016).profile
@@ -294,7 +294,7 @@ class LiveReadTests(unittest.TestCase):
             elm.request = counting  # type: ignore[method-assign]
             client = UDSClient(elm, profile.name)
             first = {r.key: r for r in client.read_dids(profile, wanted)}
-            self.assertEqual(sorted(sent), ["221101", "221230"])        # 4 señales, 2 peticiones
+            self.assertEqual(sorted(sent), ["221101", "221230"])        # 4 signals, 2 requests
             atf = first["test_atf_t"]
             self.assertEqual(atf.status, "ok")
             assert atf.value is not None
@@ -304,12 +304,12 @@ class LiveReadTests(unittest.TestCase):
 
             sent.clear()
             second = {r.key: r for r in client.read_dids(profile, wanted)}
-            self.assertEqual(sent, ["221101"])                         # el DID inexistente ya no se pide
+            self.assertEqual(sent, ["221101"])                         # the nonexistent DID is no longer requested
             self.assertEqual(second["test_turbo"].status, "disabled")
 
             sent.clear()
             manual = {r.key: r for r in client.read_dids(profile, wanted, include_skipped=True)}
-            self.assertEqual(sent, ["221101"])                         # «Leer ahora» tampoco lo reintenta
+            self.assertEqual(sent, ["221101"])                         # "Leer ahora" does not retry it either
             self.assertEqual(manual["test_turbo"].status, "disabled")
 
             poller = ExtendedPoller(client, profile, wanted)

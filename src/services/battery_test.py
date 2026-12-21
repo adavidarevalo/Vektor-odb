@@ -1,15 +1,15 @@
-"""Prueba guiada de batería y sistema de carga, con el voltaje que mide el adaptador (ATRV, pin 16).
+"""Guided battery and charging system test, using the voltage measured by the adapter (ATRV, pin 16).
 
-Pasos (cada uno lo inicia el usuario):
+Steps (each one started by the user):
 
-1. **Reposo**: motor apagado (ideal: más de 1 h sin usar el auto) → estado de carga.
-2. **Arranque**: la app mide muy rápido mientras el usuario enciende el motor → caída mínima.
-3. **Ralentí**: motor encendido sin acelerar → el alternador debe cargar.
-4. **2000 rpm**: acelerado suave y sostenido → carga con más giro (mejor con luces y A/C encendidos).
+1. **Rest**: engine off (ideally over 1 h without using the car) → state of charge.
+2. **Cranking**: the app measures very fast while the user starts the engine → minimum drop.
+3. **Idle**: engine running without accelerating → the alternator must charge.
+4. **2000 rpm**: smooth, sustained throttle → charging at higher speed (better with lights and A/C on).
 
-El ATRV del adaptador lee el voltaje en el conector OBD; por la caída en los cables puede marcar unas
-décimas menos que un multímetro en los bornes. Los Hyundai/Kia modernos tienen alternador inteligente
-(AMS) que a veces carga a sólo 12.8–13.2 V a propósito: la app lo tiene en cuenta en el veredicto.
+The adapter's ATRV reads the voltage at the OBD connector; because of the drop in the wires it may show a few
+tenths less than a multimeter at the terminals. Modern Hyundai/Kia have a smart alternator
+(AMS) that sometimes charges at only 12.8–13.2 V on purpose: the app takes it into account in the verdict.
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ REV_MIN_RPM = 1500
 
 
 def condition_problem(result: StepResult) -> str | None:
-    """El paso se midió en condiciones equivocadas (p. ej. «reposo» con el motor encendido)."""
+    """The step was measured under the wrong conditions (e.g. "rest" with the engine running)."""
     rpm = result.avg_rpm
     if rpm is None:
         return None
@@ -172,7 +172,7 @@ def evaluate(results: dict[Step, StepResult], make: str | None = None) -> Batter
 
 
 class BatteryTester:
-    """Mide cada paso con el adaptador. Reserva el puerto mientras mide (el muestreo normal espera)."""
+    """Measures each step with the adapter. Reserves the port while measuring (normal sampling waits)."""
 
     def __init__(self, elm: ELM327) -> None:
         self.elm = elm
@@ -197,7 +197,7 @@ class BatteryTester:
                     volts = None
                 if volts is not None and 6.0 <= volts <= 18.0:
                     result.voltages.append(volts)
-                # En el arranque cuenta la velocidad de muestreo: sólo voltaje.
+                # While cranking, sampling speed is what counts: voltage only.
                 if step != "crank":
                     rpm = self._rpm()
                     if rpm is not None:

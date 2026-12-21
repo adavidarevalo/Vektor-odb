@@ -1,9 +1,9 @@
-"""Reporte para el taller en PDF: el auto, sus códigos (motor y módulos), monitores, lecturas clave,
-seguimiento, batería, consumo, mantenimiento y la conclusión de la IA.
+"""PDF report for the shop: the car, its codes (engine and modules), monitors, key readings,
+tracking, battery, fuel consumption, maintenance and the AI's conclusion.
 
-Se arma con lo que ya está en la base de datos y, si la app está conectada, con la lectura en vivo.
-El PDF lo dibuja Qt (``QTextDocument`` + ``QPdfWriter``), que ya es parte de la app: no hace falta
-instalar nada más. El VIN puede ir completo o anonimizado (el comprador o el taller pueden necesitarlo).
+It is built from what is already in the database and, if the app is connected, from the live reading.
+The PDF is drawn by Qt (``QTextDocument`` + ``QPdfWriter``), already part of the app: nothing else needs
+to be installed. The VIN may be complete or anonymized (the buyer or the shop may need it).
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ class ReportData:
     odometer_km: float | None = None
     readiness: ReadinessStatus | None = None
     mil_on: bool | None = None
-    incomplete_monitors: list[str] = field(default_factory=list)   # si no hay readiness completo
+    incomplete_monitors: list[str] = field(default_factory=list)   # if there is no full readiness
     dtcs: list[DTCCode] = field(default_factory=list)
     dtcs_source: str = ""
     module_rows: list[ModuleCodeRow] = field(default_factory=list)
@@ -112,7 +112,7 @@ def collect(db: Database, vin: str | None, vehicle: VehicleProfile | None = None
     data = ReportData(vin, vehicle, datetime.now().astimezone(), odometer_km)
     session = _latest_session(db, vin)
 
-    # --- códigos del motor y readiness ---------------------------------------------------------
+    # --- engine codes and readiness ------------------------------------------------------------
     engine_checks = [c for c in db.diagnostic_checks(vin) if c["source"] in ("connect", "refresh", "clear")] \
         if vin else []
     last_check = engine_checks[-1] if engine_checks else None
@@ -135,7 +135,7 @@ def collect(db: Database, vin: str | None, vehicle: VehicleProfile | None = None
     if not data.dtcs_source:
         data.notes.append("No hay lecturas de códigos del motor: conecta el auto y genera el reporte de nuevo.")
 
-    # --- códigos de los módulos ------------------------------------------------------------------
+    # --- module codes ----------------------------------------------------------------------------
     if module_scan is not None:
         for m, d in module_scan.dtcs:
             data.module_rows.append(ModuleCodeRow(m.name, m.tx, d.label, STATE_LABELS[d.state], d.lamp,
@@ -152,12 +152,12 @@ def collect(db: Database, vin: str | None, vehicle: VehicleProfile | None = None
                 data.module_rows.append(ModuleCodeRow(d.get("module", ""), d.get("address", ""),
                                                       d.get("label", d["code"]), d.get("state", ""),
                                                       bool(d.get("lamp")), _describe(db, make, d["code"])))
-            data.module_unread = list(last["incomplete"])   # en module_scan: módulos sin leer
+            data.module_unread = list(last["incomplete"])   # in module_scan: modules not read
             data.module_source = f"último escaneo guardado ({last['ts'].astimezone():%Y-%m-%d %H:%M})"
     if not data.module_source:
         data.notes.append("No se escanearon los demás módulos (airbag, ABS, llantas): usa «Escanear módulos».")
 
-    # --- lecturas clave --------------------------------------------------------------------------
+    # --- key readings ----------------------------------------------------------------------------
     if live_samples:
         data.metrics = compute_derived_metrics(live_samples, "parked")
         data.metrics_source = "últimos minutos en vivo"
@@ -167,7 +167,7 @@ def collect(db: Database, vin: str | None, vehicle: VehicleProfile | None = None
             data.metrics = compute_derived_metrics(samples, session.mode)
             data.metrics_source = f"sesión #{session.id}"
 
-    # --- seguimiento, batería, consumo, mantenimiento, IA -----------------------------------------
+    # --- tracking, battery, consumption, maintenance, AI ------------------------------------------
     if vin:
         data.history = history_alerts(db, vin)
         tests = db.battery_tests(vin, limit=1)
@@ -238,7 +238,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
                      "<span class='ok'>apagado</span>"])
     parts.append(_table(["Dato", "Valor"], rows))
 
-    # Resumen rápido
+    # Quick summary
     summary: list[str] = []
     lamps = [r for r in data.module_rows if r.lamp]
     if data.dtcs or data.module_rows:
@@ -257,7 +257,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
     if summary:
         parts.append("<p class='box'>" + "<br>".join(tr(item) for item in summary) + "</p>")
 
-    # Códigos del motor
+    # Engine codes
     parts.append("<h2>Códigos del motor y transmisión (OBD-II)</h2>")
     if data.dtcs_source:
         parts.append(f"<p class='dim'>Fuente: {_e(data.dtcs_source)}</p>")
@@ -271,7 +271,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
     elif data.dtcs_source:
         parts.append("<p class='ok'>Sin códigos.</p>")
 
-    # Módulos
+    # Modules
     parts.append("<h2>Códigos de los demás módulos (airbag, ABS, llantas, carrocería)</h2>")
     if data.module_source:
         parts.append(f"<p class='dim'>Fuente: {_e(data.module_source)}</p>")
@@ -287,7 +287,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
         parts.append(f"<p class='warn'>No se pudieron leer (responden, pero usan un protocolo propio de la marca; "
                      f"requieren escáner de fabricante): {names}</p>")
 
-    # Monitores
+    # Monitors
     if data.readiness is not None and data.readiness.monitors:
         parts.append("<h2>Monitores de emisiones (readiness)</h2>")
         label = {"Ready": "<span class='ok'>Completo</span>", "Incomplete": "<span class='warn'>Incompleto</span>",
@@ -297,7 +297,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
         parts.append("<h2>Monitores de emisiones (readiness)</h2>")
         parts.append("<p class='warn'>Incompletos: " + _e(", ".join(data.incomplete_monitors)) + "</p>")
 
-    # Lecturas clave
+    # Key readings
     if data.metrics is not None:
         m = data.metrics
         parts.append("<h2>Lecturas clave</h2>")
@@ -310,13 +310,13 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
         if m.findings:
             parts.append("<ul>" + "".join(f"<li>{_e(f)}</li>" for f in m.findings) + "</ul>")
 
-    # Seguimiento
+    # Tracking
     if data.history:
         parts.append("<h2>Seguimiento entre revisiones</h2>")
         parts.append("<ul>" + "".join(f"<li class='{_LEVEL_CLASS[a.level]}'>{_e(a.text)}</li>"
                                       for a in data.history) + "</ul>")
 
-    # Batería
+    # Battery
     if data.battery:
         parts.append("<h2>Prueba de batería y carga</h2>")
         parts.append(f"<p class='dim'>Realizada el {data.battery['ts'].astimezone():%Y-%m-%d %H:%M}</p>")
@@ -325,7 +325,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
                                  [i["step"]]), f"<span class='{_GRADE_CLASS[i['grade']]}'>{_e(i['text'])}</span>"]
                              for i in data.battery["items"]]))
 
-    # Consumo
+    # Consumption
     if data.trips:
         parts.append("<h2>Consumo de combustible por viaje</h2>")
         if data.economy is not None:
@@ -335,7 +335,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
                               f"{t.avg_speed_kmh:.0f} km/h", _e(t.kind), _e(METHOD_LABELS[t.method])]
                              for t in data.trips[-8:]]))
 
-    # Mantenimiento
+    # Maintenance
     known = [mt for mt in data.maintenance if mt.state != "sin_datos"]
     if known:
         parts.append("<h2>Mantenimiento</h2>")
@@ -346,7 +346,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
                                                         f"{mt.last_date:%Y-%m-%d}" if mt.last_date else None) if x)),
                               f"<span class='{_DUE_CLASS[mt.state]}'>{_e(mt.text)}</span>"] for mt in known]))
 
-    # IA
+    # AI
     if data.ai_text:
         parts.append("<h2>Conclusión del copiloto de IA</h2>")
         parts.append(f"<p class='dim'>{_e(data.ai_source)} · generado por IA: verifícalo con un técnico.</p>")
@@ -360,7 +360,7 @@ def render_html(data: ReportData, anonymize_vin: bool = False) -> str:
 
 # ---------------------------------------------------------------------------- PDF
 def write_pdf(html_text: str, path: Path) -> Path:
-    """Dibuja el HTML en un PDF tamaño carta con Qt (crea una QGuiApplication sin ventana si hace falta)."""
+    """Draw the HTML into a letter-size PDF with Qt (creates a windowless QGuiApplication if needed)."""
     from PySide6.QtCore import QMarginsF, QSizeF
     from PySide6.QtGui import QGuiApplication, QPageLayout, QPageSize, QPdfWriter, QTextDocument
 

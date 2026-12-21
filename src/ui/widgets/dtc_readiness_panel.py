@@ -1,4 +1,4 @@
-"""Panel inferior de diagnóstico: DTCs (Active/Pending/Permanent), Freeze Frame y monitores."""
+"""Lower diagnostic panel: DTCs (Active/Pending/Permanent), Freeze Frame and monitors."""
 
 from __future__ import annotations
 
@@ -60,8 +60,8 @@ class DtcReadinessPanel(QWidget):
     refresh_requested = Signal()
     clear_requested = Signal()
     explain_freeze_frame = Signal()
-    modules_requested = Signal()     # escanear airbag/ABS/TPMS… (otros módulos)
-    report_requested = Signal()      # reporte PDF para el taller
+    modules_requested = Signal()     # scan airbag/ABS/TPMS… (other modules)
+    report_requested = Signal()      # PDF report for the shop
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -100,7 +100,7 @@ class DtcReadinessPanel(QWidget):
         self.dtc_table = _table(["Código", "Estado", "Descripción", "ECU"])
         self.dtc_table.horizontalHeader().setStretchLastSection(False)
         self.dtc_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        self.obdex_note = muted("", dim=False)    # encima de la tabla: visible aunque el panel sea bajo
+        self.obdex_note = muted("", dim=False)    # above the table: visible even if the panel is short
         self.obdex_note.setWordWrap(True)
         self.obdex_note.hide()
         dtc_card.body.addWidget(self.obdex_note)
@@ -122,7 +122,7 @@ class DtcReadinessPanel(QWidget):
         ff_card.body.addWidget(self.ff_table)
         row.addWidget(ff_card, 3)
 
-        # --- Monitores --------------------------------------------------------------------
+        # --- Monitors ---------------------------------------------------------------------
         mon_card = Card("Monitores de emisiones")
         self.mon_summary = QLabel("")
         self.mon_summary.setObjectName("Dim")
@@ -149,9 +149,9 @@ class DtcReadinessPanel(QWidget):
         mon_card.body.addStretch(1)
         row.addWidget(mon_card, 3)
 
-    # ------------------------------------------------------------------ datos
+    # ------------------------------------------------------------------ data
     def _show_since_cleared(self, report: DiagnosticReport) -> None:
-        """Km, calentamientos y minutos de motor desde el último borrado de códigos o corte de batería."""
+        """Km, warm-ups and engine minutes since the last code clear or battery disconnection."""
         values = report.since_cleared
         if not values:
             self.since_cleared.hide()
@@ -182,7 +182,7 @@ class DtcReadinessPanel(QWidget):
         self.refresh_requested.emit()
 
     def set_busy(self, busy: bool, clearing: bool = False) -> None:
-        """«Leyendo…»/«Borrando…» mientras la ECU responde: si los códigos no cambian, al menos cambia la hora."""
+        """"Leyendo…"/"Borrando…" while the ECU answers: if the codes do not change, at least the time does."""
         self.refresh_button.setEnabled(not busy)
         self.refresh_button.setText("Leyendo…" if busy and not clearing else "Releer")
         self.mon_refresh.setEnabled(not busy and self._has_report)
@@ -198,7 +198,7 @@ class DtcReadinessPanel(QWidget):
         self.read_label.setToolTip(message)
 
     def set_obdex(self, reports: list[EnrichedDTCReport]) -> None:
-        """Ficha OBDex local (sin IA) en el tooltip de cada código y los grupos de códigos vinculados."""
+        """Local OBDex entry (no AI) in each code's tooltip, and the groups of linked codes."""
         by_code = {r.code: r for r in reports}
         for row in range(self.dtc_table.rowCount()):
             code_item, desc_item = self.dtc_table.item(row, 0), self.dtc_table.item(row, 2)

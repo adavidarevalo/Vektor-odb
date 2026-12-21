@@ -1,4 +1,4 @@
-"""Idiomas: catálogo coherente, traducción de textos con datos y HTML, prompt de la IA y parche de Qt."""
+"""Languages: consistent catalog, translation of texts with data and HTML, AI prompt and Qt patch."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ class TranslateTests(unittest.TestCase):
         self.assertIn(AI_LANGUAGE_SENTENCE["es"], system_prompt(False))
 
     def test_qt_widgets_translate_after_install(self) -> None:
-        # En otro proceso: el parche de Qt es global y no debe afectar a las demás pruebas.
+        # In another process: the Qt patch is global and must not affect the other tests.
         code = (
             "from vektor_obd.i18n import install_qt\n"
             "install_qt('pt')\n"

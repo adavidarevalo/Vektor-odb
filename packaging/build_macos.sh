@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Genera el instalador de macOS: dist/vektor-obd-<versión>-macos-<arch>.dmg
+# Builds the macOS installer: dist/vektor-obd-<version>-macos-<arch>.dmg
 #
 #   packaging/build_macos.sh
 #
-# Requisitos (en un Mac o en GitHub Actions): Python 3.11+ con el proyecto instalado
-# (`pip install -e . pyinstaller pillow`). Otro Python: PYTHON=/ruta/python.
-# La app sale sin firma de Apple (firma ad hoc): la primera vez hay que permitirla en
-# Configuración del Sistema → Privacidad y seguridad → «Abrir igualmente».
+# Requirements (on a Mac or in GitHub Actions): Python 3.11+ with the project installed
+# (`pip install -e . pyinstaller pillow`). Another Python: PYTHON=/path/to/python.
+# The app is not signed by Apple (ad hoc signature): the first time it must be allowed in
+# System Settings → Privacy & Security → "Open Anyway".
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,13 +28,13 @@ echo "==> PyInstaller (vektor-obd $VERSION, macOS $ARCH)"
     "$ROOT/packaging/vektor-obd.spec"
 
 APP="$BUILD/pyinstaller/dist/$APP_NAME.app"
-"$APP/Contents/MacOS/vektor-obd" --version     # prueba rápida: la CLI empaquetada responde
+"$APP/Contents/MacOS/vektor-obd" --version     # smoke test: the packaged CLI answers
 
-echo "==> Imagen de disco"
+echo "==> Disk image"
 STAGE="$BUILD/dmg"
 rm -rf "$STAGE" && mkdir -p "$STAGE" "$ROOT/dist"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Aplicaciones"
 rm -f "$DMG"
 hdiutil create -volname "$APP_NAME $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
-echo "==> Listo: $DMG ($(du -h "$DMG" | cut -f1))"
+echo "==> Done: $DMG ($(du -h "$DMG" | cut -f1))"

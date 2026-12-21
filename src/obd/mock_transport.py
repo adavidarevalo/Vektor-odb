@@ -1,25 +1,25 @@
-"""Simulador de vLinker FS + ECUs para desarrollar sin vehículo (`--mock`).
+"""vLinker FS + ECU simulator for developing without a vehicle (`--mock`).
 
-Emula el intérprete ELM327 a nivel de texto (eco, ATL, ATS, ATH, búsqueda de protocolo,
-SEARCHING..., NO DATA) y las ECUs a nivel ISO-TP (Single/First/Consecutive Frames con
-cabeceras CAN de 11 o 29 bits y relleno). Así, todo el stack real (protocol → discovery →
-decoders → servicios) se ejercita exactamente igual que con el carro.
+Emulates the ELM327 interpreter at text level (echo, ATL, ATS, ATH, protocol search,
+SEARCHING..., NO DATA) and the ECUs at ISO-TP level (Single/First/Consecutive Frames with
+11- or 29-bit CAN headers and padding). So the whole real stack (protocol → discovery →
+decoders → services) is exercised exactly as with the car.
 
-Perfiles:
-  sedan-i4-map  2.0 L I4, CAN 11/500, sensor MAP (sin MAF), un solo banco, sin PID A6
-                → odómetro estimado con 0131 + base; sin DTCs.
-  suv-v6-reparado  el mismo SUV tras reparar la fuga (trims normales, sólo P0171 permanente).
-  suv-v6-maf    3.5 L V6, CAN 29/500, MAF, Banco 1/2, temp. de aceite, odómetro 01A6,
-                MIL encendida con P0171/P0174 (almacenados), P0442 (pendiente),
-                P0171 (permanente), freeze frame y una TCM que también responde.
+Profiles:
+  sedan-i4-map  2.0 L I4, CAN 11/500, MAP sensor (no MAF), a single bank, no PID A6
+                → odometer estimated with 0131 + base; no DTCs.
+  suv-v6-reparado  the same SUV after repairing the leak (normal trims, only permanent P0171).
+  suv-v6-maf    3.5 L V6, CAN 29/500, MAF, Bank 1/2, oil temperature, odometer 01A6,
+                MIL on with P0171/P0174 (stored), P0442 (pending),
+                P0171 (permanent), freeze frame and a TCM that also answers.
 
-Fase 4 (ver mock_bus.py): módulos ficticios ECM/TCM/IPC con DIDs Mode 22 (respuestas 62,
-NRC 7F y NO DATA), ATSH/ATCP/ATCRA/ATCF/ATCM/ATAR, y tráfico CAN para ATMA con el límite de
-ancho de banda real (BUFFER FULL si no se filtra).
+Phase 4 (see mock_bus.py): fictitious ECM/TCM/IPC modules with Mode 22 DIDs (62 responses,
+NRC 7F and NO DATA), ATSH/ATCP/ATCRA/ATCF/ATCM/ATAR, and CAN traffic for ATMA with the real
+bandwidth limit (BUFFER FULL if unfiltered).
 
-Fallas simulables (para probar el cierre limpio de sesiones):
-  usb         a los N segundos el "USB" desaparece (TransportDisconnectedError)
-  engine-off  a los N segundos las ECUs dejan de responder (NO DATA)
+Faults that can be simulated (to test clean session closing):
+  usb         after N seconds the "USB" disappears (TransportDisconnectedError)
+  engine-off  after N seconds the ECUs stop answering (NO DATA)
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ from .transport import Transport, TransportDisconnectedError
 MockFault = Literal["none", "usb", "engine-off"]
 
 
-# ---------------------------------------------------------------------------- simulación física
+# ---------------------------------------------------------------------------- physical simulation
 @dataclass
 class SimState:
     t: float
@@ -62,7 +62,7 @@ class SimState:
 
 
 def _simulate(t: float, displacement_l: float, rng: random.Random) -> SimState:
-    # Ciclo de manejo de 90 s: paradas en semáforo, aceleración y crucero.
+    # 90 s driving cycle: traffic light stops, acceleration and cruise.
     raw_speed = 55.0 + 55.0 * math.sin(2 * math.pi * t / 90.0)
     speed = 0.0 if raw_speed < 6 else raw_speed + rng.uniform(-0.8, 0.8)
     accel = 55.0 * (2 * math.pi / 90.0) * math.cos(2 * math.pi * t / 90.0)
@@ -84,7 +84,7 @@ def _simulate(t: float, displacement_l: float, rng: random.Random) -> SimState:
     )
 
 
-# ---------------------------------------------------------------------------- codificación inversa
+# ---------------------------------------------------------------------------- reverse encoding
 def _u8(v: float) -> bytes:
     return bytes([max(0, min(255, round(v)))])
 
@@ -136,12 +136,12 @@ def encode_pid(pid: int, value: float) -> bytes:
     raise ValueError(f"El simulador no sabe codificar el PID {pid:02X}")
 
 
-# ---------------------------------------------------------------------------- perfiles
+# ---------------------------------------------------------------------------- profiles
 ValueFn = Callable[[SimState], float]
 
 
 def _make_vin(template: str) -> str:
-    """Inserta el dígito verificador correcto en la posición 9 de una plantilla de VIN."""
+    """Insert the correct check digit at position 9 of a VIN template."""
     return template[:8] + vin_check_digit(template[:8] + "0" + template[9:]) + template[9:]
 
 
@@ -157,14 +157,14 @@ class MockProfile:
     pad_byte: int | None
     displacement_l: float
     pids: dict[int, ValueFn]
-    readiness: tuple[int, int, int]  # bytes B, C, D de 0101 (A se calcula con los DTCs)
+    readiness: tuple[int, int, int]  # bytes B, C, D of 0101 (A is computed from the DTCs)
     ecu_name: str
     tcm_pids: dict[int, ValueFn] = field(default_factory=dict)
     stored: list[str] = field(default_factory=list)
     pending: list[str] = field(default_factory=list)
     permanent: list[str] = field(default_factory=list)
     freeze_frame: dict[int, float] = field(default_factory=dict)
-    # Mode 06: (MID, TID, UASID, valor, mínimo, máximo) en crudo de 16 bits.
+    # Mode 06: (MID, TID, UASID, value, minimum, maximum) as raw 16-bit.
     mode06: list[tuple[int, int, int, int, int, int]] = field(default_factory=list)
 
     @property
@@ -235,8 +235,8 @@ PROFILES: dict[str, MockProfile] = {
         displacement_l=3.5,
         pids={
             **_COMMON_PIDS,
-            # Fuga de vacío post-MAF: muy pobre en ralentí (aire no medido pesa más con poco flujo),
-            # mejora bajo carga. Ambos bancos → P0171 + P0174.
+            # Post-MAF vacuum leak: very lean at idle (unmetered air weighs more at low flow),
+            # improves under load. Both banks → P0171 + P0174.
             0x06: lambda s: s.stft_b1 + (7.5 if s.speed == 0.0 else 0.5),
             0x07: lambda s: 10.9,
             0x08: lambda s: s.stft_b2 + (6.5 if s.speed == 0.0 else 0.0),
@@ -260,9 +260,9 @@ PROFILES: dict[str, MockProfile] = {
     ),
 }
 
-# El mismo SUV después de reparar la fuga de vacío: trims normales, DTCs almacenados borrados y el
-# P0171 permanente todavía presente (se borra solo cuando el monitor corre y pasa). Sirve para
-# probar el comparador de sesiones "antes vs. después".
+# The same SUV after repairing the vacuum leak: normal trims, stored DTCs cleared and the
+# permanent P0171 still present (it clears itself when the monitor runs and passes). Used to
+# test the "before vs. after" session comparator.
 _SUV = PROFILES["suv-v6-maf"]
 PROFILES["suv-v6-reparado"] = replace(
     _SUV,
@@ -275,32 +275,32 @@ PROFILES["suv-v6-reparado"] = replace(
 )
 
 def _s16(value: int) -> int:
-    """Entero con signo → crudo de 16 bits (complemento a 2) para UASIDs con signo."""
+    """Signed integer → raw 16-bit (two's complement) for signed UASIDs."""
     return value & 0xFFFF
 
 
-# Mode 06 del SUV con la fuga de vacío: fallos incipientes que todavía no encienden un DTC propio.
+# Mode 06 of the SUV with the vacuum leak: incipient faults that do not set a DTC of their own yet.
 _SUV_MODE06 = [
-    (0x01, 0x05, 0x10, 72, 0, 160),             # O2 B1S1: conmutación rico→pobre 72 ms (límite 160)
+    (0x01, 0x05, 0x10, 72, 0, 160),             # O2 B1S1: rich→lean switching 72 ms (limit 160)
     (0x01, 0x06, 0x10, 98, 0, 160),
-    (0x05, 0x05, 0x10, 148, 0, 160),            # O2 B2S1: 148 ms, a 7.5 % del límite → sensor lento
+    (0x05, 0x05, 0x10, 148, 0, 160),            # O2 B2S1: 148 ms, 7.5 % from the limit → slow sensor
     (0x05, 0x06, 0x10, 121, 0, 160),
-    (0x21, 0x80, 0x20, 120, 0, 160),            # catalizador B1: índice 0.469 (máx 0.625)
-    (0x22, 0x80, 0x20, 151, 0, 160),            # catalizador B2: 0.590, a 5.6 % del límite
+    (0x21, 0x80, 0x20, 120, 0, 160),            # catalyst B1: index 0.469 (max 0.625)
+    (0x22, 0x80, 0x20, 151, 0, 160),            # catalyst B2: 0.590, 5.6 % from the limit
     (0x35, 0x80, 0x9C, _s16(120), _s16(-500), _s16(500)),   # VVT B1: 1.2° (±5°)
-    (0x3B, 0x80, 0x29, 1800, 0, 1400),          # EVAP 0.040": 450 Pa/s > 350 → fuera (P0442)
-    (0x3C, 0x80, 0x29, 0, 0, 0),                # EVAP 0.020": no completada
-    (0x41, 0x81, 0x14, 7, 2, 12),               # calentador O2 B1S1: 7 Ω (2-12)
-    (0x81, 0x80, 0xAF, _s16(2300), _s16(-2500), _s16(2500)),  # combustible B1: +23 % (±25 %)
-    (0xA2, 0x0B, 0x24, 0, 0, 0xFFFF),           # fallas de encendido cil. 1: 0
-    (0xA4, 0x0B, 0x24, 12, 0, 0xFFFF),          # cil. 3: 12 cuentas (EWMA) sin DTC todavía
+    (0x3B, 0x80, 0x29, 1800, 0, 1400),          # EVAP 0.040": 450 Pa/s > 350 → out (P0442)
+    (0x3C, 0x80, 0x29, 0, 0, 0),                # EVAP 0.020": not completed
+    (0x41, 0x81, 0x14, 7, 2, 12),               # O2 heater B1S1: 7 Ω (2-12)
+    (0x81, 0x80, 0xAF, _s16(2300), _s16(-2500), _s16(2500)),  # fuel B1: +23 % (±25 %)
+    (0xA2, 0x0B, 0x24, 0, 0, 0xFFFF),           # misfires cyl. 1: 0
+    (0xA4, 0x0B, 0x24, 12, 0, 0xFFFF),          # cyl. 3: 12 counts (EWMA) without a DTC yet
     (0xA4, 0x0C, 0x24, 3, 0, 0xFFFF),
 ]
 PROFILES["suv-v6-maf"].mode06 = list(_SUV_MODE06)
 PROFILES["suv-v6-reparado"].mode06 = [
     (0x01, 0x05, 0x10, 70, 0, 160), (0x01, 0x06, 0x10, 95, 0, 160),
     (0x05, 0x05, 0x10, 101, 0, 160), (0x05, 0x06, 0x10, 99, 0, 160),
-    (0x21, 0x80, 0x20, 118, 0, 160), (0x22, 0x80, 0x20, 149, 0, 160),   # el catalizador B2 sigue cerca
+    (0x21, 0x80, 0x20, 118, 0, 160), (0x22, 0x80, 0x20, 149, 0, 160),   # catalyst B2 is still close
     (0x35, 0x80, 0x9C, _s16(90), _s16(-500), _s16(500)),
     (0x3B, 0x80, 0x29, 640, 0, 1400), (0x3C, 0x80, 0x29, 0, 0, 0),
     (0x41, 0x81, 0x14, 7, 2, 12),
@@ -334,7 +334,7 @@ def _bitmap_chain_available(supported: set[int], base: int) -> bool:
     return base == 0 or any(p > base for p in supported)
 
 
-# ---------------------------------------------------------------------------- transporte simulado
+# ---------------------------------------------------------------------------- simulated transport
 class MockTransport(Transport):
     def __init__(
         self,
@@ -348,8 +348,8 @@ class MockTransport(Transport):
         if profile not in PROFILES:
             raise ValueError(f"Perfil simulado desconocido: {profile}. Opciones: {', '.join(PROFILES)}")
         self.profile = PROFILES[profile]
-        self._sessions: dict[str, int] = {}       # sesión de diagnóstico por módulo (10 01 / 10 03)
-        self._cleared: set[str] = set()           # módulos cuyos códigos se borraron (14) en esta conexión
+        self._sessions: dict[str, int] = {}       # diagnostic session per module (10 01 / 10 03)
+        self._cleared: set[str] = set()           # modules whose codes were cleared (14) in this connection
         self.fault = fault
         self.fault_after_s = fault_after_s
         self.latency_s = latency_s
@@ -366,12 +366,12 @@ class MockTransport(Transport):
         self.headers = False
         self.connected = False
         self.show_dlc = False
-        self.sh: str | None = None  # header de petición fijado con ATSH (None = funcional por defecto)
-        self.cp = "18"              # prioridad 29-bit (ATCP)
+        self.sh: str | None = None  # request header set with ATSH (None = functional by default)
+        self.cp = "18"              # 29-bit priority (ATCP)
         self.cra: str | None = None
         self.cf: int | None = None
         self.cm: int | None = None
-        self.bus = "HS-CAN"         # STP 53 → "MS-CAN"; ATSP vuelve al HS-CAN
+        self.bus = "HS-CAN"         # STP 53 → "MS-CAN"; ATSP returns to HS-CAN
         self._monitor: BusMonitor | None = None
         self._next_frame: tuple[float, int, bytes] | None = None
         self._lines: deque[bytes] = deque()
@@ -407,7 +407,7 @@ class MockTransport(Transport):
             raise TransportDisconnectedError("[Errno 5] Input/output error (USB desconectado - simulado)")
         command = data.decode("ascii").strip().upper().replace(" ", "")
         if self._monitor is not None:
-            # Cualquier byte detiene ATMA; el adaptador vuelve al prompt.
+            # Any byte stops ATMA; the adapter returns to the prompt.
             self._monitor = None
             self._next_frame = None
             self._pending = b"\r>"
@@ -442,7 +442,7 @@ class MockTransport(Transport):
             return None
         if self._next_frame is None:
             self._next_frame = monitor.next_frame(self._elapsed())
-            if self._next_frame is None:  # el filtro no deja pasar nada
+            if self._next_frame is None:  # the filter lets nothing through
                 time.sleep(timeout)
                 return None
         emit, can_id, payload = self._next_frame
@@ -480,12 +480,12 @@ class MockTransport(Transport):
         self._pending = b""
         return out[: out.rindex(b">")] if b">" in out else out
 
-    # --- intérprete ----------------------------------------------------------------------
+    # --- interpreter ---------------------------------------------------------------------
     def _handle(self, cmd: str) -> list[str]:
         if cmd.startswith("AT"):
             return self._handle_at(cmd[2:])
         if cmd.startswith("ST"):
-            # Comandos STN del vLinker FS: STP 53 = MS-CAN 11 bits 125 kbps; otro STP vuelve al HS-CAN.
+            # vLinker FS STN commands: STP 53 = MS-CAN 11 bits 125 kbps; any other STP returns to HS-CAN.
             if cmd.startswith("STP"):
                 self.bus = "MS-CAN" if cmd[3:] == "53" else "HS-CAN"
             return ["OK"]
@@ -590,7 +590,7 @@ class MockTransport(Transport):
             profile.stored.clear()
             profile.pending.clear()
             profile.freeze_frame.clear()
-            # Como en una ECU real, borrar códigos reinicia los resultados del Mode 06 (pruebas sin completar).
+            # As in a real ECU, clearing codes resets the Mode 06 results (tests not completed).
             profile.mode06 = [(mid, tid, uas, 0, 0, 0) for mid, tid, uas, *_ in profile.mode06]
             replies.append((profile.ecm_header, b"\x44"))
         elif mode == 0x06 and pid is not None and profile.mode06:
@@ -630,7 +630,7 @@ class MockTransport(Transport):
                 else:
                     replies.append((module.rx, bytes([0x7F, 0x10, 0x12])))
         elif mode in (0x18, 0x19) and self._physical_header() is not None:
-            # Códigos de cada módulo (airbag, ABS, TPMS…): sólo con header físico, como en un auto real.
+            # Each module's codes (airbag, ABS, TPMS…): only with a physical header, as in a real car.
             module = self._target_module()
             if module is not None:
                 if module.needs_kwp_session and self._sessions.get(module.tx, 1) != 0x81:
@@ -643,7 +643,7 @@ class MockTransport(Transport):
                     hits = [(code, ftb, status) for code, ftb, status in self._uds_left(module)
                             if ((status & mask) == mask if module.mask_needs_all_bits else status & mask)]
                     avail = module.availability_mask
-                    if request[1] == 0x01:          # 19 01: sólo cuántos (formato 01 = ISO 14229-1)
+                    if request[1] == 0x01:          # 19 01: only how many (format 01 = ISO 14229-1)
                         replies.append((module.rx, bytes([0x59, 0x01, avail, 0x01]) + len(hits).to_bytes(2, "big")))
                     else:
                         body = b"".join(dtc_to_bytes(code) + bytes([ftb, status]) for code, ftb, status in hits)
@@ -665,7 +665,7 @@ class MockTransport(Transport):
                 else:
                     replies.append((module.rx, bytes([0x7F, mode, 0x11])))
         elif mode == 0x14 and self._physical_header() is not None:
-            # Borrar los códigos de un módulo: tras el borrado sólo vuelven los de falla presente.
+            # Clearing a module's codes: after the clear only those with the fault present come back.
             module = self._target_module()
             if module is not None:
                 session = self._sessions.get(module.tx, 1)
@@ -680,7 +680,7 @@ class MockTransport(Transport):
                     replies.append((module.rx, bytes([0x54]) + (request[1:3] if module.kwp_dtcs is not None else b"")))
         elif mode == 0x3E and self._physical_header() is not None:
             module = self._target_module()
-            if module is not None and request[1:2] != b"\x80":      # 3E 80: sin respuesta positiva
+            if module is not None and request[1:2] != b"\x80":      # 3E 80: no positive response
                 replies.append((module.rx, bytes([0x7E, 0x00])))
 
         if self._physical_header() is not None and mode not in (0x10, 0x18, 0x19, 0x22):
@@ -698,7 +698,7 @@ class MockTransport(Transport):
         return lines
 
     def _physical_header(self) -> str | None:
-        """Header completo fijado con ATSH, o None si es el funcional (7DF / 18DB33F1)."""
+        """Full header set with ATSH, or None if it is the functional one (7DF / 18DB33F1)."""
         if self.sh is None:
             return None
         full = self.cp + self.sh if len(self.sh) == 6 else self.sh
@@ -712,7 +712,7 @@ class MockTransport(Transport):
 
     def _uds_left(self, module: MockModule,
                   extra: list[tuple[str, int, int]] | None = None) -> list[tuple[str, int, int]]:
-        """Códigos UDS del módulo; si se borraron, sólo los de falla presente (bit 0 testFailed)."""
+        """UDS codes of the module; if they were cleared, only those with the fault present (bit 0 testFailed)."""
         codes = (module.uds_dtcs or []) + (extra or [])
         return [c for c in codes if module.tx not in self._cleared or c[2] & 0x01]
 

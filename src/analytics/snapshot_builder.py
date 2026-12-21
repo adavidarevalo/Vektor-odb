@@ -1,8 +1,8 @@
-"""Constructor del `TelemetrySnapshot`: JSON compacto y bajo en tokens para Claude.
+"""`TelemetrySnapshot` builder: compact, low-token JSON for Claude.
 
-Incluye sólo lo que el vehículo realmente soporta y declara explícitamente qué sensores
-clave faltan, para que el modelo no pida datos imposibles de obtener en ese auto.
-El VIN se anonimiza por defecto (últimos 6 caracteres = número de serie).
+Includes only what the vehicle actually supports and explicitly states which key sensors are
+missing, so the model does not ask for data that car cannot provide.
+The VIN is anonymized by default (last 6 characters = serial number).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from ..services.obdex_lookup import OBDexLookup
 from ..storage.database import Database
 from .derived_metrics import compute_derived_metrics
 
-# Sensores cuya ausencia cambia el diagnóstico (se reportan como "missing" si el auto no los anuncia).
+# Sensors whose absence changes the diagnosis (reported as "missing" if the car does not announce them).
 KEY_SENSORS: dict[int, str] = {
     0x03: "0103 Estado del lazo de combustible",
     0x06: "0106 STFT banco 1",
@@ -60,7 +60,7 @@ _BANK2_SENSORS = {0x08: "0108 STFT banco 2", 0x09: "0109 LTFT banco 2", 0x18: "0
 
 
 def anonymize_vin(vin: str) -> str:
-    """Conserva WMI + VDS + año/planta (11 caracteres) y enmascara el número de serie."""
+    """Keep WMI + VDS + year/plant (11 characters) and mask the serial number."""
     return vin[:11] + "*" * (len(vin) - 11) if len(vin) == 17 else "*" * len(vin)
 
 
@@ -75,7 +75,7 @@ def capability_info(caps: ECUCapabilities) -> CapabilityInfo:
         else:
             supported[f"01{pid:02X}"] = "soportado (sin decodificar)"
     missing = [label for pid, label in KEY_SENSORS.items() if pid not in caps.mode01]
-    # MAF/MAP: es normal tener sólo uno de los dos.
+    # MAF/MAP: having only one of the two is normal.
     if caps.has_map and not caps.has_maf:
         missing = [m for m in missing if not m.startswith("0110")] + ["0110 MAF (no equipado: motor speed-density con MAP)"]
     elif caps.has_maf and not caps.has_map:
@@ -89,7 +89,7 @@ def capability_info(caps: ECUCapabilities) -> CapabilityInfo:
 
 
 def pid_means(samples: Sequence[PIDReading], window_s: float | None = None) -> dict[str, float]:
-    """Promedio por PID Mode 01 ('0106' → 4.7) de la ventana analizada, para compararlo con el rango normal."""
+    """Average per Mode 01 PID ('0106' → 4.7) over the analyzed window, to compare with the normal range."""
     if not samples:
         return {}
     cutoff = samples[-1].timestamp.timestamp() - window_s if window_s else None
@@ -109,8 +109,8 @@ def diagnostics_info(
 ) -> DiagnosticsInfo:
     seen: set[tuple[str, str]] = set()
     entries: list[DTCEntry] = []
-    # Una sola consulta para todo el escaneo; el contexto se adjunta a la primera aparición de cada código
-    # (si el mismo código está almacenado y permanente, no se repite el texto: menos tokens).
+    # A single query for the whole scan; the context is attached to the first appearance of each code
+    # (if the same code is both stored and permanent the text is not repeated: fewer tokens).
     context: dict[str, DTCContext] = obdex.dtc_context(dtcs) if obdex is not None and dtcs else {}
     described: set[str] = set()
     for d in dtcs:
@@ -186,7 +186,7 @@ def build_snapshot(
     )
 
 
-# ---------------------------------------------------------------------------- Fase 4
+# ---------------------------------------------------------------------------- Phase 4
 def summarize_extended(
     samples: Sequence[PIDReading],
     specs: Mapping[str, DIDDefinition] | None = None,
@@ -194,10 +194,10 @@ def summarize_extended(
     window_s: float | None = None,
     verifications: Mapping[str, str] | None = None,
 ) -> list[ExtendedSummary]:
-    """Resume las lecturas "X:<key>" (DIDs Mode 22) con min/max/prom/último y rango esperado.
+    """Summarize the "X:<key>" readings (Mode 22 DIDs) with min/max/avg/last and expected range.
 
-    `verifications`: key → resumen de la calibración del técnico en este auto. Una señal calibrada cuenta
-    como verificada aunque su definición sea comunitaria (su valor ya viene corregido)."""
+    `verifications`: key → summary of the technician's calibration on this car. A calibrated signal counts
+    as verified even if its definition is community-made (its value is already corrected)."""
     ext = sorted((s for s in samples if s.key.startswith("X:")), key=lambda s: s.timestamp)
     if window_s and ext:
         end = ext[-1].timestamp
@@ -226,7 +226,7 @@ def summarize_extended(
 
 
 def unavailable_from_readings(readings: Sequence[ExtendedReading]) -> list[str]:
-    """DIDs que nunca respondieron bien: 'TCM 1104 Adaptación de cambios: NRC 0x33 …'."""
+    """DIDs that never answered properly: 'TCM 1104 Adaptación de cambios: NRC 0x33 …'."""
     ok = {r.key for r in readings if r.status == "ok"}
     out: dict[str, str] = {}
     for r in readings:
@@ -240,7 +240,7 @@ def extended_meta(readings: Sequence[ExtendedReading]) -> dict[str, tuple[str, s
 
 
 def odometer_from_samples(samples: list[PIDReading], profile: VehicleProfile | None) -> OdometerReading | None:
-    """Odómetro al final de una sesión grabada: 01A6 si se registró, si no base + último 0131."""
+    """Odometer at the end of a recorded session: 01A6 if it was logged, otherwise base + last 0131."""
     official = [s for s in samples if s.key == "01A6"]
     if official:
         return OdometerReading(value_km=official[-1].value, source="ecu", read_at=official[-1].timestamp)
@@ -303,10 +303,10 @@ def snapshot_from_session(
 
 def attach_safety(snapshot: TelemetrySnapshot, nhtsa: NHTSAService, profile: VehicleProfile | None,
                   limit: int = 5) -> TelemetrySnapshot:
-    """Agrega el bloque NHTSA acotado (si el auto tiene año/marca/modelo) priorizado por los DTC del snapshot.
+    """Add the bounded NHTSA block (if the car has year/make/model) prioritized by the snapshot's DTCs.
 
-    Los recalls ya vienen en `safety`: se quitan de `knowledge` las notas que son copia de recalls NHTSA
-    para no mandar lo mismo dos veces.
+    Recalls already come in `safety`: notes that are copies of NHTSA recalls are removed from `knowledge`
+    so the same thing is not sent twice.
     """
     if profile is None:
         return snapshot
@@ -332,7 +332,7 @@ def attach_safety(snapshot: TelemetrySnapshot, nhtsa: NHTSAService, profile: Veh
 
 
 def to_compact_json(snapshot: TelemetrySnapshot) -> str:
-    """JSON sin espacios, sin nulos ni listas vacías: menos tokens."""
+    """JSON without spaces, nulls or empty lists: fewer tokens."""
     data = snapshot.model_dump(mode="json", exclude_none=True)
     return json.dumps(_prune(data), ensure_ascii=False, separators=(",", ":"))
 

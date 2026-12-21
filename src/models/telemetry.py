@@ -1,4 +1,4 @@
-"""Modelos de telemetría y diagnóstico."""
+"""Telemetry and diagnostic models."""
 
 from __future__ import annotations
 
