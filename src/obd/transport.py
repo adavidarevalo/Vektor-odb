@@ -33,6 +33,8 @@ from ..config import LINUX_PORT_GLOBS, SERIAL_BY_ID_DIR, VLINKER_SYMLINK, Serial
 log = logging.getLogger(__name__)
 
 PROMPT = b">"
+LATE_REPLY_S = 0.05        # margen para una respuesta que llegó justo después del timeout
+RESYNC_TIMEOUT_S = 1.0     # espera del prompt tras interrumpir un comando colgado
 MonitorEnd = Literal["stopped", "max_duration", "adapter_prompt"]
 
 # VID:PID de puentes USB-serie usados por adaptadores ELM327/vLinker.
@@ -197,6 +199,7 @@ class Transport(ABC):
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self.recorder: Recorder | None = None     # modo banco: graba cada comando y su respuesta
+        self._desynced = False                    # el último comando venció sin que llegara el prompt
 
     @property
     @abstractmethod
@@ -234,6 +237,27 @@ class Transport(ABC):
         with self._lock:
             yield
 
+    def _resync(self) -> None:
+        """Recupera el prompt si el comando anterior venció por timeout.
+
+        El adaptador puede seguir ocupado con ese comando. En ese estado, lo próximo que reciba sólo lo
+        interrumpe (STOPPED) y se pierde: si era un ATSH, el header quedaría apuntando a otro módulo. Se
+        interrumpe con un espacio y no con un CR, porque un CR con el adaptador ya libre repite el último
+        comando; el espacio, en cambio, se ignora."""
+        if not self._desynced:
+            return
+        self._desynced = False
+        try:
+            self._read_until_prompt(LATE_REPLY_S)     # ¿la respuesta llegó tarde y ya está libre?
+            return
+        except TransportTimeoutError:
+            pass
+        self._write(b" ")
+        try:
+            self._read_until_prompt(RESYNC_TIMEOUT_S)
+        except TransportTimeoutError:
+            log.warning("El adaptador no devolvió el prompt tras interrumpir el comando anterior")
+
     def monitor(
         self,
         command: str,
@@ -250,6 +274,7 @@ class Transport(ABC):
         with self._lock:
             if not self.is_open:
                 raise TransportDisconnectedError("El transporte está cerrado")
+            self._resync()
             self._discard_input()
             self._write(command.encode("ascii") + b"\r")
             started = time.monotonic()
@@ -274,6 +299,7 @@ class Transport(ABC):
             try:
                 tail = self._read_until_prompt(2.0).decode("ascii", errors="replace")
             except TransportTimeoutError:
+                self._desynced = True
                 tail = ""
             for text in re.split(r"[\r\n]+", tail):
                 text = text.strip()
@@ -286,10 +312,15 @@ class Transport(ABC):
         with self._lock:
             if not self.is_open:
                 raise TransportDisconnectedError("El transporte está cerrado")
+            self._resync()
             self._discard_input()
             started = time.monotonic()
-            self._write(command.encode("ascii") + b"\r")
-            raw = self._read_until_prompt(timeout)
+            try:
+                self._write(command.encode("ascii") + b"\r")
+                raw = self._read_until_prompt(timeout)
+            except TransportTimeoutError:
+                self._desynced = True
+                raise
             text = raw.replace(b"\x00", b"").decode("ascii", errors="replace")
             log.debug("TX %-8s RX %r (%.0f ms)", command, text, (time.monotonic() - started) * 1000)
             if self.recorder is not None:
@@ -324,6 +355,7 @@ class SerialTransport(Transport):
         return self._serial is not None and self._serial.is_open
 
     def open(self) -> None:
+        self._desynced = False
         port = self._requested_port or auto_select_port()
         self.port = port
         try:

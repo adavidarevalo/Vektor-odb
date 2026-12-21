@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from typing import Literal
+from urllib.parse import urlsplit
 
 import keyring
 from keyring.errors import KeyringError, NoKeyringError, PasswordDeleteError
@@ -29,6 +30,7 @@ PROVIDER_SETTING = "ai_provider"
 API_KEY_NAME = PROVIDER_DEFAULTS["claude"].key_name   # compatibilidad con la Fase 2
 SECRET_NAMES = frozenset(spec.key_name for spec in PROVIDER_DEFAULTS.values())
 KeyBackend = Literal["keyring", "sqlite"]
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,18 @@ def key_warning(provider: AIProviderName, key: str) -> str | None:
     if not cleaned.startswith(spec.key_prefix):
         return f"Las keys de {spec.label} suelen empezar con «{spec.key_prefix}»; verifica que sea la correcta."
     return None
+
+
+def is_safe_base_url(url: str) -> bool:
+    """https:// con cualquier host, o http:// sólo si el host es exactamente el propio equipo.
+
+    Se compara el host completo: «http://localhost.otrositio.com» no es local y recibiría la API key sin cifrar."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return False
+    return bool(host) and (parts.scheme == "https" or (parts.scheme == "http" and host in LOCAL_HOSTS))
 
 
 def _model_setting(provider: AIProviderName) -> str:
@@ -126,7 +140,12 @@ class SettingsService:
         return self._db.get_setting(_model_setting(provider)) or PROVIDER_DEFAULTS[provider].model
 
     def get_base_url(self, provider: AIProviderName) -> str:
-        return (self._db.get_setting(_base_url_setting(provider)) or PROVIDER_DEFAULTS[provider].base_url).rstrip("/")
+        default = PROVIDER_DEFAULTS[provider].base_url.rstrip("/")
+        stored = (self._db.get_setting(_base_url_setting(provider)) or "").rstrip("/")
+        if stored and not is_safe_base_url(stored):      # guardado por una versión anterior, menos estricta
+            log.warning("Endpoint guardado de %s no es seguro; se usa el oficial", provider)
+            return default
+        return stored or default
 
     def set_model(self, provider: AIProviderName, model: str | None) -> None:
         """`None` o vacío vuelve al modelo por defecto de config.py."""
@@ -140,7 +159,7 @@ class SettingsService:
     def set_base_url(self, provider: AIProviderName, base_url: str | None) -> None:
         if base_url and base_url.strip():
             cleaned = base_url.strip().rstrip("/")
-            if not cleaned.startswith("https://") and not cleaned.startswith(("http://localhost", "http://127.0.0.1")):
+            if not is_safe_base_url(cleaned):
                 raise ValueError("El base_url debe usar https:// (http sólo se acepta para localhost)")
             self._db.set_setting(_base_url_setting(provider), cleaned)
         else:

@@ -11,7 +11,7 @@ Modos:
     driving  intervalo rápido para dinámica de manejo.
 
 Robustez:
-    * NO DATA aislado en un PID (mientras otros sí responden) → tras N fallos se excluye ese PID.
+    * NO DATA aislado en un PID (mientras otros sí responden) → tras N fallos SEGUIDOS se excluye ese PID.
     * Ciclos completos sin respuestas (NO DATA / UNABLE TO CONNECT) → "engine_off", cierre limpio.
     * Desconexión USB (TransportDisconnectedError) → "usb_disconnected", cierre limpio.
     * La sesión SIEMPRE se cierra en la BD (finally), cualquiera sea la causa.
@@ -177,6 +177,7 @@ class SessionLogger:
                         msg = self._elm.query(0x01, pid).primary(0x01, pid)
                         self._emit(decode_mode01_payload(msg.payload, msg.ecu))
                         ok += 1
+                        self._pid_failures.pop(pid, None)   # sólo cuentan los fallos seguidos
                     except NoDataError:
                         no_data.append(pid)
                     except UnableToConnectError:
@@ -216,7 +217,7 @@ class SessionLogger:
                         self._pid_failures[pid] += 1
                         if self._pid_failures[pid] >= self._cfg.pid_failure_limit:
                             self.disabled_pids.add(pid)
-                            log.info("PID %02X excluido de la sesión tras %d NO DATA", pid, self._pid_failures[pid])
+                            log.info("PID %02X excluido de la sesión tras %d NO DATA seguidos", pid, self._pid_failures[pid])
                 elif pids:
                     failed_cycles += 1
                     log.debug("Ciclo sin respuestas (%d/%d)", failed_cycles, self._cfg.max_failed_cycles)

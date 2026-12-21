@@ -196,7 +196,7 @@ class LoggerConfig:
     parked_slow_interval_s: float = 15.0
     # Ciclos consecutivos sin ninguna respuesta válida antes de cerrar la sesión (motor apagado).
     max_failed_cycles: int = 4
-    # Fallos NO DATA de un PID (mientras otros sí responden) antes de excluirlo de la sesión.
+    # Fallos NO DATA seguidos de un PID (mientras otros sí responden) antes de excluirlo de la sesión.
     pid_failure_limit: int = 3
     writer_batch_size: int = 50
     writer_flush_interval_s: float = 1.0

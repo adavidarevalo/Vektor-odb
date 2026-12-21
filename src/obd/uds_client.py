@@ -13,6 +13,7 @@ Un DID con NRC o sin respuesta se marca como no disponible y el resto continúa.
 
 from __future__ import annotations
 
+import ast
 import logging
 import time
 from collections.abc import Iterable, Sequence
@@ -95,7 +96,41 @@ def _s(value: int, bits: int) -> int:
     return value - (1 << bits) if value & (1 << (bits - 1)) else value
 
 
+_MAX_BITS = 4096           # tamaño máximo de un entero intermedio
+_MAX_EXPONENT = 16
+_MAX_SHIFT = 64
+
+
+def _safe_pow(base: float, exponent: float) -> float:
+    """``**`` acotado: ``9**9**9`` colgaría la app calculando un entero de millones de cifras."""
+    if abs(exponent) > _MAX_EXPONENT or (isinstance(base, int) and base.bit_length() * abs(exponent) > _MAX_BITS):
+        raise ValueError("potencia demasiado grande")
+    result = base ** exponent
+    if isinstance(result, complex):
+        raise ValueError("potencia sin resultado real")  # noqa: TRY004
+    return float(result) if isinstance(result, float) else int(result)
+
+
+def _safe_lshift(value: int, bits: int) -> int:
+    if not 0 <= bits <= _MAX_SHIFT or value.bit_length() + bits > _MAX_BITS:
+        raise ValueError("desplazamiento de bits fuera de rango")
+    return value << bits
+
+
+class _BoundedOperators(ast.NodeTransformer):
+    """Cambia ``**`` y ``<<`` por sus versiones acotadas (se aplica después de validar la fórmula)."""
+
+    def visit_BinOp(self, node: ast.BinOp) -> ast.AST:
+        self.generic_visit(node)
+        name = {ast.Pow: "_pow", ast.LShift: "_shl"}.get(type(node.op))
+        if name is None:
+            return node
+        return ast.copy_location(ast.Call(ast.Name(name, ast.Load()), [node.left, node.right], []), node)
+
+
 _FUNCS = {
+    "_pow": _safe_pow,         # nombres internos: check_formula no los admite en el texto de la fórmula
+    "_shl": _safe_lshift,
     "s8": lambda a: _s(int(a) & 0xFF, 8),
     "s16": lambda a, b: _s(((int(a) & 0xFF) << 8) | (int(b) & 0xFF), 16),
     "u16": lambda a, b: ((int(a) & 0xFF) << 8) | (int(b) & 0xFF),
@@ -115,7 +150,7 @@ class Formula:
 
     def __init__(self, text: str) -> None:
         self.text = text
-        tree = check_formula(text)
+        tree = ast.fix_missing_locations(_BoundedOperators().visit(check_formula(text)))
         self._code = compile(tree, f"<formula {text}>", "eval")
 
     def evaluate(self, data: bytes) -> float:
@@ -188,10 +223,13 @@ class UDSClient:
         """Vuelve al header funcional OBD y quita filtros de recepción. Nunca lanza."""
         commands = (["ATCP18", "ATSHDB33F1"] if self.is_29bit else ["ATSH7DF"]) + ["ATCRA", "ATAR"]
         for command in commands:
-            try:
-                self.elm.send_at(command)
-            except (AdapterError, TransportTimeoutError) as exc:
-                log.warning("No se pudo restaurar %s: %s", command, exc)
+            for attempt in (1, 2):
+                try:
+                    self.elm.send_at(command, expect_ok=True)
+                    break
+                except (AdapterError, TransportTimeoutError) as exc:
+                    if attempt == 2:
+                        log.warning("No se pudo restaurar %s: %s", command, exc)
 
     # --- lectura -------------------------------------------------------------------------
     def _formula(self, did: DIDDefinition) -> Formula:

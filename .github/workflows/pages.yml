@@ -1,0 +1,56 @@
+# Publica la web (portada y documentación) en GitHub Pages.
+#
+# Una sola vez: Settings → Pages → Build and deployment → Source: «GitHub Actions».
+# Después se publica sola al subir a master cambios de la web o del manual, o a mano con Run workflow.
+name: Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "web/**"
+      - "docs/manual/**"
+      - "assets/vektor-obd-icon.svg"
+      - "pyproject.toml"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generar la web desde el manual
+        run: |
+          python -m pip install "markdown-it-py==4.3.0" "pillow==13.0.0"
+          python web/build.py
+      - name: Reunir sólo los archivos públicos
+        run: |
+          mkdir _site
+          cp -r web/index.html web/docs.html web/styles.css web/site.js web/img _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

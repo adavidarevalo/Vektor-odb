@@ -58,6 +58,12 @@ secrets.*
 *.blf
 *.trc
 
+# --- Web: lo que genera web/build.py (en GitHub lo genera el workflow «Web») -----------
+web/index.html
+web/docs.html
+web/img/*
+!web/img/hero.webp
+
 # --- Editores y sistema --------------------------------------------------------------
 .vscode/
 .idea/

@@ -266,7 +266,7 @@ la parte OBD-II depende de ella.
   (`7E8`, `7E9`, `18DAF110`…) y ver el PCI ISO-TP. El parser también entiende el formato sin
   cabeceras (`014` / `0:` / `1:`) y los protocolos anteriores a CAN (J1850 / ISO 9141 / KWP).
 - La cadena de bitmaps sigue hasta `01C0`: `01A0` hace falta para descubrir el odómetro (`01A6`).
-- `monitor` sólo consulta los PIDs que anunció el vehículo. Si un PID da `NO DATA` 3 veces mientras
+- `monitor` sólo consulta los PIDs que anunció el vehículo. Si un PID da `NO DATA` 3 veces seguidas mientras
   los demás sí responden, se deja de consultar. Si fallan 4 ciclos completos, la sesión se cierra
   como `engine_off`.
 
