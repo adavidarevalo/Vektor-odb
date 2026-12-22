@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vektor OBD</string>
+    <string name="tab_connection">Conexão</string>
+    <string name="tab_live">Ao vivo</string>
+    <string name="tab_codes">Códigos</string>
+    <string name="connect_usb">Conectar vLinker FS (USB)</string>
+    <string name="connect_sim">Testar o simulador</string>
+    <string name="disconnect">Desconectar</string>
+    <string name="status_disconnected">Sem conexão</string>
+    <string name="status_connecting">Conectando… (a primeira busca de protocolo pode levar 20 s)</string>
+    <string name="status_connected">Conectado</string>
+    <string name="status_error" formatted="true">Não foi possível conectar: %1$s</string>
+    <string name="no_usb_device">Nenhum adaptador USB compatível encontrado. Ligue o vLinker FS ao telefone com um adaptador ou cabo USB OTG.</string>
+    <string name="usb_permission_denied">O Android não deu permissão para usar o adaptador USB.</string>
+    <string name="help_connection">1. Ligue o vLinker FS na porta OBD-II do carro e no telefone com um adaptador USB OTG.\n2. Ligue a ignição (ON) ou dê a partida.\n3. Toque em Conectar e aceite a permissão USB.\n\nO simulador mostra um V6 3.5 L com entrada falsa de ar, para testar tudo sem carro.</string>
+    <string name="info_adapter">Adaptador</string>
+    <string name="info_protocol">Protocolo</string>
+    <string name="info_voltage">Bateria</string>
+    <string name="info_vin">VIN</string>
+    <string name="info_pids">PIDs suportados</string>
+    <string name="simulated">simulado</string>
+    <string name="live_start">Começar a ler</string>
+    <string name="live_stop">Parar</string>
+    <string name="live_reset">Reiniciar trims</string>
+    <string name="live_need_connection">Primeiro conecte um adaptador ou o simulador.</string>
+    <string name="chart_title" formatted="true">Fuel trim total (STFT + LTFT), últimos 60 s · guias em ±10 %</string>
+    <string name="bank1">Banco 1</string>
+    <string name="bank2">Banco 2</string>
+    <string name="total_trim">Trim total</string>
+    <string name="pattern_title">Padrão de fuel trims</string>
+    <string name="pattern_insufficient">Ainda faltam amostras. Grave em marcha lenta e rodando (pelo menos uns dois minutos, motor acima de 80 °C).</string>
+    <string name="pattern_within" formatted="true">Dentro de ±10 %: a mistura parece normal.</string>
+    <string name="pattern_vacuum">Pobre em marcha lenta e melhor com carga: típico de entrada falsa de ar depois do MAF. Confirme com um teste de fumaça.</string>
+    <string name="pattern_fuel">Mais pobre com carga: verifique a pressão de combustível e a leitura do MAF.</string>
+    <string name="pattern_lean">Pobre em toda a faixa: MAF, pressão de combustível ou um vazamento grande. Meça antes de trocar peças.</string>
+    <string name="pattern_rich">Rica: o computador está tirando combustível. Verifique injetores, pressão de combustível e sensores O2.</string>
+    <string name="pattern_detail" formatted="true">Banco %1$d: %2$+.1f %% em marcha lenta (%3$d amostras) vs %4$+.1f %% com carga (%5$d amostras)</string>
+    <string name="pattern_note">É uma orientação, não um diagnóstico definitivo.</string>
+    <string name="codes_read">Ler códigos</string>
+    <string name="codes_clear">Apagar códigos…</string>
+    <string name="codes_none">Nenhum código armazenado.</string>
+    <string name="codes_engine_only">Esta lista é só motor e emissões (OBD-II). Os códigos de airbag, ABS e pressão dos pneus ficam nos próprios módulos: leia-os com o app de desktop (Módulos / DIDs).</string>
+    <string name="kind_stored">Armazenado</string>
+    <string name="kind_pending">Pendente</string>
+    <string name="kind_permanent">Permanente</string>
+    <string name="mil_on" formatted="true">Luz check engine ACESA · %1$d código(s)</string>
+    <string name="mil_off">Luz check engine apagada</string>
+    <string name="monitors" formatted="true">Monitores de emissão: %1$d de %2$d completos</string>
+    <string name="no_description">Sem descrição na base local</string>
+    <string name="manufacturer_code">Código do fabricante: o significado depende da marca, do modelo e do ano.</string>
+    <string name="clear_title">Apagar os códigos do motor?</string>
+    <string name="clear_message">Isto apaga a luz check engine e reinicia os monitores de emissão. Apague só depois de consertar: apagar antes esconde a evidência e o carro não passa numa inspeção até completar um ciclo de condução.\n\nFaça com o motor desligado e a ignição em ON. Se um código voltar logo, a falha continua.</string>
+    <string name="clear_confirm">Apagar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cleared">Códigos apagados. Lendo de novo…</string>
+    <string name="error_generic" formatted="true">Erro: %1$s</string>
+    <string name="lost_connection" formatted="true">A conexão caiu: %1$s</string>
+    <string name="na">N/A</string>
+</resources>

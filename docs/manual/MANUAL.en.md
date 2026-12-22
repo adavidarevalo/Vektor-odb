@@ -2,7 +2,7 @@
 
 **Language:** [Español](MANUAL.md) · English · [Português](MANUAL.pt.md)
 
-Vektor OBD turns a **vLinker FS** adapter and your Ubuntu computer into a diagnostic scanner with live charts, a driving "black box" and an AI copilot that reasons with the data measured on your car.
+Vektor OBD turns a **vLinker FS** adapter and your computer (Windows 10/11, macOS on Apple silicon or Ubuntu 24.04+) into a diagnostic scanner with live charts, a driving "black box" and an AI copilot that reasons with the data measured on your car.
 
 The screenshots in this manual were taken with the included **simulator** and the simulated AI (`--mock-ai`), so you can reproduce everything without a car. The simulated AI always answers in Spanish; the real copilot answers in the language you choose in Settings.
 
@@ -38,10 +38,10 @@ The screenshots in this manual were taken with the included **simulator** and th
 **What you need**
 
 - A **vLinker FS** adapter (USB) plugged into the car's OBD-II port (under the steering wheel).
-- Ubuntu with the app installed in `vektor-obd/.venv` (see the project README).
+- The app installed on Windows 10/11, macOS on Apple silicon or Ubuntu 24.04+ (see [section 2](#2-opening-the-app)). To run it from source, follow the README.
 - Optional: a Claude, DeepSeek or Kimi API key for the AI copilot. Without a key, everything else works.
 
-**USB port permissions (once)**
+**Linux only: USB port permissions (once)**
 
 ```bash
 sudo usermod -aG dialout $USER
@@ -414,7 +414,7 @@ Each trip is classified as city, highway or mixed. With 4 trips or more, the app
 
 - **Language**: Español, Português or English. It changes the interface, the language the AI copilot answers in and the PDF report language. Press **Restart now** to apply it. The command line stays in Spanish; you can also open the app in another language with `VEKTOR_LANG=en .venv/bin/vektor ui`.
 - **vLinker FS connection**: port (or **Detect**), speed and **Do not query NHTSA** to work offline. The port list also includes the **simulator** profiles.
-- **AI copilot**: active provider (Claude, DeepSeek or Kimi) and its API key. Keys are stored in the secure Ubuntu keyring, never in files. **Test** checks the key without spending tokens.
+- **AI copilot**: active provider (Claude, DeepSeek or Kimi) and its API key. Keys are stored in the system's secure keychain (Ubuntu keyring, Windows Credential Manager or macOS Keychain), never in files. **Test** checks the key without spending tokens.
 - **Base odometer**: if your car does not report the odometer, type the dashboard reading and press **Calibrate from the dashboard**; the app estimates it from there.
 - **Privacy and alerts**: **Anonymize VIN** (on by default, hides the last 6 digits from the AI), the snapshot window and the alert thresholds.
 - **ATF alert above**: transmission temperature that triggers the alert (if the profile reads it). **Mark the recording automatically** drops a mark on each alert and new code.
@@ -577,9 +577,10 @@ Every command accepts `--help`, for example `vektor chat --help`. In all of them
 | AI provider | The snapshot: measured data, codes and **anonymized** VIN | Only when you ask for an analysis or a question |
 | AI provider | The photos you attach (without EXIF or GPS) | Only with the question that carries them, and only if that model sees images |
 
-- API keys live in the Ubuntu keyring.
+- API keys live in the system keychain.
+- The `~/.local/share/vektor-obd/` paths in this section are the Linux ones. On Windows the folder is `%LOCALAPPDATA%\vektor-obd\` and on macOS `~/Library/Application Support/vektor-obd/`.
 - With `--offline` (or **Do not query NHTSA**) NHTSA is not queried.
-- **Without internet the app works the same** with the car and everything saved. Only what really needs the network pauses: **AI analysis** (send, chips, «Snapshot + AI» and the «Analyze… with AI» buttons), update from NHTSA, NHTSA recalls, downloading OBDb profiles, testing API keys and syncing the copilot queue. Those buttons look disabled (dashed border) and, if pressed, show «Internet connection required». The status bar shows **● No internet**; whatever you typed in the chat stays in the box. When the network is back everything is enabled again by itself (checked every 2 s) and the NHTSA sheet and the OBDb profile resume. If a question already sent loses the network halfway, it goes to the queue and is sent with **Sync** (never on its own, so you decide when to spend tokens). The simulated AI (`--mock-ai`) is not blocked. The app learns this from NetworkManager, without making any request.
+- **Without internet the app works the same** with the car and everything saved. Only what really needs the network pauses: **AI analysis** (send, chips, «Snapshot + AI» and the «Analyze… with AI» buttons), update from NHTSA, NHTSA recalls, downloading OBDb profiles, testing API keys and syncing the copilot queue. Those buttons look disabled (dashed border) and, if pressed, show «Internet connection required». The status bar shows **● No internet**; whatever you typed in the chat stays in the box. When the network is back everything is enabled again by itself (checked every 2 s) and the NHTSA sheet and the OBDb profile resume. If a question already sent loses the network halfway, it goes to the queue and is sent with **Sync** (never on its own, so you decide when to spend tokens). The simulated AI (`--mock-ai`) is not blocked. The app learns this from the operating system (NetworkManager on Ubuntu), without making any request.
 - The database (sessions, notes, conversations, cases) is in `~/.local/share/vektor-obd/vektor.db` and the case photos in `~/.local/share/vektor-obd/cases_media/`; they are not uploaded anywhere.
 - **Bench mode recordings** (`~/.local/share/vektor-obd/bench/`) contain the car's VIN and codes; they are not uploaded either.
 - When downloading an OBDb profile, the app asks the GitHub API for the latest commit and the file checksum. Nothing about the car is sent: only the repository name (for example `Hyundai-Elantra`).

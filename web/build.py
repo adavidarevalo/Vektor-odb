@@ -35,14 +35,15 @@ JS_TEXTS = ("La primera versión pública aún no está publicada.", "Ver Releas
 
 DLICON = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '
           'stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>')
-HEAD = """<link rel="icon" href="{{BASE}}img/icon.svg" type="image/svg+xml">
+HEAD = """<!--SEO-->
+<link rel="icon" href="{{BASE}}img/icon.svg" type="image/svg+xml">
 {{ALTERNATES}}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@650&family=Hanken+Grotesk:wght@400;600;650&family=JetBrains+Mono:wght@500;650&display=swap">
 <link rel="stylesheet" href="{{BASE}}styles.css">"""
 TOP = """<a class="skip" href="#main">[[Saltar al contenido]]</a>
 <header class="top"><div class="wrap">
-  <a class="brand" href="index.html"><img src="{{BASE}}img/icon.svg" width="34" height="34" alt="">Vektor OBD</a><span class="chip">v{{VERSION}}</span>
+  <a class="brand" href="./"><img src="{{BASE}}img/icon.svg" width="34" height="34" alt="">Vektor OBD</a><span class="chip">v{{VERSION}}</span>
   <nav aria-label="[[Principal]]"><a href="{{HOME}}#funciones">[[Funciones]]</a><a href="{{HOME}}#especificaciones">[[Especificaciones]]</a><a href="docs.html"{{CURRENT}}>[[Documentación]]</a><a href="{{REPO}}">GitHub</a></nav>
   <nav class="lang" aria-label="[[Idioma]]">{{SWITCH}}</nav>
   <a class="btn main" href="{{HOME}}#descargar">{{DLICON}}[[Descargar]]</a>
@@ -110,6 +111,81 @@ def render_manual(lang: str) -> tuple[str, list[tuple[str, str, str]]]:
     return out, toc
 
 
+def seo(page: str, lang: str, url: str, image: str, docs: bool, version: str) -> str:
+    """Open Graph tags and JSON-LD, taken from the page's own title and description so they never disagree."""
+    title = html.unescape(re.search(r"<title>(.*?)</title>", page)[1])
+    desc = html.unescape(re.search(r'<meta name="description" content="(.*?)">', page)[1])
+    home = f"{SITE}{LANGS[lang][1]}"
+    org = {"@type": "Organization", "@id": f"{SITE}#org", "name": "Vektor OBD", "url": SITE, "logo": f"{SITE}img/icon.svg",
+           "sameAs": [REPO]}
+    if docs:
+        graph: list[dict[str, object]] = [
+            org,
+            {"@type": "TechArticle", "@id": f"{url}#article", "headline": title, "description": desc, "inLanguage": lang,
+             "url": url, "image": image, "author": {"@id": f"{SITE}#org"}, "publisher": {"@id": f"{SITE}#org"},
+             "about": {"@id": f"{SITE}#app"}},
+            {"@type": "BreadcrumbList", "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Vektor OBD", "item": home},
+                {"@type": "ListItem", "position": 2, "name": tr("Documentación", lang), "item": url}]},
+        ]
+    else:
+        graph = [
+            org,
+            {"@type": "WebSite", "@id": f"{SITE}#web", "url": SITE, "name": "Vektor OBD", "inLanguage": list(LANGS),
+             "publisher": {"@id": f"{SITE}#org"}},
+            {"@type": "SoftwareApplication", "@id": f"{SITE}#app", "name": "Vektor OBD", "url": home, "description": desc,
+             "applicationCategory": "UtilitiesApplication", "operatingSystem": "Windows 10, Windows 11, macOS (Apple silicon), Ubuntu 24.04",
+             "softwareVersion": version, "downloadUrl": f"{REPO}/releases/latest", "image": image, "inLanguage": list(LANGS),
+             "license": "https://opensource.org/licenses/MIT", "isAccessibleForFree": True,
+             "offers": {"@type": "Offer", "price": 0, "priceCurrency": "USD"}, "publisher": {"@id": f"{SITE}#org"}},
+        ]
+    ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False, indent=1).replace("</", "<\\/")
+    og = {"og:type": "article" if docs else "website", "og:site_name": "Vektor OBD", "og:title": title, "og:description": desc,
+          "og:url": url, "og:image": image, "og:locale": {"es": "es_ES", "en": "en_US", "pt": "pt_BR"}[lang]}
+    tags = "\n".join(f'<meta property="{k}" content="{html.escape(v)}">' for k, v in og.items())
+    return f'{tags}\n<meta name="twitter:card" content="summary_large_image">\n<script type="application/ld+json">\n{ld}\n</script>'
+
+
+LLMS = """# Vektor OBD
+
+> {summary}
+
+Key facts:
+- Reads live data, engine codes, freeze frame, Mode 06 results and codes from other modules such as airbag (SRS), ABS and TPMS (UDS and KWP2000).
+- Can clear codes only after the user confirms. It does not code or program modules or run active tests; the AI copilot cannot clear anything.
+- Works offline. Only AI requests, new NHTSA lookups, community profile downloads and API key checks need the internet.
+- By default the VIN is anonymized before it is sent to an AI provider. The full VIN goes to NHTSA's public vPIC service to decode it (skipped with --offline).
+- Includes a vehicle simulator. The screenshots and the example on the home page come from the simulator, not from a real car.
+- Built for the vLinker FS USB. Other adapters are not confirmed to work.
+- Version {version}, MIT license, Python 3.11+ and PySide6.
+
+## Main pages
+- [Home]({site}en/): features, specifications and download
+- [User manual]({site}en/docs.html): installation and every screen
+- [Releases]({repo}/releases): installers and SHA-256 checksums
+- [Source code]({repo})
+
+## Key topics
+{topics}
+
+## Optional
+- [Inicio en español]({site}) · [Manual en español]({site}docs.html)
+- [Início em português]({site}pt/) · [Manual em português]({site}pt/docs.html)
+"""
+LLMS_TOPICS = ("2. ", "8.1 ", "11. ", "14. ", "17. ", "18. ")
+
+
+def write_llms(version: str) -> None:
+    """llms.txt (English, for AI agents): the summary and topic links come from the English pages, so they stay current."""
+    _, toc = render_manual("en")
+    topics = "\n".join(f"- [{t.split(' ', 1)[1]}]({SITE}en/docs.html#{a})" for _, a, t in toc if t.startswith(LLMS_TOPICS))
+    page = (WEB / "en" / "index.html").read_text(encoding="utf-8")
+    summary = html.unescape(re.search(r'<meta name="description" content="(.*?)">', page)[1])
+    (WEB / "llms.txt").write_text(LLMS.format(summary=summary, version=version, site=SITE, repo=REPO, topics=topics),
+                                  encoding="utf-8")
+    print("web/llms.txt")
+
+
 def build(lang: str, version: str) -> None:
     folder = LANGS[lang][1]
     base = "../" if folder else ""
@@ -125,18 +201,19 @@ def build(lang: str, version: str) -> None:
     for name in ("index", "docs"):
         docs = name == "docs"
         file = "docs.html" if docs else ""
-        values["HOME"] = "index.html" if docs else ""
+        values["HOME"] = "./" if docs else ""
         values["CURRENT"] = ' aria-current="page"' if docs else ""
         values["ALTERNATES"] = "\n".join(f'<link rel="alternate" hreflang="{code}" href="{SITE}{path}{file}">'
                                          for code, path in [*((c, v[1]) for c, v in LANGS.items()), ("x-default", "")])
         values["SWITCH"] = "".join(
-            f'<a href="{base}{path}{name}.html" lang="{code}" hreflang="{code}" title="{label}"'
+            f'<a href="{(base + path or "./") if name == "index" else base + path + "docs.html"}" lang="{code}" hreflang="{code}" title="{label}"'
             f'{" aria-current=" + chr(34) + "true" + chr(34) if code == lang else ""}>{code.upper()}</a>'
             for code, (label, path, _) in LANGS.items())
         page = (WEB / f"{name}.src.html").read_text(encoding="utf-8")
         for _ in range(2):      # HEAD, TOP and FOOT contain {{variables}} in turn
             page = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], page)
         page = re.sub(r"\[\[(.+?)\]\]", lambda m: html.escape(tr(m[1], lang)), page)
+        page = page.replace("<!--SEO-->", seo(page, lang, f"{SITE}{folder}{file}", f"{SITE}img/{hero_name}", docs, version))
         if "/home/" in page:
             raise SystemExit(f"{folder}{name}.html contains a personal path (/home/…): fix the manual or clean_manual()")
         ids = set(re.findall(r'id="([^"]+)"', page))
@@ -153,6 +230,7 @@ def main() -> None:
     version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
     for lang in LANGS:
         build(lang, version)
+    write_llms(version)
 
 
 if __name__ == "__main__":

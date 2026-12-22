@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vektor OBD</string>
+    <string name="tab_connection">Connection</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_codes">Codes</string>
+    <string name="connect_usb">Connect vLinker FS (USB)</string>
+    <string name="connect_sim">Try the simulator</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="status_disconnected">Not connected</string>
+    <string name="status_connecting">Connecting… (the first protocol search can take 20 s)</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_error" formatted="true">Connection failed: %1$s</string>
+    <string name="no_usb_device">No compatible USB adapter found. Plug the vLinker FS into the phone with a USB OTG adapter or cable.</string>
+    <string name="usb_permission_denied">Android did not grant access to the USB adapter.</string>
+    <string name="help_connection">1. Plug the vLinker FS into the car\'s OBD-II port and into the phone with a USB OTG adapter.\n2. Turn the ignition ON or start the engine.\n3. Tap Connect and accept the USB permission.\n\nThe simulator shows a 3.5 L V6 with a vacuum leak, so you can try everything without a car.</string>
+    <string name="info_adapter">Adapter</string>
+    <string name="info_protocol">Protocol</string>
+    <string name="info_voltage">Battery</string>
+    <string name="info_vin">VIN</string>
+    <string name="info_pids">Supported PIDs</string>
+    <string name="simulated">simulated</string>
+    <string name="live_start">Start reading</string>
+    <string name="live_stop">Stop</string>
+    <string name="live_reset">Reset trims</string>
+    <string name="live_need_connection">Connect an adapter or the simulator first.</string>
+    <string name="chart_title" formatted="true">Total fuel trim (STFT + LTFT), last 60 s · guides at ±10 %</string>
+    <string name="bank1">Bank 1</string>
+    <string name="bank2">Bank 2</string>
+    <string name="total_trim">Total trim</string>
+    <string name="pattern_title">Fuel trim pattern</string>
+    <string name="pattern_insufficient">Not enough samples yet. Record at idle and while driving (at least a couple of minutes, engine above 80 °C).</string>
+    <string name="pattern_within" formatted="true">Within ±10 %: the mixture looks normal.</string>
+    <string name="pattern_vacuum">Lean at idle and better under load: typical of a vacuum leak after the MAF. Confirm with a smoke test.</string>
+    <string name="pattern_fuel">Leaner under load: check fuel pressure and the MAF reading.</string>
+    <string name="pattern_lean">Lean across the range: MAF, fuel pressure or a large leak. Measure before replacing parts.</string>
+    <string name="pattern_rich">Rich: the computer is removing fuel. Check injectors, fuel pressure and O2 sensors.</string>
+    <string name="pattern_detail" formatted="true">Bank %1$d: %2$+.1f %% at idle (%3$d samples) vs %4$+.1f %% under load (%5$d samples)</string>
+    <string name="pattern_note">A guide, not a final diagnosis.</string>
+    <string name="codes_read">Read codes</string>
+    <string name="codes_clear">Clear codes…</string>
+    <string name="codes_none">No codes stored.</string>
+    <string name="codes_engine_only">This list is engine and emissions (OBD-II). Airbag, ABS and tire-pressure codes live in their own modules: read them with the desktop app (Modules / DIDs).</string>
+    <string name="kind_stored">Stored</string>
+    <string name="kind_pending">Pending</string>
+    <string name="kind_permanent">Permanent</string>
+    <string name="mil_on" formatted="true">Check engine light ON · %1$d code(s)</string>
+    <string name="mil_off">Check engine light off</string>
+    <string name="monitors" formatted="true">Emission monitors: %1$d of %2$d complete</string>
+    <string name="no_description">No description in the local database</string>
+    <string name="manufacturer_code">Manufacturer code: its meaning depends on make, model and year.</string>
+    <string name="clear_title">Clear engine codes?</string>
+    <string name="clear_message">This turns off the check engine light and resets the emission monitors. Clear only after repairing: clearing first hides the evidence, and the car will not pass an inspection until it completes a drive cycle.\n\nDo it with the engine off and the ignition ON. If a code comes back right away, the fault is still there.</string>
+    <string name="clear_confirm">Clear</string>
+    <string name="cancel">Cancel</string>
+    <string name="cleared">Codes cleared. Reading them again…</string>
+    <string name="error_generic" formatted="true">Error: %1$s</string>
+    <string name="lost_connection" formatted="true">Connection lost: %1$s</string>
+    <string name="na">N/A</string>
+</resources>

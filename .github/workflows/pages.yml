@@ -37,7 +37,7 @@ jobs:
       - name: Collect only the public files
         run: |
           mkdir _site
-          cp -r web/index.html web/docs.html web/styles.css web/site.js web/img web/en web/pt _site/
+          cp -r web/index.html web/docs.html web/llms.txt web/styles.css web/site.js web/img web/en web/pt _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

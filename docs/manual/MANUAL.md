@@ -2,7 +2,7 @@
 
 **Idioma:** Español · [English](MANUAL.en.md) · [Português](MANUAL.pt.md)
 
-Vektor OBD convierte un adaptador **vLinker FS** y tu computadora con Ubuntu en un escáner de diagnóstico con gráficas en vivo, una "caja negra" de manejo y un copiloto de IA que razona con los datos medidos de tu auto.
+Vektor OBD convierte un adaptador **vLinker FS** y tu computadora (Windows 10/11, macOS con chip M o Ubuntu 24.04+) en un escáner de diagnóstico con gráficas en vivo, una "caja negra" de manejo y un copiloto de IA que razona con los datos medidos de tu auto.
 
 Las capturas de este manual se tomaron con el **simulador** incluido (un Honda Pilot 2019 V6 con mezcla pobre en ambos bancos), así que puedes reproducir todo sin auto.
 
@@ -38,10 +38,10 @@ Las capturas de este manual se tomaron con el **simulador** incluido (un Honda P
 **Lo que necesitas**
 
 - Un adaptador **vLinker FS** (USB) conectado al puerto OBD-II del auto (debajo del volante).
-- Ubuntu con la app instalada en `vektor-obd/.venv` (ver el README del proyecto).
+- La app instalada en Windows 10/11, macOS con chip M o Ubuntu 24.04+ (ver la [sección 2](#2-abrir-la-app)). Si prefieres el código fuente, el README explica cómo instalarlo.
 - Opcional: una API key de Claude, DeepSeek o Kimi para el copiloto de IA. Sin key, todo lo demás funciona.
 
-**Permisos del puerto USB (una sola vez)**
+**Sólo en Linux: permisos del puerto USB (una sola vez)**
 
 ```bash
 sudo usermod -aG dialout $USER
@@ -412,7 +412,7 @@ Cada viaje se clasifica como ciudad, carretera o mixto. Con 4 viajes o más, la 
 
 - **Idioma**: Español, Português o English. Cambia la interfaz, el idioma en que responde el copiloto de IA y el del reporte PDF. Pulsa **Reiniciar ahora** para aplicarlo. La línea de comandos sigue en español; también puedes abrir la app en otro idioma con `VEKTOR_LANG=en .venv/bin/vektor ui`.
 - **Conexión vLinker FS**: puerto (o **Detectar**), velocidad y **No consultar NHTSA** para trabajar sin internet. La lista de puertos también incluye los perfiles del **simulador**.
-- **Copiloto IA**: proveedor activo (Claude, DeepSeek o Kimi) y su API key. Las keys se guardan en el llavero seguro de Ubuntu, nunca en archivos. **Probar** verifica la key sin gastar tokens.
+- **Copiloto IA**: proveedor activo (Claude, DeepSeek o Kimi) y su API key. Las keys se guardan en el llavero seguro del sistema (Llavero de Ubuntu, Administrador de credenciales de Windows o Llavero de macOS), nunca en archivos. **Probar** verifica la key sin gastar tokens.
 - **Odómetro base**: si tu auto no reporta el odómetro, escribe la lectura del tablero y **Calibrar con el tablero**; la app lo estima desde ahí.
 - **Privacidad y alertas**: **Anonimizar VIN** (activado por defecto, oculta los últimos 6 dígitos ante la IA), la ventana del snapshot y los umbrales de alerta.
 - **Alerta ATF por encima de**: temperatura de la transmisión que dispara la alerta (si el perfil la lee). **Marcar la grabación automáticamente** pone una marca en cada alerta y código nuevo.
@@ -581,9 +581,10 @@ Cualquier comando acepta `--help`, por ejemplo `vektor chat --help`. En todos, `
 | Proveedor de IA | El snapshot: datos medidos, códigos y VIN **anonimizado** | Sólo cuando pides un análisis o haces una pregunta |
 | Proveedor de IA | Las fotos que adjuntas (sin EXIF ni GPS) | Sólo con la pregunta que las lleva, y sólo si ese modelo ve imágenes |
 
-- Las API keys viven en el llavero de Ubuntu.
+- Las API keys viven en el llavero del sistema.
+- Las rutas `~/.local/share/vektor-obd/` de esta sección son las de Linux. En Windows es `%LOCALAPPDATA%\vektor-obd\` y en macOS, `~/Library/Application Support/vektor-obd/`.
 - Con `--offline` (o **No consultar NHTSA**) no se consulta NHTSA.
-- **Sin internet la app funciona igual** con el auto y con todo lo guardado. Sólo pausan lo que sí necesita red: los **análisis con IA** (enviar, chips, «Snapshot + IA» y los botones «Analizar… con IA»), actualizar desde NHTSA, recalls NHTSA, descargar perfiles de OBDb, probar API keys y sincronizar la cola del copiloto. Esos botones se ven desactivados (borde punteado) y, si los pulsas, avisan «Conexión a internet requerida». La barra de estado muestra **● Sin internet**; lo que escribiste en el chat se queda en la caja. Al volver la red todo se habilita solo (se revisa cada 2 s) y la ficha de NHTSA y el perfil de OBDb se reanudan. Si una pregunta ya enviada se queda sin red a mitad de camino, va a la cola y se envía con **Sincronizar** (nunca sola, para que decidas cuándo gastar tokens). La IA simulada (`--mock-ai`) no se bloquea. La app lo sabe por NetworkManager, sin hacer ninguna petición.
+- **Sin internet la app funciona igual** con el auto y con todo lo guardado. Sólo pausan lo que sí necesita red: los **análisis con IA** (enviar, chips, «Snapshot + IA» y los botones «Analizar… con IA»), actualizar desde NHTSA, recalls NHTSA, descargar perfiles de OBDb, probar API keys y sincronizar la cola del copiloto. Esos botones se ven desactivados (borde punteado) y, si los pulsas, avisan «Conexión a internet requerida». La barra de estado muestra **● Sin internet**; lo que escribiste en el chat se queda en la caja. Al volver la red todo se habilita solo (se revisa cada 2 s) y la ficha de NHTSA y el perfil de OBDb se reanudan. Si una pregunta ya enviada se queda sin red a mitad de camino, va a la cola y se envía con **Sincronizar** (nunca sola, para que decidas cuándo gastar tokens). La IA simulada (`--mock-ai`) no se bloquea. La app lo sabe por el sistema operativo (en Ubuntu, NetworkManager), sin hacer ninguna petición.
 - La base de datos (sesiones, notas, conversaciones, casos) está en `~/.local/share/vektor-obd/vektor.db` y las fotos de los casos en `~/.local/share/vektor-obd/cases_media/`; no se suben a ningún lado.
 - Las **grabaciones del modo banco** (`~/.local/share/vektor-obd/bench/`) tienen el VIN y los códigos del auto; tampoco se suben.
 - Al descargar un perfil de OBDb, la app pregunta a la API de GitHub el último commit y el checksum del archivo. No se envía nada del auto: sólo el nombre del repositorio (por ejemplo `Hyundai-Elantra`).

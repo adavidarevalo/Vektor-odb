@@ -1,19 +1,19 @@
 {
-"Vektor OBD: diagnóstico OBD-II con copiloto de IA": [
-"Vektor OBD: OBD-II diagnostics with an AI copilot",
-"Vektor OBD: diagnóstico OBD-II com copiloto de IA"
+"Vektor OBD: diagnóstico OBD2 gratis para PC con IA": [
+"Vektor OBD: free OBD2 software for PC with an AI copilot",
+"Vektor OBD: diagnóstico OBD2 grátis para PC com IA"
 ],
-"App de escritorio gratuita para el adaptador vLinker FS: telemetría en vivo, códigos de todos los módulos y un copiloto de IA que razona con los datos medidos de tu auto.": [
-"Free desktop app for the vLinker FS adapter: live telemetry, codes from every module and an AI copilot that reasons from your car's measured data.",
-"App de desktop gratuito para o adaptador vLinker FS: telemetria ao vivo, códigos de todos os módulos e um copiloto de IA que raciocina com os dados medidos do seu carro."
+"App gratuita de diagnóstico OBD2 para Windows, Mac y Linux con vLinker FS: datos en vivo, códigos de airbag y ABS, y un copiloto de IA opcional.": [
+"Free OBD2 diagnostics for Windows, Mac and Linux with the vLinker FS: live data, airbag and ABS codes, and an optional AI copilot.",
+"App gratuito de diagnóstico OBD2 para Windows, Mac e Linux com vLinker FS: dados ao vivo, códigos de airbag e ABS e copiloto de IA opcional."
 ],
 "Licencia MIT · vLinker FS USB · ISO 15765-4": [
 "MIT license · vLinker FS USB · ISO 15765-4",
 "Licença MIT · vLinker FS USB · ISO 15765-4"
 ],
-"Telemetría OBD-II y copiloto de IA para encontrar la falla real": [
-"OBD-II telemetry and an AI copilot to find the real fault",
-"Telemetria OBD-II e copiloto de IA para encontrar a falha real"
+"Diagnóstico OBD2 en tu computadora, con evidencia medida": [
+"OBD2 diagnostics on your computer, backed by measured evidence",
+"Diagnóstico OBD2 no seu computador, com evidência medida"
 ],
 "Conecta tu vLinker FS y mira los sensores en vivo, lee los códigos de todos los módulos y pide un diagnóstico basado en lo que midió tu auto. La app es gratuita y funciona sin internet; la IA es opcional y usa tu propia API key.": [
 "Plug in your vLinker FS to watch live sensors, read codes from every module and get a diagnosis based on what your car measured. The app is free and works offline; the AI is optional and uses your own API key.",
@@ -159,9 +159,9 @@
 "Lean mixture · P0171 and P0174",
 "Mistura pobre · P0171 e P0174"
 ],
-"618 muestras · 59 s": [
-"618 samples · 59 s",
-"618 amostras · 59 s"
+"10.408 muestras · 180 s": [
+"10,408 samples · 180 s",
+"10.408 amostras · 180 s"
 ],
 "Causas probables": [
 "Likely causes",
@@ -183,9 +183,9 @@
 "Measured evidence:",
 "Evidência medida:"
 ],
-"el trim total del banco 1 va de +16,1 % en ralentí a +11,9 % con carga.": [
-"bank 1 total trim goes from +16.1% at idle to +11.9% under load.",
-"o trim total do banco 1 vai de +16,1 % em marcha lenta a +11,9 % com carga."
+"el trim total del banco 1 baja de +18,2 % en ralentí a +11,3 % con carga.": [
+"bank 1 total trim drops from +18.2% at idle to +11.3% under load.",
+"o trim total do banco 1 cai de +18,2 % em marcha lenta para +11,3 % com carga."
 ],
 "Prueba recomendada:": [
 "Recommended test:",
@@ -335,13 +335,13 @@
 "How to open it",
 "Como abrir"
 ],
-"Documentación de Vektor OBD": [
-"Vektor OBD documentation",
-"Documentação do Vektor OBD"
+"Manual de Vektor OBD: instalación y uso con vLinker FS": [
+"Vektor OBD manual: setup and use with the vLinker FS",
+"Manual do Vektor OBD: instalação e uso com vLinker FS"
 ],
-"Manual de Vektor OBD: instalación, telemetría, módulos, copiloto de IA, línea de comandos y solución de problemas.": [
-"Vektor OBD manual: installation, telemetry, modules, AI copilot, command line and troubleshooting.",
-"Manual do Vektor OBD: instalação, telemetria, módulos, copiloto de IA, linha de comando e solução de problemas."
+"Manual de Vektor OBD en Windows, Mac y Linux: instalación, datos en vivo, códigos de airbag y ABS, copiloto de IA y solución de problemas.": [
+"Vektor OBD manual for Windows, Mac and Linux: setup, live data, airbag and ABS codes, the AI copilot and troubleshooting.",
+"Manual do Vektor OBD no Windows, Mac e Linux: instalação, dados ao vivo, códigos de airbag e ABS, copiloto de IA e solução de problemas."
 ],
 "Contenido del manual": [
 "Manual contents",

@@ -2,7 +2,7 @@
 
 **Idioma:** [Español](MANUAL.md) · [English](MANUAL.en.md) · Português
 
-O Vektor OBD transforma um adaptador **vLinker FS** e o seu computador com Ubuntu num scanner de diagnóstico com gráficos ao vivo, uma "caixa-preta" de condução e um copiloto de IA que raciocina com os dados medidos no seu carro.
+O Vektor OBD transforma um adaptador **vLinker FS** e o seu computador (Windows 10/11, macOS com chip M ou Ubuntu 24.04+) num scanner de diagnóstico com gráficos ao vivo, uma "caixa-preta" de condução e um copiloto de IA que raciocina com os dados medidos no seu carro.
 
 As capturas deste manual foram feitas com o **simulador** incluído e a IA simulada (`--mock-ai`), então você pode reproduzir tudo sem carro. A IA simulada sempre responde em espanhol; o copiloto real responde no idioma escolhido em Configurações.
 
@@ -38,10 +38,10 @@ As capturas deste manual foram feitas com o **simulador** incluído e a IA simul
 **O que você precisa**
 
 - Um adaptador **vLinker FS** (USB) ligado à porta OBD-II do carro (embaixo do volante).
-- Ubuntu com o app instalado em `vektor-obd/.venv` (veja o README do projeto).
+- O app instalado no Windows 10/11, macOS com chip M ou Ubuntu 24.04+ (veja a [seção 2](#2-abrir-o-app)). Para usar o código-fonte, siga o README.
 - Opcional: uma chave de API do Claude, DeepSeek ou Kimi para o copiloto de IA. Sem chave, todo o resto funciona.
 
-**Permissões da porta USB (uma vez só)**
+**Só no Linux: permissões da porta USB (uma vez só)**
 
 ```bash
 sudo usermod -aG dialout $USER
@@ -414,7 +414,7 @@ Cada viagem é classificada como cidade, estrada ou mista. Com 4 viagens ou mais
 
 - **Idioma**: Español, Português ou English. Muda a interface, o idioma das respostas do copiloto de IA e o do relatório PDF. Clique em **Reiniciar agora** para aplicar. A linha de comando continua em espanhol; você também pode abrir o app em outro idioma com `VEKTOR_LANG=pt .venv/bin/vektor ui`.
 - **Conexão vLinker FS**: porta (ou **Detectar**), velocidade e **Não consultar a NHTSA** para trabalhar sem internet. A lista de portas também inclui os perfis do **simulador**.
-- **Copiloto IA**: provedor ativo (Claude, DeepSeek ou Kimi) e a chave de API dele. As chaves ficam no chaveiro seguro do Ubuntu, nunca em arquivos. **Testar** verifica a chave sem gastar tokens.
+- **Copiloto IA**: provedor ativo (Claude, DeepSeek ou Kimi) e a chave de API dele. As chaves ficam no chaveiro seguro do sistema (chaveiro do Ubuntu, Gerenciador de Credenciais do Windows ou Acesso às Chaves do macOS), nunca em arquivos. **Testar** verifica a chave sem gastar tokens.
 - **Hodômetro base**: se o seu carro não informa o hodômetro, digite a leitura do painel e clique em **Calibrar pelo painel**; o app estima a partir dali.
 - **Privacidade e alertas**: **Anonimizar o VIN** (ativado por padrão, oculta os 6 últimos dígitos para a IA), a janela do snapshot e os limites de alerta.
 - **Alerta de ATF acima de**: temperatura da transmissão que dispara o alerta (se o perfil a lê). **Marcar a gravação automaticamente** coloca uma marca em cada alerta e código novo.
@@ -577,9 +577,10 @@ Qualquer comando aceita `--help`, por exemplo `vektor chat --help`. Em todos, `v
 | Provedor de IA | O snapshot: dados medidos, códigos e VIN **anonimizado** | Só quando você pede uma análise ou faz uma pergunta |
 | Provedor de IA | As fotos que você anexa (sem EXIF nem GPS) | Só com a pergunta que as leva, e só se esse modelo vê imagens |
 
-- As chaves de API ficam no chaveiro do Ubuntu.
+- As chaves de API ficam no chaveiro do sistema.
+- Os caminhos `~/.local/share/vektor-obd/` desta seção são os do Linux. No Windows a pasta é `%LOCALAPPDATA%\vektor-obd\` e no macOS, `~/Library/Application Support/vektor-obd/`.
 - Com `--offline` (ou **Não consultar a NHTSA**) a NHTSA não é consultada.
-- **Sem internet o app funciona igual** com o carro e com tudo o que está salvo. Só pausa o que precisa de rede: as **análises com IA** (enviar, chips, «Snapshot + IA» e os botões «Analisar… com IA»), atualizar pelo NHTSA, recalls do NHTSA, baixar perfis do OBDb, testar API keys e sincronizar a fila do copiloto. Esses botões aparecem desativados (borda tracejada) e, se pressionados, avisam «Conexão à internet necessária». A barra de status mostra **● Sem internet**; o que você escreveu no chat fica na caixa. Quando a rede volta tudo se habilita sozinho (verificado a cada 2 s) e a ficha do NHTSA e o perfil do OBDb são retomados. Se uma pergunta já enviada perder a rede no meio do caminho, vai para a fila e é enviada com **Sincronizar** (nunca sozinha, para você decidir quando gastar tokens). A IA simulada (`--mock-ai`) não é bloqueada. O app sabe disso pelo NetworkManager, sem fazer nenhuma requisição.
+- **Sem internet o app funciona igual** com o carro e com tudo o que está salvo. Só pausa o que precisa de rede: as **análises com IA** (enviar, chips, «Snapshot + IA» e os botões «Analisar… com IA»), atualizar pelo NHTSA, recalls do NHTSA, baixar perfis do OBDb, testar API keys e sincronizar a fila do copiloto. Esses botões aparecem desativados (borda tracejada) e, se pressionados, avisam «Conexão à internet necessária». A barra de status mostra **● Sem internet**; o que você escreveu no chat fica na caixa. Quando a rede volta tudo se habilita sozinho (verificado a cada 2 s) e a ficha do NHTSA e o perfil do OBDb são retomados. Se uma pergunta já enviada perder a rede no meio do caminho, vai para a fila e é enviada com **Sincronizar** (nunca sozinha, para você decidir quando gastar tokens). A IA simulada (`--mock-ai`) não é bloqueada. O app sabe disso pelo sistema operacional (no Ubuntu, NetworkManager), sem fazer nenhuma requisição.
 - O banco de dados (sessões, notas, conversas, casos) fica em `~/.local/share/vektor-obd/vektor.db` e as fotos dos casos em `~/.local/share/vektor-obd/cases_media/`; não são enviados a lugar nenhum.
 - As **gravações do modo bancada** (`~/.local/share/vektor-obd/bench/`) têm o VIN e os códigos do carro; também não são enviadas.
 - Ao baixar um perfil do OBDb, o app pergunta à API do GitHub o último commit e o checksum do arquivo. Nada do carro é enviado: só o nome do repositório (por exemplo `Hyundai-Elantra`).
