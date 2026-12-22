@@ -1,25 +1,25 @@
-# Vektor OBD para Android
+# Vektor OBD for Android
 
-App nativa en Kotlin (sin Compose ni AndroidX: sólo el framework de Android y kotlinx-coroutines).
-Funciona sin internet y es de sólo lectura, salvo el botón "Borrar códigos", que pide confirmación.
+Native Kotlin app (no Compose or AndroidX: only the Android framework and kotlinx-coroutines).
+It works offline and is read-only, except for the "Clear codes" button, which asks for confirmation first.
 
-## Qué hace
+## What it does
 
-- **Conexión**: vLinker FS USB por cable/adaptador **USB OTG**, o el simulador (SUV V6 con fuga de vacío y sedán I4).
-  Muestra adaptador, protocolo, voltaje de batería, VIN y PIDs soportados.
-- **En vivo**: RPM, velocidad, temperatura, batería, carga, MAF y trim total por banco (STFT + LTFT),
-  gráfica de los últimos 60 s con guías en ±10 % y el mismo clasificador de patrón de fuel trims que el escritorio
-  (fuga de vacío, entrega de combustible, pobre/rica general).
-- **Códigos**: guardados (03), pendientes (07) y permanentes (0A), luz MIL, monitores de emisión, y borrado (04)
-  con advertencia.
-- Español, inglés y portugués (según el idioma del teléfono).
+- **Connection**: vLinker FS USB through a **USB OTG** cable or adapter, or the simulator (a V6 SUV with a vacuum leak
+  and an I4 sedan). Shows the adapter, protocol, battery voltage, VIN and supported PIDs.
+- **Live**: RPM, speed, coolant temperature, battery, load, MAF and total fuel trim per bank (STFT + LTFT), a chart of
+  the last 60 s with guides at ±10 %, and the same fuel trim pattern classifier as the desktop app (vacuum leak, fuel
+  delivery, lean or rich overall).
+- **Codes**: stored (mode 03), pending (07) and permanent (0A) codes, the check engine light, emission monitors, and
+  clearing (mode 04) behind a warning.
+- English, Spanish and Portuguese, following the phone's language.
 
-El protocolo ELM327, el parser ISO-TP, los decodificadores y el simulador son un port de `src/obd/` en
+The ELM327 protocol, the ISO-TP parser, the decoders and the simulator are a port of `src/obd/`, in
 `app/src/main/java/io/github/adavidarevalo/vektorobd/obd/`.
 
-## Compilar
+## Build
 
-Requiere el SDK de Android (plataforma 35) y JDK 17:
+Needs the Android SDK (platform 35) and JDK 17:
 
 ```bash
 cd android
@@ -28,17 +28,16 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ./gradlew assembleDebug testDebugUnitTest
 ```
 
-El APK queda en `app/build/outputs/apk/debug/app-debug.apk`. Para instalarlo: `adb install -r` ese archivo.
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install -r` and that file.
 
-Descripciones de códigos (opcional): `python3 android/tools/make_dtc_asset.py` genera
-`app/src/main/assets/dtc_titles.tsv` (9.533 títulos en inglés de OBDex, CC0) desde `data/obdex/all.min.json`.
-No se versiona; sin él la app usa sólo su tabla corta en español.
+Code descriptions (optional): `python3 android/tools/make_dtc_asset.py` writes `app/src/main/assets/dtc_titles.tsv`
+(9,533 English titles from OBDex, CC0) from `data/obdex/all.min.json`. It is not versioned; without it the app only
+has its short built-in table.
 
-## Limitaciones de esta primera versión
+## Limitations of this first version
 
-- **USB sin probar en hardware real.** Soporta los chips FTDI (FT232R/FT230X), Silicon Labs CP210x y CDC-ACM a
-  115200 baudios. CH340 y PL2303 todavía no. El teléfono debe tener USB host (OTG).
-- Probada en el emulador Android 13 sólo con el simulador.
-- Sin copiloto de IA, sin grabación de sesiones, sin escaneo de módulos (airbag, ABS, TPMS) ni consola:
-  eso sigue en la app de escritorio.
-- APK de depuración sin firmar para tienda.
+- **USB is untested on real hardware.** It supports FTDI (FT232R/FT230X), Silicon Labs CP210x and CDC-ACM chips at
+  115200 baud. CH340 and PL2303 are not supported yet. The phone needs USB host (OTG) support.
+- Tested only on the Android 13 emulator, with the simulator.
+- No AI copilot, session recording, module scan (airbag, ABS, TPMS) or console: those stay in the desktop app.
+- Debug APK, not signed for a store.

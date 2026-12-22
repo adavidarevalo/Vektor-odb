@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Generates the website in Spanish (web/), English (web/en/) and Portuguese (web/pt/) from the templates and manuals.
+"""Generates the website in English (web/), Spanish (web/es/) and Portuguese (web/pt/) from the templates and manuals.
+
+The English site used to live in web/en/: that folder now only holds redirects to the root, so old links keep working.
 
     .venv/bin/python web/build.py
 
@@ -28,7 +30,7 @@ MANUAL = ROOT / "docs" / "manual"
 REPO = "https://github.com/adavidarevalo/Vektor-odb"
 
 SITE = "https://adavidarevalo.github.io/Vektor-odb/"
-LANGS = {"es": ("Español", "", "MANUAL.md"), "en": ("English", "en/", "MANUAL.en.md"), "pt": ("Português", "pt/", "MANUAL.pt.md")}
+LANGS = {"en": ("English", "", "MANUAL.en.md"), "es": ("Español", "es/", "MANUAL.md"), "pt": ("Português", "pt/", "MANUAL.pt.md")}
 CATALOG: dict[str, list[str]] = json.loads((WEB / "i18n.json").read_text(encoding="utf-8"))
 JS_TEXTS = ("La primera versión pública aún no está publicada.", "Ver Releases en GitHub", "Windows, macOS con chip M y Linux",
             "macOS, chip M", "Copiar", "Copiado", "No se pudo")
@@ -160,8 +162,8 @@ Key facts:
 - Version {version}, MIT license, Python 3.11+ and PySide6.
 
 ## Main pages
-- [Home]({site}en/): features, specifications and download
-- [User manual]({site}en/docs.html): installation and every screen
+- [Home]({site}): features, specifications and download
+- [User manual]({site}docs.html): installation and every screen
 - [Releases]({repo}/releases): installers and SHA-256 checksums
 - [Source code]({repo})
 
@@ -169,7 +171,7 @@ Key facts:
 {topics}
 
 ## Optional
-- [Inicio en español]({site}) · [Manual en español]({site}docs.html)
+- [Inicio en español]({site}es/) · [Manual en español]({site}es/docs.html)
 - [Início em português]({site}pt/) · [Manual em português]({site}pt/docs.html)
 """
 LLMS_TOPICS = ("2. ", "8.1 ", "11. ", "14. ", "17. ", "18. ")
@@ -178,12 +180,36 @@ LLMS_TOPICS = ("2. ", "8.1 ", "11. ", "14. ", "17. ", "18. ")
 def write_llms(version: str) -> None:
     """llms.txt (English, for AI agents): the summary and topic links come from the English pages, so they stay current."""
     _, toc = render_manual("en")
-    topics = "\n".join(f"- [{t.split(' ', 1)[1]}]({SITE}en/docs.html#{a})" for _, a, t in toc if t.startswith(LLMS_TOPICS))
-    page = (WEB / "en" / "index.html").read_text(encoding="utf-8")
+    topics = "\n".join(f"- [{t.split(' ', 1)[1]}]({SITE}docs.html#{a})" for _, a, t in toc if t.startswith(LLMS_TOPICS))
+    page = (WEB / LANGS["en"][1] / "index.html").read_text(encoding="utf-8")
     summary = html.unescape(re.search(r'<meta name="description" content="(.*?)">', page)[1])
     (WEB / "llms.txt").write_text(LLMS.format(summary=summary, version=version, site=SITE, repo=REPO, topics=topics),
                                   encoding="utf-8")
     print("web/llms.txt")
+
+
+REDIRECT = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vektor OBD</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{url}">
+<meta http-equiv="refresh" content="0; url={target}">
+<script>location.replace("{target}" + location.hash)</script>
+</head>
+<body><p>The English site moved to <a href="{target}">{url}</a>.</p></body>
+</html>
+"""
+
+
+def write_old_english_redirects() -> None:
+    """web/en/ was the English site before English became the root: send old links (and their #anchors) there."""
+    (WEB / "en").mkdir(exist_ok=True)
+    for name, file in (("index", ""), ("docs", "docs.html")):
+        (WEB / "en" / f"{name}.html").write_text(REDIRECT.format(url=f"{SITE}{file}", target=f"../{file or './'}"),
+                                                encoding="utf-8")
+    print("web/en/index.html, web/en/docs.html  (redirects)")
 
 
 def build(lang: str, version: str) -> None:
@@ -231,6 +257,7 @@ def main() -> None:
     for lang in LANGS:
         build(lang, version)
     write_llms(version)
+    write_old_english_redirects()
 
 
 if __name__ == "__main__":

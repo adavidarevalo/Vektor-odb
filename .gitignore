@@ -63,6 +63,7 @@ web/index.html
 web/docs.html
 web/llms.txt
 web/en/
+web/es/
 web/pt/
 web/img/*
 !web/img/hero*.webp

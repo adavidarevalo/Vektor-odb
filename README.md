@@ -1,73 +1,75 @@
-# Vektor OBD — Fases 1 a 5
+# Vektor OBD — Phases 1 to 5
 
-> **Manual de uso con capturas:** [docs/manual/MANUAL.md](docs/manual/MANUAL.md)
+> **User manual with screenshots:** [docs/manual/MANUAL.en.md](docs/manual/MANUAL.en.md)
+> (also in [Spanish](docs/manual/MANUAL.md) and [Portuguese](docs/manual/MANUAL.pt.md)) ·
+> **Android app:** [android/README.md](android/README.md)
 
 <p align="center"><img src="assets/vektor-obd-logo.svg" alt="Vektor OBD — Telemetry // AI" height="80"></p>
 
-Núcleo de comunicación OBD-II para el adaptador **vLinker FS USB** en Ubuntu: capa serial propia
-(sin librerías OBD opacas), inicialización ELM327, ensamblado ISO-TP (CAN 11/29 bits), descubrimiento
-dinámico de PIDs, VIN + NHTSA vPIC con caché offline, odómetro en cascada, diagnóstico (DTC, readiness,
-freeze frame), registro de telemetría en SQLite y API key opcional de Claude.
-La Fase 4 agrega DIDs extendidos por perfil, monitor CAN, base de conocimiento por vehículo y
-comparación de sesiones antes/después. La Fase 5 (al final) integra el icono/logo oficiales, el
-lanzador de Ubuntu y un copiloto multi-proveedor: **Claude, DeepSeek o Kimi**.
+OBD-II communication core for the **vLinker FS USB** adapter on Ubuntu: its own serial layer
+(no opaque OBD libraries), ELM327 initialization, ISO-TP assembly (11/29-bit CAN), dynamic PID
+discovery, VIN + NHTSA vPIC with an offline cache, a cascading odometer, diagnostics (DTCs, readiness,
+freeze frame), telemetry logging to SQLite and an optional Claude API key.
+Phase 4 adds extended DIDs per profile, a CAN monitor, a per-vehicle knowledge base and
+before/after session comparison. Phase 5 (at the end) brings the official icon/logo, the
+Ubuntu launcher and a multi-provider copilot: **Claude, DeepSeek or Kimi**.
 
-## Árbol de archivos
+## File tree
 
 ```
 vektor-obd/
 ├── pyproject.toml
 ├── requirements.txt
 ├── README.md
-└── src/                         # se instala como el paquete `vektor_obd`
+└── src/                         # installed as the `vektor_obd` package
     ├── __init__.py
     ├── __main__.py              # python -m src  /  python -m vektor_obd
-    ├── config.py                # baudrate (115200), timeouts, intervalos del logger, ruta SQLite
+    ├── config.py                # baud rate (115200), timeouts, logger intervals, SQLite path
     ├── cli.py                   # scan, info, pids, dtcs, monitor, odometer, config, ports, sessions
     ├── models/
     │   ├── diagnostics.py       # DerivedMetrics, TelemetrySnapshot, DiagnosticCard, ChatMessage, OfflinePromptJob
     │   ├── vehicle.py           # ProtocolInfo, ECUCapabilities, VehicleProfile, OdometerReading
     │   └── telemetry.py         # PIDReading, DTCCode, FreezeFrame, ReadinessStatus, SessionRecord
     ├── obd/
-    │   ├── transport.py         # pyserial thread-safe, prompt '>', detección de puertos, errores dialout/brltty
-    │   ├── mock_transport.py    # simulador vLinker FS + perfiles sedan-i4-map y suv-v6-maf
+    │   ├── transport.py         # thread-safe pyserial, '>' prompt, port detection, dialout/brltty errors
+    │   ├── mock_transport.py    # vLinker FS simulator + sedan-i4-map and suv-v6-maf profiles
     │   ├── protocol.py          # ELM327: ATZ/ATE0/ATL0/ATS1/ATH1/ATSP0/ATRV/ATDP + parser + ISO-TP
-    │   ├── discovery.py         # cadena de bitmaps 0100→01C0 + 0900, lectura de VIN
-    │   └── decoders.py          # Mode 01/02/03/07/0A/09, readiness, VIN (con dígito verificador)
-    ├── analytics/               # Fase 2
-    │   ├── derived_metrics.py   # fuel trims ralentí vs. carga, voltajes, térmico, lazo, min/max/avg/p95
-    │   └── snapshot_builder.py  # TelemetrySnapshot compacto (VIN anonimizado, PIDs soportados vs. faltantes)
-    ├── ai/                      # Fase 2
-    │   ├── prompts.py           # system prompt de diagnóstico + JSON Schema de DiagnosticCard
-    │   ├── claude_client.py     # Claude con streaming, historial en SQLite, modo --mock-ai
-    │   └── offline_queue.py     # cola persistente de consultas hechas sin internet
+    │   ├── discovery.py         # 0100→01C0 bitmap chain + 0900, VIN reading
+    │   └── decoders.py          # Mode 01/02/03/07/0A/09, readiness, VIN (with check digit)
+    ├── analytics/               # Phase 2
+    │   ├── derived_metrics.py   # fuel trims idle vs. load, voltages, thermal, loop, min/max/avg/p95
+    │   └── snapshot_builder.py  # compact TelemetrySnapshot (anonymized VIN, supported vs. missing PIDs)
+    ├── ai/                      # Phase 2
+    │   ├── prompts.py           # diagnostic system prompt + DiagnosticCard JSON Schema
+    │   ├── claude_client.py     # Claude with streaming, history in SQLite, --mock-ai mode
+    │   └── offline_queue.py     # persistent queue of questions asked without internet
     ├── services/
-    │   ├── settings_service.py  # anthropic_api_key: keyring → fallback SQLite; is_ai_enabled()
+    │   ├── settings_service.py  # anthropic_api_key: keyring → SQLite fallback; is_ai_enabled()
     │   ├── vin_decoder.py       # NHTSA vPIC + vin_cache
-    │   ├── odometer.py          # 01A6 → estimado (0131 + base calibrada, re-anclaje tras borrado)
-    │   ├── diagnostics.py       # readiness, DTCs de todas las ECUs, freeze frame
-    │   └── session_logger.py    # hilo de muestreo + hilo escritor con Queue, modos parked/driving
+    │   ├── odometer.py          # 01A6 → estimate (0131 + calibrated base, re-anchored after clearing)
+    │   ├── diagnostics.py       # readiness, DTCs from every ECU, freeze frame
+    │   └── session_logger.py    # sampling thread + writer thread with a Queue, parked/driving modes
     └── storage/
-        └── database.py          # esquema SQLite (WAL) y repositorio thread-safe
+        └── database.py          # SQLite schema (WAL) and thread-safe repository
 ```
 
-## Esquema SQLite
+## SQLite schema
 
-| Tabla | Columnas principales | Uso |
+| Table | Main columns | Use |
 |---|---|---|
-| `settings` | `key` PK, `value`, `updated_at` | Ajustes; fallback de `anthropic_api_key` si no hay keyring |
-| `vehicles` | `vin` PK, `year`, `make`, `model`, `trim`, `displacement_l`, `cylinders`, `fuel_type`, `protocol`, `supported_pids_json`, `odometer_base_km`, `last_distance_since_clear_km` | Perfil por VIN y capacidades descubiertas |
-| `vin_cache` | `vin` PK, `decoded_json`, `raw_json`, `error_code`, `fetched_at` | Respuesta NHTSA: identificación 100% offline tras la primera vez |
-| `sessions` | `id` PK, `vin` FK, `mode` (`parked`/`driving`), `started_at`, `ended_at`, `end_reason`, `sample_count`, `protocol`, `adapter_voltage` | Una fila por grabación |
-| `telemetry_samples` | `id` PK, `session_id` FK, `ts`, `key` (`010C`, `ATRV`…), `name`, `value`, `unit` | Formato largo, índice `(session_id, key, ts)` |
-| `dtc_events` | `id` PK, `session_id` FK, `vin` FK, `ts`, `code`, `kind` (`stored`/`pending`/`permanent`), `description`, `ecu`, `mil_on` | Historial de códigos |
+| `settings` | `key` PK, `value`, `updated_at` | Settings; fallback for `anthropic_api_key` when there is no keyring |
+| `vehicles` | `vin` PK, `year`, `make`, `model`, `trim`, `displacement_l`, `cylinders`, `fuel_type`, `protocol`, `supported_pids_json`, `odometer_base_km`, `last_distance_since_clear_km` | Profile per VIN and discovered capabilities |
+| `vin_cache` | `vin` PK, `decoded_json`, `raw_json`, `error_code`, `fetched_at` | NHTSA response: 100% offline identification after the first time |
+| `sessions` | `id` PK, `vin` FK, `mode` (`parked`/`driving`), `started_at`, `ended_at`, `end_reason`, `sample_count`, `protocol`, `adapter_voltage` | One row per recording |
+| `telemetry_samples` | `id` PK, `session_id` FK, `ts`, `key` (`010C`, `ATRV`…), `name`, `value`, `unit` | Long format, index `(session_id, key, ts)` |
+| `dtc_events` | `id` PK, `session_id` FK, `vin` FK, `ts`, `code`, `kind` (`stored`/`pending`/`permanent`), `description`, `ecu`, `mil_on` | Code history |
 
-`end_reason` puede ser `user`, `duration`, `engine_off`, `ecu_unreachable`, `usb_disconnected`,
-`transport_error`, `error` o `interrupted` (sesiones huérfanas que se cierran al siguiente arranque).
+`end_reason` can be `user`, `duration`, `engine_off`, `ecu_unreachable`, `usb_disconnected`,
+`transport_error`, `error` or `interrupted` (orphaned sessions closed on the next start).
 
-La base vive en `~/.local/share/vektor-obd/vektor.db` (permisos `0600`). Se cambia con `--db` o `VEKTOR_DB`.
+The database lives in `~/.local/share/vektor-obd/vektor.db` (permissions `0600`). Change it with `--db` or `VEKTOR_DB`.
 
-## Instalación
+## Installation
 
 ```bash
 cd vektor-obd
@@ -75,72 +77,71 @@ python3 -m venv .venv
 .venv/bin/pip install -e .
 ```
 
-Eso deja el comando `.venv/bin/vektor-obd`. Sin instalar, también funciona `python -m src <comando>`
-desde la raíz del repo (con las dependencias de `requirements.txt` instaladas).
+That provides the `.venv/bin/vektor-obd` command. Without installing, `python -m src <command>` also works
+from the repo root (with the dependencies from `requirements.txt` installed).
 
-## Instaladores para Linux, Windows y macOS
+## Installers for Linux, Windows and macOS
 
-Los instaladores incluyen Python, Qt y los datos públicos (OBDex y TSBs de NHTSA): quien los usa no
-necesita instalar nada más.
+The installers bundle Python, Qt and the public data (OBDex and NHTSA TSBs): users don't need to
+install anything else.
 
-| Sistema | Archivo | Se genera con |
+| System | File | Built with |
 |---|---|---|
-| Linux (Ubuntu 24.04+) | `vektor-obd_<versión>_amd64.deb` | `packaging/build_deb.sh` |
-| Windows 10/11 x64 | `vektor-obd-<versión>-windows-x64-setup.exe` | `packaging/build_windows.ps1` (Inno Setup 6) |
-| macOS (Apple Silicon) | `vektor-obd-<versión>-macos-arm64.dmg` | `packaging/build_macos.sh` |
+| Linux (Ubuntu 24.04+) | `vektor-obd_<version>_amd64.deb` | `packaging/build_deb.sh` |
+| Windows 10/11 x64 | `vektor-obd-<version>-windows-x64-setup.exe` | `packaging/build_windows.ps1` (Inno Setup 6) |
+| macOS (Apple Silicon) | `vektor-obd-<version>-macos-arm64.dmg` | `packaging/build_macos.sh` |
 
-Cada script sólo funciona en su propio sistema (PyInstaller no compila para otro). Por eso los tres se
-construyen en **GitHub Actions** (`.github/workflows/build.yml`):
+Each script only works on its own system (PyInstaller does not cross-compile). That is why all three are
+built on **GitHub Actions** (`.github/workflows/build.yml`):
 
-1. Sube el proyecto a un repositorio de GitHub (puede ser privado).
-2. **Prueba:** pestaña *Actions* → *Installers* → *Run workflow*. Al terminar, los tres instaladores
-   aparecen como artefactos de esa ejecución.
-3. **Publicar una versión:** sube `version` en `pyproject.toml`, haz commit y empuja una etiqueta igual:
-   `git tag v0.2.0 && git push origin main v0.2.0`. Se crea un *Release* con los tres instaladores y
-   `SHA256SUMS.txt`; el enlace de descarga es la página de Releases del repositorio.
+1. Push the project to a GitHub repository (it can be private).
+2. **Test run:** *Actions* tab → *Installers* → *Run workflow*. When it finishes, the three installers
+   appear as artifacts of that run.
+3. **Publish a version:** bump `version` in `pyproject.toml`, commit and push a matching tag:
+   `git tag v0.2.0 && git push origin main v0.2.0`. This creates a *Release* with the three installers and
+   `SHA256SUMS.txt`; the download link is the repository's Releases page.
 
-La carpeta `data/` no se versiona (los `.zip` y `all.min.json` pesan ~100 MB): la workflow los descarga de
-OBDex y NHTSA antes de construir y los guarda en caché. En cada sistema la workflow también corre las pruebas; en Windows y macOS informan pero no frenan el
-instalador (revisa el paso «Pruebas» si sale en amarillo).
+The `data/` folder is not versioned (the `.zip` files and `all.min.json` weigh ~100 MB): the workflow downloads
+them from OBDex and NHTSA before building and caches them. On each system the workflow also runs the tests; on
+Windows and macOS they report but don't block the installer (check the "Tests" step if it shows yellow).
 
-Para construir sólo el de Linux en esta máquina:
+To build only the Linux one on this machine:
 
 ```bash
-.venv/bin/pip install pyinstaller pillow   # una sola vez
-packaging/build_deb.sh                     # → dist/vektor-obd_<versión>_amd64.deb (~165 MB)
+.venv/bin/pip install pyinstaller pillow   # once
+packaging/build_deb.sh                     # → dist/vektor-obd_<version>_amd64.deb (~165 MB)
 ```
 
-Detalles:
-- Archivos: `packaging/entry.py` (sin argumentos abre la ventana), `packaging/vektor-obd.spec` (PyInstaller,
-  modo carpeta, común a los tres), `packaging/make_icons.py` y `packaging/windows/vektor-obd.iss`.
-  Lo generado queda en `build/` y `dist/` (ignorados por git).
-- **Linux:** instala en `/opt/vektor-obd`, los comandos `vektor-obd` y `vektor` en `/usr/bin` y el icono del
-  menú. Construido en Ubuntu 24.04, funciona en Ubuntu 24.04 o más nuevo (y Mint 22, Pop!_OS 24.04…).
-- **Windows:** se instala por usuario sin pedir administrador; crea el acceso en el menú Inicio (y en el
-  escritorio si se marca). Además de la ventana trae `vektor.exe` para usar la CLI desde una terminal.
-  El puerto del vLinker aparece como `COM3`, `COM4`…; si no aparece, falta el driver del chip USB-serie.
-- **macOS:** arrastra *Vektor OBD* a *Aplicaciones*. El puerto es `/dev/cu.usbserial-…`. Sólo Apple Silicon
-  (M1 o posterior); para Mac con Intel hay que construirlo en un Mac con Intel.
-- **Sin firma digital:** Windows muestra «Windows protegió su PC» (*Más información → Ejecutar de todas
-  formas*) y macOS no deja abrirla la primera vez (*Configuración del Sistema → Privacidad y seguridad →
-  Abrir igualmente*). Quitar esos avisos requiere un certificado de firma de código de Windows y la cuenta de
-  desarrollador de Apple (99 USD/año).
-- **Datos del usuario** (base de datos, fotos, perfiles), que desinstalar no borra:
-  Linux `~/.local/share/vektor-obd` y `~/.config/vektor-obd`; Windows `%LOCALAPPDATA%\vektor-obd` y
+Details:
+- Files: `packaging/entry.py` (with no arguments it opens the window), `packaging/vektor-obd.spec` (PyInstaller,
+  folder mode, shared by all three), `packaging/make_icons.py` and `packaging/windows/vektor-obd.iss`.
+  The output goes to `build/` and `dist/` (ignored by git).
+- **Linux:** installs into `/opt/vektor-obd`, the `vektor-obd` and `vektor` commands into `/usr/bin`, and the menu
+  icon. Built on Ubuntu 24.04, it works on Ubuntu 24.04 or newer (and Mint 22, Pop!_OS 24.04…).
+- **Windows:** installs per user without asking for administrator rights; creates the Start menu shortcut (and a
+  desktop one if ticked). Besides the window it ships `vektor.exe` to use the CLI from a terminal.
+  The vLinker port shows up as `COM3`, `COM4`…; if it doesn't, the USB-serial chip driver is missing.
+- **macOS:** drag *Vektor OBD* into *Applications*. The port is `/dev/cu.usbserial-…`. Apple Silicon only
+  (M1 or later); for an Intel Mac it has to be built on an Intel Mac.
+- **Not code-signed:** Windows shows "Windows protected your PC" (*More info → Run anyway*) and macOS won't
+  open it the first time (*System Settings → Privacy & Security → Open Anyway*). Removing those warnings
+  requires a Windows code-signing certificate and an Apple developer account (USD 99/year).
+- **User data** (database, photos, profiles), which uninstalling does not delete:
+  Linux `~/.local/share/vektor-obd` and `~/.config/vektor-obd`; Windows `%LOCALAPPDATA%\vektor-obd` and
   `%APPDATA%\vektor-obd`; macOS `~/Library/Application Support/vektor-obd`.
 
-## Configuración en Ubuntu
+## Ubuntu setup
 
-**1. Permisos del puerto serie (grupo `dialout`).**
+**1. Serial port permissions (`dialout` group).**
 
 ```bash
 sudo usermod -aG dialout $USER
 ```
 
-Cierra sesión y vuelve a entrar. Comprueba con `groups` que aparece `dialout`.
+Log out and back in. Check with `groups` that `dialout` is listed.
 
-**2. brltty.** En Ubuntu, el servicio de lectores braille captura adaptadores USB-serie y el
-`/dev/ttyUSB0` aparece y desaparece. Si no usas un lector braille:
+**2. brltty.** On Ubuntu, the braille display service grabs USB-serial adapters and
+`/dev/ttyUSB0` appears and disappears. If you don't use a braille display:
 
 ```bash
 sudo systemctl mask brltty-udev.service
@@ -150,8 +151,8 @@ sudo systemctl mask brltty-udev.service
 sudo apt remove brltty
 ```
 
-**3. Regla udev opcional para tener `/dev/vlinker`.** Busca el VID/PID con `lsusb`
-(FTDI suele ser `0403:6001`; si es CH340, `1a86:7523`) y crea `/etc/udev/rules.d/99-vlinker.rules`:
+**3. Optional udev rule to get `/dev/vlinker`.** Find the VID/PID with `lsusb`
+(FTDI is usually `0403:6001`; CH340 is `1a86:7523`) and create `/etc/udev/rules.d/99-vlinker.rules`:
 
 ```
 SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", SYMLINK+="vlinker", MODE="0660", GROUP="dialout"
@@ -161,14 +162,14 @@ SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="6001", SYMLINK+="v
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
-Vektor OBD detecta los puertos en este orden: `/dev/vlinker` → `/dev/serial/by-id/*vlinker*` →
-puentes USB conocidos → `/dev/ttyUSB*` → `/dev/ttyACM*`. Para forzar uno, usa `--port`.
+Vektor OBD looks for ports in this order: `/dev/vlinker` → `/dev/serial/by-id/*vlinker*` →
+known USB bridges → `/dev/ttyUSB*` → `/dev/ttyACM*`. To force one, use `--port`.
 
-## Comandos de prueba con el simulador (`--mock`)
+## Test commands with the simulator (`--mock`)
 
-Perfiles: `sedan-i4-map` (por defecto: I4 2.0 con MAP, CAN 11-bit, sin 01A6, sin DTCs) y
-`suv-v6-maf` (V6 3.5 con MAF, Banco 1/2, temperatura de aceite, 01A6, CAN 29-bit con dos ECUs,
-MIL encendida con P0171/P0174, P0442 pendiente y freeze frame).
+Profiles: `sedan-i4-map` (default: 2.0 I4 with MAP, 11-bit CAN, no 01A6, no DTCs) and
+`suv-v6-maf` (3.5 V6 with MAF, Bank 1/2, oil temperature, 01A6, 29-bit CAN with two ECUs,
+MIL on with P0171/P0174, P0442 pending and a freeze frame).
 
 ```bash
 vektor-obd scan --mock
@@ -198,7 +199,7 @@ vektor-obd odometer --mock --calibrate 61500
 vektor-obd monitor --mock suv-v6-maf --mode driving --duration 30
 ```
 
-Simular que se desconecta el USB o se apaga el motor a los 10 s (la sesión se cierra sin errores):
+Simulate the USB being unplugged or the engine turning off after 10 s (the session closes without errors):
 
 ```bash
 vektor-obd monitor --mock --mode driving --mock-fault usb --mock-fault-after 10
@@ -212,9 +213,9 @@ vektor-obd monitor --mock suv-v6-maf --mode parked --mock-fault engine-off --moc
 vektor-obd sessions
 ```
 
-## Comandos con el vLinker FS real
+## Commands with the real vLinker FS
 
-Con la llave en ON (o el motor encendido):
+With the ignition ON (or the engine running):
 
 ```bash
 vektor-obd ports
@@ -236,16 +237,16 @@ vektor-obd dtcs
 vektor-obd monitor --mode driving
 ```
 
-`-v` muestra cada intercambio serial (`TX 010C RX '7E8 04 41 0C 1A F8'`), útil para revisar
-problemas con una ECU concreta. Sin conexión a internet, `--offline` usa sólo la caché de VIN.
+`-v` shows every serial exchange (`TX 010C RX '7E8 04 41 0C 1A F8'`), useful to look into
+problems with a specific ECU. Without an internet connection, `--offline` uses only the VIN cache.
 
-## API key de Claude (opcional)
+## Claude API key (optional)
 
 ```bash
 vektor-obd config --set-claude-key
 ```
 
-(pide la key sin mostrarla en pantalla)
+(asks for the key without showing it on screen)
 
 ```bash
 vektor-obd config --status
@@ -255,48 +256,48 @@ vektor-obd config --status
 vektor-obd config --clear-claude-key
 ```
 
-Se guarda en el keyring del sistema (Secret Service / GNOME Keyring). Si no hay ningún backend
-disponible (SSH, servidor sin interfaz gráfica), se guarda en la tabla `settings` de SQLite, en un
-archivo con permisos `0600`. Sin key, `SettingsService.is_ai_enabled()` devuelve `False` y nada de
-la parte OBD-II depende de ella.
+It is stored in the system keyring (Secret Service / GNOME Keyring). If no backend is
+available (SSH, a headless server), it is stored in the SQLite `settings` table, in a
+file with `0600` permissions. Without a key, `SettingsService.is_ai_enabled()` returns `False` and nothing in
+the OBD-II side depends on it.
 
-## Notas de diseño
+## Design notes
 
-- El intérprete trabaja siempre con `ATH1` y `ATS1` para identificar la ECU que responde
-  (`7E8`, `7E9`, `18DAF110`…) y ver el PCI ISO-TP. El parser también entiende el formato sin
-  cabeceras (`014` / `0:` / `1:`) y los protocolos anteriores a CAN (J1850 / ISO 9141 / KWP).
-- La cadena de bitmaps sigue hasta `01C0`: `01A0` hace falta para descubrir el odómetro (`01A6`).
-- `monitor` sólo consulta los PIDs que anunció el vehículo. Si un PID da `NO DATA` 3 veces seguidas mientras
-  los demás sí responden, se deja de consultar. Si fallan 4 ciclos completos, la sesión se cierra
-  como `engine_off`.
+- The interpreter always runs with `ATH1` and `ATS1` to identify the responding ECU
+  (`7E8`, `7E9`, `18DAF110`…) and see the ISO-TP PCI. The parser also understands the header-less
+  format (`014` / `0:` / `1:`) and the pre-CAN protocols (J1850 / ISO 9141 / KWP).
+- The bitmap chain goes up to `01C0`: `01A0` is needed to discover the odometer (`01A6`).
+- `monitor` only queries the PIDs the vehicle announced. If a PID returns `NO DATA` 3 times in a row while
+  the others still answer, it stops being queried. If 4 full cycles fail, the session closes
+  as `engine_off`.
 
 ---
 
-# Fase 2 — Métricas derivadas y copiloto de diagnóstico con Claude
+# Phase 2 — Derived metrics and a diagnostic copilot with Claude
 
-## Nuevas tablas SQLite (esquema v2, migración automática)
+## New SQLite tables (schema v2, automatic migration)
 
-| Tabla | Columnas principales | Uso |
+| Table | Main columns | Use |
 |---|---|---|
-| `ai_conversations` | `id` PK, `session_id` FK, `vin`, `model`, `title`, `snapshot_json`, `card_json`, `created_at`, `updated_at` | Una conversación por análisis; guarda el snapshot enviado y la tarjeta validada |
-| `ai_messages` | `id` PK, `conversation_id` FK, `role` (`user`/`assistant`), `kind` (`analysis_request`/`analysis`/`question`/`answer`), `text`, `content_json`, `input_tokens`, `output_tokens`, `created_at` | Historial. `content_json` guarda los bloques exactos de la API para reenviarlos sin modificar en las preguntas de seguimiento |
-| `ai_offline_queue` | `id` PK, `kind` (`analyze`/`chat`), `status` (`pending`/`processing`/`done`/`failed`), `session_id`, `conversation_id`, `question`, `snapshot_json`, `attempts`, `last_error`, `created_at`, `processed_at`, `result_conversation_id` | Consultas hechas sin internet, con el snapshot congelado al momento de la consulta |
+| `ai_conversations` | `id` PK, `session_id` FK, `vin`, `model`, `title`, `snapshot_json`, `card_json`, `created_at`, `updated_at` | One conversation per analysis; stores the snapshot sent and the validated card |
+| `ai_messages` | `id` PK, `conversation_id` FK, `role` (`user`/`assistant`), `kind` (`analysis_request`/`analysis`/`question`/`answer`), `text`, `content_json`, `input_tokens`, `output_tokens`, `created_at` | History. `content_json` keeps the exact API blocks so follow-up questions resend them unchanged |
+| `ai_offline_queue` | `id` PK, `kind` (`analyze`/`chat`), `status` (`pending`/`processing`/`done`/`failed`), `session_id`, `conversation_id`, `question`, `snapshot_json`, `attempts`, `last_error`, `created_at`, `processed_at`, `result_conversation_id` | Questions asked without internet, with the snapshot frozen at the time of the question |
 
-Además, `sessions` gana la columna `diagnostic_json`: `monitor` guarda ahí la readiness y el freeze frame
-al iniciar, para que un snapshot posterior de esa sesión los incluya.
+`sessions` also gains a `diagnostic_json` column: `monitor` stores the readiness and freeze frame there
+when it starts, so a later snapshot of that session includes them.
 
-## Estructura de `TelemetrySnapshot`
+## `TelemetrySnapshot` structure
 
 ```
 TelemetrySnapshot
 ├── schema_version, generated_at
-├── vehicle        vin (anonimizado: 5FNYF6H51KB******), year, make, model, trim, engine,
+├── vehicle        vin (anonymized: 5FNYF6H51KB******), year, make, model, trim, engine,
 │                  fuel_type, odometer_km, odometer_source (ecu | estimated)
 ├── capture        source (session | live), session_id, mode (parked | driving),
 │                  duration_s, analyzed_window_s, protocol, sample_count
 ├── capabilities   air_metering, has_bank2,
-│                  supported_pids      {"010C": "RPM del motor", ...}  ← sólo lo que el auto anunció
-│                  missing_key_sensors ["015C Temperatura de aceite", "0110 MAF (no equipado: ...)"]
+│                  supported_pids      {"010C": "Engine RPM", ...}  ← only what the car announced
+│                  missing_key_sensors ["015C Engine oil temperature", "0110 MAF (not fitted: ...)"]
 ├── diagnostics    mil_on, dtcs [{code, kind, description}], freeze_frame {trigger, ...},
 │                  monitors_ready, monitors_incomplete
 └── metrics        DerivedMetrics
@@ -308,44 +309,44 @@ TelemetrySnapshot
     ├── thermal      ect_start, ect_max, ect_sustained, time_to_operating_s, oil_temp_max, iat_avg
     ├── fuel_loop    source (pid_0103 | inferred), closed_loop_pct, time_to_closed_loop_s
     ├── pid_stats    [{key, name, unit, n, min, max, avg, p95}]
-    └── findings     hallazgos objetivos en texto
+    └── findings     objective findings as text
 ```
 
-Se serializa sin espacios, sin valores nulos y sin listas vacías. Una sesión de V6 de 75 s ocupa
-alrededor de 7.7 KB, unos 1 900 tokens.
+It is serialized without spaces, null values or empty lists. A 75 s V6 session takes
+about 7.7 KB, some 1,900 tokens.
 
-**Criterios de las métricas.** Ralentí es RPM < 1000 y velocidad 0. Bajo carga es carga > 40 % o
-RPM > 2000. La subcarga es por debajo de 13.2 V con el motor encendido y la sobrecarga por encima
-de 15.0 V. La temperatura operativa es ECT ≥ 80 °C. Si el auto no soporta un PID, la métrica
-correspondiente queda vacía y no se estima.
+**Metric criteria.** Idle is RPM < 1000 and speed 0. Under load is load > 40 % or
+RPM > 2000. Undercharging is below 13.2 V with the engine running and overcharging above
+15.0 V. Operating temperature is ECT ≥ 80 °C. If the car doesn't support a PID, the matching
+metric stays empty and is not estimated.
 
-## Salida de Claude: `DiagnosticCard`
+## Claude's output: `DiagnosticCard`
 
-`summary`, `severity`, `safe_to_drive`, `probable_causes[]` (con `probability_pct` y
-justificación), `measured_evidence[]`, `missing_data[]` y `physical_tests[]` (procedimiento,
-resultado esperado y herramientas). La API obliga a que la respuesta cumpla el JSON Schema
-(`output_config.format`), y además se valida con Pydantic. Las preguntas de seguimiento se
-responden en Markdown.
+`summary`, `severity`, `safe_to_drive`, `probable_causes[]` (with `probability_pct` and a
+rationale), `measured_evidence[]`, `missing_data[]` and `physical_tests[]` (procedure,
+expected result and tools). The API forces the response to match the JSON Schema
+(`output_config.format`), and it is also validated with Pydantic. Follow-up questions are
+answered in Markdown.
 
-Detalles de la llamada a la API:
+API call details:
 
-- Modelo `claude-opus-5-5`, con `effort: high`.
-- Streaming, con `max_tokens` de 64 000.
-- El system prompt es estático, para que se pueda cachear con `cache_control`.
-- Fallback del lado del servidor (`fallbacks: "default"`): si un clasificador de seguridad
-  rechaza la consulta por error, la API la reintenta en otro modelo dentro de la misma llamada.
-  Para quitarlo, borra `betas` y `fallbacks` en `ClaudeClient._complete`.
+- Model `claude-opus-5-5`, with `effort: high`.
+- Streaming, with `max_tokens` of 64,000.
+- The system prompt is static, so it can be cached with `cache_control`.
+- Server-side fallback (`fallbacks: "default"`): if a safety classifier
+  rejects the request by mistake, the API retries it on another model within the same call.
+  To remove it, delete `betas` and `fallbacks` in `ClaudeClient._complete`.
 
-## Regla de activación
+## Activation rule
 
-`analyze`, `chat` y `queue --flush` llaman primero a `SettingsService.is_ai_enabled()`. Si no hay
-key, muestran un aviso con el comando para configurarla y terminan con código 0, sin traceback.
-`analyze` muestra igualmente las métricas calculadas. `--mock-ai` no necesita key y no gasta tokens.
-El comando `vektor` es un alias de `vektor-obd`.
+`analyze`, `chat` and `queue --flush` first call `SettingsService.is_ai_enabled()`. Without a
+key, they show a notice with the command to set one and exit with code 0, without a traceback.
+`analyze` still shows the computed metrics. `--mock-ai` needs no key and spends no tokens.
+The `vektor` command is an alias of `vektor-obd`.
 
-## Ejemplos
+## Examples
 
-**Grabar una sesión simulada (V6 con fuga de vacío) y generar su snapshot JSON:**
+**Record a simulated session (V6 with a vacuum leak) and build its JSON snapshot:**
 
 ```bash
 vektor monitor --mock suv-v6-maf --mode driving --duration 75
@@ -363,54 +364,54 @@ vektor snapshot --session last -o snapshot.json
 vektor metrics --session last --window 60
 ```
 
-Ventana en vivo sin grabar antes (graba N segundos y analiza esa ventana):
+Live window without recording first (records N seconds and analyzes that window):
 
 ```bash
 vektor metrics --mock suv-v6-maf --live 45 --mode driving
 ```
 
-**Diagnóstico con `--mock-ai` (sin key ni tokens):**
+**Diagnosis with `--mock-ai` (no key, no tokens):**
 
 ```bash
-vektor analyze --session last --mock-ai -q "Ralentí inestable en frío"
+vektor analyze --session last --mock-ai -q "Rough idle when cold"
 ```
 
 ```bash
-vektor chat --session last --mock-ai -q "¿Puede ser la válvula PCV?"
+vektor chat --session last --mock-ai -q "Could it be the PCV valve?"
 ```
 
 ```bash
 vektor chat --list
 ```
 
-**Diagnóstico con la API real:**
+**Diagnosis with the real API:**
 
 ```bash
 vektor config --set-claude-key
 ```
 
 ```bash
-vektor analyze --session last -q "Se enciende el check engine en carretera"
+vektor analyze --session last -q "Check engine light comes on at highway speed"
 ```
 
 ```bash
 vektor chat --conversation 1
 ```
 
-Con el vLinker real conectado:
+With the real vLinker connected:
 
 ```bash
 vektor analyze --live 60 --mode driving
 ```
 
-**Sin internet, la consulta va a la cola y se procesa después:**
+**Without internet, the question goes to the queue and is processed later:**
 
 ```bash
-vektor analyze --session last --mock-ai --simulate-offline -q "Huele a gasolina"
+vektor analyze --session last --mock-ai --simulate-offline -q "Smells like gasoline"
 ```
 
 ```bash
-vektor chat --conversation 1 --mock-ai --simulate-offline -q "¿Y el booster de freno?"
+vektor chat --conversation 1 --mock-ai --simulate-offline -q "What about the brake booster?"
 ```
 
 ```bash
@@ -421,96 +422,96 @@ vektor queue --list
 vektor queue --flush --mock-ai
 ```
 
-Con la API real no hace falta ningún flag: si falla la red, el DNS o hay timeout
-(`APIConnectionError`), o la API devuelve un 5xx, la consulta se guarda en la cola sola. Al
-recuperar la conexión, `vektor queue --flush` la procesa. Si al procesarla todavía no hay red,
-el proceso se detiene sin perder trabajos. Si la API devuelve otro error, el trabajo se reintenta
-hasta 3 veces y luego queda como `failed`.
+With the real API no flag is needed: if the network or DNS fails or there is a timeout
+(`APIConnectionError`), or the API returns a 5xx, the question is queued automatically. Once the
+connection is back, `vektor queue --flush` processes it. If there is still no network while processing,
+it stops without losing jobs. If the API returns any other error, the job is retried
+up to 3 times and then marked `failed`.
 
 ---
 
-# Fase 3 — Aplicación de escritorio (PySide6 + pyqtgraph)
+# Phase 3 — Desktop app (PySide6 + pyqtgraph)
 
-## Por qué PySide6 + pyqtgraph y no FastAPI + PyWebView
+## Why PySide6 + pyqtgraph and not FastAPI + PyWebView
 
-- **Todo es Python en un solo proceso.** La UI llama directo a `SessionLogger`, `DiagnosticsService`,
-  `snapshot_from_session` y `DiagnosticCopilot`. No hay que mantener una API HTTP local, ni
-  serializar cada lectura, ni hacer dos builds (backend y frontend).
-- **Las gráficas aguantan el ritmo real.** pyqtgraph dibuja miles de puntos por serie a 5 Hz con
-  muy poca CPU. Con Canvas o SVG en un WebView, el modo driving (4 Hz × ~30 PIDs) se vuelve pesado.
-- **La concurrencia ya encaja.** Las Fases 1 y 2 usan hilos y la app los aprovecha tal cual.
-- **Funciona en Ubuntu de serie** (Wayland/X11, tema oscuro, keyring Secret Service). El mismo código
-  corre en Windows y macOS.
+- **Everything is Python in a single process.** The UI calls `SessionLogger`, `DiagnosticsService`,
+  `snapshot_from_session` and `DiagnosticCopilot` directly. There is no local HTTP API to maintain, no
+  serializing every reading, and no two builds (backend and frontend).
+- **The charts keep up with real rates.** pyqtgraph draws thousands of points per series at 5 Hz with
+  very little CPU. With Canvas or SVG in a WebView, driving mode (4 Hz × ~30 PIDs) gets heavy.
+- **The concurrency already fits.** Phases 1 and 2 use threads and the app uses them as they are.
+- **It works on stock Ubuntu** (Wayland/X11, dark theme, Secret Service keyring). The same code
+  runs on Windows and macOS.
 
-La desventaja es que el diseño de Stitch no se reutiliza como HTML/Tailwind: se pasó a tokens en
-`ui/theme.py` (colores, tipografía, estados) y a una hoja de estilo QSS.
+The downside is that the Stitch design can't be reused as HTML/Tailwind: it was turned into tokens in
+`ui/theme.py` (colors, typography, states) and a QSS style sheet.
 
-### Qué corre en cada hilo (la UI nunca se bloquea)
+### What runs on each thread (the UI never blocks)
 
-| Hilo | Qué hace |
+| Thread | What it does |
 |---|---|
-| GUI (Qt) | Sólo widgets. Recibe datos por señales en cola y por un búfer que un QTimer drena a 5 Hz |
-| `vektor-obd-ctl` | Un solo hilo serializado para conectar, inicializar el ELM327, identificar el VIN/NHTSA, leer DTCs y freeze frame, cambiar de modo y calibrar |
-| `vektor-poller` / `vektor-writer` | El `SessionLogger` de la Fase 1: muestrea los PIDs soportados y escribe en SQLite por lotes |
-| `vektor-task-*` | Claude (streaming), consultas pesadas a SQLite, snapshots y la cola offline |
+| GUI (Qt) | Widgets only. Receives data through queued signals and a buffer that a QTimer drains at 5 Hz |
+| `vektor-obd-ctl` | A single serialized thread to connect, initialize the ELM327, identify the VIN/NHTSA, read DTCs and the freeze frame, switch modes and calibrate |
+| `vektor-poller` / `vektor-writer` | Phase 1's `SessionLogger`: samples the supported PIDs and writes to SQLite in batches |
+| `vektor-task-*` | Claude (streaming), heavy SQLite queries, snapshots and the offline queue |
 
-Los hilos de trabajo nunca tocan widgets: entregan los datos con `StateBridge.post()` o
-`push_reading()` (`ui/state_bridge.py`). En las pruebas, `connect_adapter()` volvió en ~1 ms
-aunque el puerto no existía.
+Worker threads never touch widgets: they hand data over with `StateBridge.post()` or
+`push_reading()` (`ui/state_bridge.py`). In testing, `connect_adapter()` returned in ~1 ms
+even though the port didn't exist.
 
-## Árbol de la Fase 3
+## Phase 3 tree
 
 ```
 src/
-├── cli.py                         # + subcomando `ui`
+├── cli.py                         # + `ui` subcommand
 ├── services/
-│   ├── session_logger.py          # + persist=False: muestreo en vivo sin grabar
-│   └── vehicle_session.py         # identificación del vehículo (compartida por el CLI y la UI)
-├── storage/database.py            # esquema v3: tabla session_markers (+ add_marker/get_markers)
+│   ├── session_logger.py          # + persist=False: live sampling without recording
+│   └── vehicle_session.py         # vehicle identification (shared by the CLI and the UI)
+├── storage/database.py            # schema v3: session_markers table (+ add_marker/get_markers)
 └── ui/
-    ├── app.py                     # MainWindow, navegación, cableado de señales, run_app()
-    ├── theme.py                   # tokens del Design System, fuentes, QSS oscuro, semáforo
+    ├── app.py                     # MainWindow, navigation, signal wiring, run_app()
+    ├── theme.py                   # Design System tokens, fonts, dark QSS, traffic-light colors
     ├── state_bridge.py            # StateBridge, TaskRunner, ObdController, AlertEngine, UiPreferences
-    ├── assets/fonts/              # (opcional) .ttf de Archivo y Spline Sans Mono
+    ├── assets/fonts/              # (optional) Archivo and Spline Sans Mono .ttf files
     ├── views/
-    │   ├── parked_view.py         # KPIs, gráficas multiescala, DTCs, freeze frame, monitores
-    │   ├── driving_view.py        # lecturas grandes, REC, alertas por umbral, Drop Marker
-    │   ├── sessions_view.py       # historial, reproducción con cursor, comparación, exportación
-    │   └── settings_view.py       # puerto, odómetro base, privacidad, alertas, API key, cola
+    │   ├── parked_view.py         # KPIs, multi-scale charts, DTCs, freeze frame, monitors
+    │   ├── driving_view.py        # large readouts, REC, threshold alerts, Drop Marker
+    │   ├── sessions_view.py       # history, playback with a cursor, comparison, export
+    │   └── settings_view.py       # port, base odometer, privacy, alerts, API key, queue
     └── widgets/
         ├── common.py              # Badge, Card, KpiCard, StatusDot
-        ├── header_bar.py          # estado del vLinker FS, vehículo, odómetro, modo, Capture & Ask AI
-        ├── multi_series_plot.py   # paneles apilados con eje Y propio por magnitud
-        ├── dtc_readiness_panel.py # DTCs Active/Pending/Permanent, freeze frame, monitores
-        └── claude_copilot_panel.py# chat con streaming, tarjeta estructurada, estado sin key
+        ├── header_bar.py          # vLinker FS status, vehicle, odometer, mode, Capture & Ask AI
+        ├── multi_series_plot.py   # stacked panels with their own Y axis per quantity
+        ├── dtc_readiness_panel.py # Active/Pending/Permanent DTCs, freeze frame, monitors
+        └── claude_copilot_panel.py# streaming chat, structured card, no-key state
 ```
 
-## Instalar y lanzar
+## Install and launch
 
 ```bash
-cd "/home/adavid/Desktop/Vektor OBD/vektor-obd" && .venv/bin/pip install -e .
+cd vektor-obd && .venv/bin/pip install -e .
 ```
 
-Con el simulador, sin auto ni API key:
+With the simulator, no car and no API key:
 
 ```bash
 .venv/bin/vektor ui --mock suv-v6-maf
 ```
 
-Con el simulador y el copiloto simulado, sin gastar tokens:
+With the simulator and the simulated copilot, spending no tokens:
 
 ```bash
 .venv/bin/vektor ui --mock suv-v6-maf --mock-ai
 ```
 
-La forma `python -m src.cli` también funciona desde la raíz del proyecto:
+The `python -m src.cli` form also works from the project root:
 
 ```bash
 .venv/bin/python -m src.cli ui --mock --mock-ai
 ```
 
-Con el **vLinker FS real**: conéctalo, enciende el contacto o el motor y ejecuta lo siguiente. Sin
-`--port`, la app conecta cuando pulsas **Conectar** y autodetecta `/dev/vlinker`, `/dev/ttyUSB*` o
+With the **real vLinker FS**: plug it in, turn the ignition or the engine on and run the following. Without
+`--port`, the app connects when you press **Connect** and auto-detects `/dev/vlinker`, `/dev/ttyUSB*` or
 `/dev/ttyACM*`.
 
 ```bash
@@ -521,114 +522,113 @@ Con el **vLinker FS real**: conéctalo, enciende el contacto o el motor y ejecut
 .venv/bin/vektor ui --port /dev/ttyUSB0
 ```
 
-Para probar el corte de USB a mitad de una grabación:
+To test the USB being cut mid-recording:
 
 ```bash
 .venv/bin/vektor ui --mock --mock-fault usb --mock-fault-after 40 --mode driving
 ```
 
-Para probar la cola offline desde la UI:
+To test the offline queue from the UI:
 
 ```bash
 .venv/bin/vektor ui --mock --mock-ai --simulate-offline
 ```
 
-El permiso de `dialout` y ModemManager se configuran igual que en la Fase 1, en la sección
-"Configuración en Ubuntu" de este mismo README.
+The `dialout` permission and ModemManager are set up just like in Phase 1, in the
+"Ubuntu setup" section of this README.
 
-**Fuentes opcionales.** La app usa Archivo y Spline Sans Mono si están disponibles. Ambas son de
-Google Fonts y tienen licencia OFL. Instálalas en el sistema o copia sus `.ttf` a
-`src/ui/assets/fonts/`. Si no están, usa Ubuntu/Cantarell y Ubuntu Mono/DejaVu Sans Mono.
+**Optional fonts.** The app uses Archivo and Spline Sans Mono when available. Both come from
+Google Fonts under the OFL license. Install them system-wide or copy their `.ttf` files to
+`src/ui/assets/fonts/`. Otherwise it uses Ubuntu/Cantarell and Ubuntu Mono/DejaVu Sans Mono.
 
-## Qué probar en cada vista
+## What to try in each view
 
-**Barra superior**
-- El punto de estado del vLinker FS y el puerto, el protocolo (ATDP) y el voltaje AT RV en vivo.
-- `Año Marca Modelo Trim · motor` y el VIN.
-- El odómetro con badge **01 A6 · ECU** (lectura directa) o **Estimated** (base + 0131). El botón
-  **✎ Editar** guarda la lectura del tablero en km o millas.
-- El selector **Parked / Diagnostics ↔ Driving / Blackbox Recorder** reinicia el muestreo con las
-  frecuencias de cada modo (parked 2 s / 15 s, driving 0.25 s / 5 s).
-- **Capture Snapshot & Ask AI** congela los últimos 60 s (configurable), adjunta el snapshot al
-  copiloto y enfoca el chat.
+**Top bar**
+- The vLinker FS status dot and port, the protocol (ATDP) and the live AT RV voltage.
+- `Year Make Model Trim · engine` and the VIN.
+- The odometer with a **01 A6 · ECU** badge (direct reading) or **Estimated** (base + 0131). The
+  **✎ Edit** button saves the dashboard reading in km or miles.
+- The **Parked / Diagnostics ↔ Driving / Blackbox Recorder** switch restarts sampling with each
+  mode's rates (parked 2 s / 15 s, driving 0.25 s / 5 s).
+- **Capture Snapshot & Ask AI** freezes the last 60 s (configurable), attaches the snapshot to the
+  copilot and focuses the chat.
 
 **Parked / Diagnostics** (Ctrl+1)
-- Los KPIs se adaptan al vehículo. Con `--mock sedan-i4-map` desaparece *Total fuel trim B2* (un
-  solo banco) y los sensores no soportados aparecen como `N/A`.
-- Gráficas en paneles separados: fuel trims (±25 %, guías en ±10 %), RPM, temperaturas y voltaje.
-  El *Total* por banco se calcula como STFT + LTFT vigente.
-- DTCs con estado **Active / Pending / Permanent** y badge **Active MIL**. El freeze frame tiene el
-  botón *Explicar con IA*. Los monitores se muestran como **Ready / Incomplete / N/A**.
-- **● Grabar en SQLite** convierte la vista en vivo en una sesión grabada.
+- The KPIs adapt to the vehicle. With `--mock sedan-i4-map`, *Total fuel trim B2* disappears (a
+  single bank) and unsupported sensors show as `N/A`.
+- Charts in separate panels: fuel trims (±25 %, guides at ±10 %), RPM, temperatures and voltage.
+  Each bank's *Total* is computed as STFT + current LTFT.
+- DTCs with **Active / Pending / Permanent** status and an **Active MIL** badge. The freeze frame has an
+  *Explain with AI* button. Monitors show as **Ready / Incomplete / N/A**.
+- **● Record to SQLite** turns the live view into a recorded session.
 
 **Driving / Blackbox Recorder** (Ctrl+2)
-- Al entrar muestra el muestreo en vivo **sin grabar**. La grabación empieza sólo cuando pulsas
-  **● Grabar**. Entonces la banda **REC** parpadea con el número de sesión, la duración y las
-  muestras escritas. Si ya grababas en Parked, la grabación continúa en el modo nuevo.
-- Seis lecturas grandes: RPM, velocidad, ECT, carga, Total fuel trim y voltaje.
-- Alertas por umbral, configurables en Configuración: ECT alta, voltaje fuera de rango con el motor
-  encendido y nuevo DTC (se revisan 03/07 cada 30 s). Aparecen como una banda que se oculta sola a
-  los 8 s, con un pitido breve. Nunca abren un diálogo modal.
-- **⚑ Drop Marker** guarda una nota con hora en `session_markers` (chips: *subida con carga*,
-  *ralentí con A/C*, *fallo al acelerar*…). Se ven en Sesiones.
-- Si el USB se desconecta o el motor se apaga, la sesión queda cerrada en SQLite con su motivo
-  (`usb_disconnected`, `engine_off`) y aparece una alerta.
+- On entering it shows live sampling **without recording**. Recording starts only when you press
+  **● Record**. The **REC** band then blinks with the session number, the duration and the
+  samples written. If you were already recording in Parked, the recording carries on in the new mode.
+- Six large readouts: RPM, speed, ECT, load, Total fuel trim and voltage.
+- Threshold alerts, configurable in Settings: high ECT, voltage out of range with the engine
+  running and a new DTC (03/07 are checked every 30 s). They show as a band that hides itself after
+  8 s, with a short beep. They never open a modal dialog.
+- **⚑ Drop Marker** saves a timestamped note in `session_markers` (chips: *climbing under load*,
+  *idle with A/C*, *stumble on acceleration*…). They show up in Sessions.
+- If the USB disconnects or the engine turns off, the session is closed in SQLite with its reason
+  (`usb_disconnected`, `engine_off`) and an alert appears.
 
-**Sesiones** (Ctrl+3)
-- Al elegir una sesión se ven las mismas gráficas multiescala, con los marcadores como líneas ámbar.
-- **▶ Reproducir** a 1×/4×/16×/60×, o arrastrar el cursor: la tabla muestra el valor de cada PID
-  en ese instante. Doble clic en un marcador salta a ese momento.
-- **Comparar con** superpone otra sesión en línea punteada, alineada en t = 0.
-- **Analizar sesión con Claude** adjunta el snapshot de la sesión completa. **Exportar snapshot
-  JSON** guarda el archivo.
+**Sessions** (Ctrl+3)
+- Picking a session shows the same multi-scale charts, with the markers as amber lines.
+- **▶ Play** at 1×/4×/16×/60×, or drag the cursor: the table shows each PID's value
+  at that moment. Double-click a marker to jump to it.
+- **Compare with** overlays another session as a dotted line, aligned at t = 0.
+- **Analyze session with Claude** attaches the snapshot of the whole session. **Export JSON
+  snapshot** saves the file.
 
-**Configuración** (Ctrl+4)
-- Puerto: autodetección, la lista de puertos detectados o los perfiles del simulador. También la
-  velocidad y la opción para no consultar NHTSA.
-- Odómetro base en km o millas: recalibra la estimación con 0131.
-- Anonimizar VIN (por defecto activado) y ventana del snapshot.
-- Umbrales de alerta y sonido.
-- API key de Claude: guardar (en el keyring) o borrar, con confirmación.
-- Cola offline: ver los trabajos, **Sincronizar ahora** o **Vaciar cola**, con confirmación.
+**Settings** (Ctrl+4)
+- Port: auto-detection, the list of detected ports or the simulator profiles. Also the
+  baud rate and the option to skip NHTSA.
+- Base odometer in km or miles: recalibrates the estimate with 0131.
+- Anonymize VIN (on by default) and the snapshot window.
+- Alert thresholds and sound.
+- Claude API key: save (in the keyring) or delete, with confirmation.
+- Offline queue: see the jobs, **Sync now** or **Empty queue**, with confirmation.
 
-**Copiloto Claude** (panel derecho)
-- **Sin API key:** el chat y *Enviar* están desactivados, con un aviso y el botón **Ir a
-  Configuración**. El OBD y la grabación siguen funcionando igual. Al guardar la key, el panel se
-  activa sin reiniciar la app.
-- **Con key o con `--mock-ai`:** la tarjeta del snapshot adjunto y los chips *Analyze Fuel Trims*,
-  *Explain Freeze Frame* y *Pre-Purchase Check*. Mientras se genera la tarjeta estructurada se ven
-  el resumen y cuántas causas lleva. Al terminar aparecen las causas con barra de %, la evidencia
-  medida, los datos faltantes y las pruebas físicas. Las preguntas de seguimiento se muestran en
-  Markdown mientras llegan.
-- **Sin red:** la consulta queda en la cola (aviso ámbar con el número de trabajo) y se envía con
-  *Sincronizar cola*.
+**Claude copilot** (right panel)
+- **Without an API key:** the chat and *Send* are disabled, with a notice and a **Go to
+  Settings** button. OBD and recording keep working the same. Once the key is saved, the panel
+  turns on without restarting the app.
+- **With a key or with `--mock-ai`:** the attached snapshot card and the *Analyze Fuel Trims*,
+  *Explain Freeze Frame* and *Pre-Purchase Check* chips. While the structured card is generated you see
+  the summary and how many causes it has so far. At the end come the causes with a % bar, the measured
+  evidence, the missing data and the physical tests. Follow-up questions are shown in
+  Markdown as they arrive.
+- **Offline:** the question stays in the queue (amber notice with the job number) and is sent with
+  *Sync queue*.
 
-Capturas (simulador V6 + `--mock-ai`): `docs/screenshots/parked.png`, `driving.png`, `copilot.png`,
-`sessions.png`, `settings.png` y `parked-sedan-sin-key.png` (sedán, IA desactivada).
+Screenshots (V6 simulator + `--mock-ai`): `docs/screenshots/parked.png`, `driving.png`, `copilot.png`,
+`sessions.png`, `settings.png` and `parked-sedan-sin-key.png` (sedan, AI disabled).
 
+# Phase 4 — Extended DIDs, CAN monitor, per-vehicle knowledge and session comparison
 
-# Fase 4 — DIDs extendidos, monitor CAN, conocimiento por vehículo y comparación de sesiones
+## SQLite schema v4 (automatic migration from v3)
 
-## Esquema SQLite v4 (migración automática desde v3)
-
-Al abrir la base, `Database` aplica `SCHEMA_V4_SQL` y sube `PRAGMA user_version` a 4. Las tablas
-anteriores no cambian.
+When the database opens, `Database` applies `SCHEMA_V4_SQL` and raises `PRAGMA user_version` to 4. The earlier
+tables don't change.
 
 ```sql
--- Cada lectura Mode 22/21: ok, NRC, NO DATA, error o deshabilitada (no se pierde el "por qué no").
+-- Every Mode 22/21 reading: ok, NRC, NO DATA, error or disabled (the "why not" is never lost).
 CREATE TABLE extended_readings (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id  INTEGER REFERENCES sessions(id) ON DELETE CASCADE,   -- NULL = lectura puntual
+    session_id  INTEGER REFERENCES sessions(id) ON DELETE CASCADE,   -- NULL = one-off reading
     vin TEXT, ts TEXT NOT NULL, profile TEXT NOT NULL, module TEXT NOT NULL,
     mode TEXT NOT NULL DEFAULT '22', did TEXT NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL,
     value REAL, unit TEXT NOT NULL DEFAULT '', raw_hex TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL CHECK (status IN ('ok','nrc','no_data','error','disabled')),
-    detail TEXT                                                        -- p.ej. "7F 22 31 · requestOutOfRange"
+    detail TEXT                                                        -- e.g. "7F 22 31 · requestOutOfRange"
 );
 CREATE INDEX idx_ext_session ON extended_readings(session_id, key, ts);
 CREATE INDEX idx_ext_vin     ON extended_readings(vin, key, ts);
 
--- Notas, mediciones, procedimientos, archivos locales y boletines NHTSA por VIN o por familia.
+-- Notes, measurements, procedures, local files and NHTSA bulletins per VIN or per family.
 CREATE TABLE vehicle_notes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     vin TEXT, year INTEGER, make TEXT, model TEXT, engine TEXT,
@@ -643,19 +643,19 @@ CREATE TABLE vehicle_notes (
 CREATE INDEX idx_notes_vin ON vehicle_notes(vin);
 CREATE INDEX idx_notes_vehicle ON vehicle_notes(make, model, year);
 CREATE UNIQUE INDEX idx_notes_nhtsa ON vehicle_notes(source_ref, make, model, year) WHERE source = 'nhtsa';
-CREATE VIRTUAL TABLE vehicle_notes_fts USING fts5(            -- búsqueda sin acentos: "valvula" ≈ "válvula"
+CREATE VIRTUAL TABLE vehicle_notes_fts USING fts5(            -- accent-insensitive search: "valvula" ≈ "válvula"
     title, body, tags, content='vehicle_notes', content_rowid='id',
     tokenize='unicode61 remove_diacritics 2');
--- + triggers vehicle_notes_ai / _ad / _au que mantienen el índice FTS sincronizado
+-- + vehicle_notes_ai / _ad / _au triggers that keep the FTS index in sync
 
--- Capturas del monitor CAN (resumen + tramas).
+-- CAN monitor captures (summary + frames).
 CREATE TABLE can_captures (
     id INTEGER PRIMARY KEY AUTOINCREMENT, vin TEXT,
     session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL,
     started_at TEXT NOT NULL, ended_at TEXT NOT NULL, protocol TEXT,
     filter_desc TEXT NOT NULL DEFAULT '', frame_count INTEGER NOT NULL DEFAULT 0,
     dropped_count INTEGER NOT NULL DEFAULT 0, buffer_full_events INTEGER NOT NULL DEFAULT 0,
-    note TEXT, summary_json TEXT                               -- CanCaptureSummary serializado
+    note TEXT, summary_json TEXT                               -- serialized CanCaptureSummary
 );
 CREATE TABLE can_frames (
     capture_id INTEGER NOT NULL REFERENCES can_captures(id) ON DELETE CASCADE,
@@ -664,19 +664,19 @@ CREATE TABLE can_frames (
 ) WITHOUT ROWID;
 ```
 
-Las lecturas DID válidas tomadas durante una sesión también se guardan en `telemetry_samples` con
-clave `X:<key>` (p.ej. `X:atf_temp`). Así aparecen en las gráficas, en la comparación y en el
-snapshot sin tablas paralelas. `compute_derived_metrics` ignora esas claves.
+Valid DID readings taken during a session are also stored in `telemetry_samples` under the
+key `X:<key>` (e.g. `X:atf_temp`). That way they appear in the charts, the comparison and the
+snapshot without parallel tables. `compute_derived_metrics` ignores those keys.
 
-## Perfil de DIDs: ejemplo completo
+## DID profile: full example
 
-> **Atajo: perfil comunitario de OBDb.** En *Módulos / DIDs → Perfil de DIDs*, **Descargar perfil de OBDb para este modelo…** baja el signalset v3 de [OBDb](https://github.com/OBDb) (`OBDb/<Marca-Modelo>/signalsets/v3/default.json`), lo filtra por año y lo convierte a este formato (`src/services/obdb_converter.py`). Se guarda en `<datos>/obdb/` y nunca se incluye en el repositorio ni en los instaladores. Todas sus señales llevan `source: obdb` y `verified: false`. Licencia CC BY-SA 4.0: para un producto comercial, OBDb pide escribir antes a `obdb@clutch.engineering`.
+> **Shortcut: OBDb community profile.** In *Modules / DIDs → DID profile*, **Download OBDb profile for this model…** fetches the v3 signalset from [OBDb](https://github.com/OBDb) (`OBDb/<Make-Model>/signalsets/v3/default.json`), filters it by year and converts it to this format (`src/services/obdb_converter.py`). It is saved in `<data>/obdb/` and is never included in the repository or the installers. All its signals carry `source: obdb` and `verified: false`. License CC BY-SA 4.0: for a commercial product, OBDb asks you to write to `obdb@clutch.engineering` first.
 
-Los perfiles son YAML o JSON declarativos y se validan con Pydantic (`models/extended.py`). Se cargan
-de dos carpetas:
+Profiles are declarative YAML or JSON and are validated with Pydantic (`models/extended.py`). They are loaded
+from two folders:
 
-- `~/.config/vektor-obd/profiles/` (usuario; se puede cambiar con `VEKTOR_PROFILES_DIR`);
-- `profiles/` del repo (incluidos).
+- `~/.config/vektor-obd/profiles/` (user; can be changed with `VEKTOR_PROFILES_DIR`);
+- the repo's `profiles/` (bundled).
 
 ```yaml
 schema_version: 1
@@ -684,27 +684,27 @@ name: simulador-suv-v6
 description: Módulos ECM/TCM/IPC/BCM del simulador SUV 3.5 L V6 (CAN 29-bit)
 author: Vektor OBD
 source: Simulador interno (src/obd/mock_bus.py) — valores ficticios
-vehicle_match:                       # todos opcionales; puntúa VIN > modelo > marca > año > motor
+vehicle_match:                       # all optional; scores VIN > model > make > year > engine
   vin_prefixes: ["5FNYF6H51KB054321"]
-  can_bits: 29                       # DIDs con headers de otro ancho se descartan como incompatibles
+  can_bits: 29                       # DIDs with headers of another width are discarded as incompatible
 modules:                             # tx_header → ATSH (29-bit: ATCP 18 + ATSH DA10F1); rx_header → ATCRA
   - {id: ECM, name: Motor (ECM),       tx_header: 18DA10F1, rx_header: 18DAF110}
   - {id: TCM, name: Transmisión (TCM), tx_header: 18DA18F1, rx_header: 18DAF118}
   - {id: IPC, name: Tablero (IPC),     tx_header: 18DA60F1, rx_header: 18DAF160}
   - {id: BCM, name: Carrocería (BCM),  tx_header: 18DA40F1, rx_header: 18DAF140}
 dids:
-  - key: atf_temp                    # → muestra "X:atf_temp"
+  - key: atf_temp                    # → sample "X:atf_temp"
     name: Temperatura ATF
-    did: "1101"                      # petición 22 1101 → respuesta 62 11 01 <datos>
+    did: "1101"                      # request 22 1101 → response 62 11 01 <data>
     target_module: TCM
-    mode: "22"                       # "22" UDS (default) o "21" KWP2000
-    start_byte: 0                    # A = primer byte después del eco del DID
+    mode: "22"                       # "22" UDS (default) or "21" KWP2000
+    start_byte: 0                    # A = first byte after the DID echo
     length: 1
-    formula: "A - 40"                # A..H, N (entero big-endian), X (bytes) · s8 s16 u16 u24 u32 bit min max abs round
+    formula: "A - 40"                # A..H, N (big-endian integer), X (bytes) · s8 s16 u16 u24 u32 bit min max abs round
     unit: "°C"
     expected_min: -40
-    expected_max: 110                # fuera de rango → rojo en la UI y evidencia para Claude
-    rate: fast                       # fast: cada ciclo · slow: cada slow_interval_s (default 10 s)
+    expected_max: 110                # out of range → red in the UI and evidence for Claude
+    rate: fast                       # fast: every cycle · slow: every slow_interval_s (default 10 s)
     category: transmision
   - {key: tcc_slip, name: Deslizamiento TCC, did: "1103", target_module: TCM,
      length: 2, formula: "s16(A, B)", unit: rpm, expected_min: -50, expected_max: 120}
@@ -716,353 +716,353 @@ dids:
     target_module: ECM
     formula: "A - 40"
     unit: "°C"
-    mode01_pid: "05"                 # si el auto ya da el PID 05 en Mode 01 se marca como redundante
+    mode01_pid: "05"                 # if the car already provides PID 05 in Mode 01 it is marked redundant
   - {key: bcm_battery, name: Batería según BCM, did: "0101", target_module: BCM, formula: "A / 10", unit: V}
 ```
 
-El archivo completo está en `profiles/simulador-suv-v6.yaml`. Hay un equivalente JSON de 11 bits en
-`profiles/simulador-sedan-i4.json`. Para un auto real, parte de `profiles/templates/plantilla-uds.yaml`,
-que está comentada campo por campo y no se carga sola.
+The full file is `profiles/simulador-suv-v6.yaml` (its display names are in Spanish). There is an 11-bit JSON
+equivalent in `profiles/simulador-sedan-i4.json`. For a real car, start from `profiles/templates/plantilla-uds.yaml`,
+which is commented field by field and is not loaded automatically.
 
-**Seguridad de las fórmulas.** No se usa `eval` libre. La fórmula se parsea con `ast` y se valida
-contra una lista blanca (números, A–H/N/X, aritmética y las funciones listadas). Después se compila
-y se ejecuta sin builtins. Un perfil con `__import__` u otra llamada no permitida no carga.
+**Formula safety.** No free `eval` is used. The formula is parsed with `ast` and checked
+against an allowlist (numbers, A–H/N/X, arithmetic and the listed functions). It is then compiled
+and run without builtins. A profile with `__import__` or any other disallowed call doesn't load.
 
-**Sólo lectura.** Sólo existen los servicios 0x22 y 0x21. La consola manual (`dids --raw` y la UI)
-rechaza 04, 10, 11, 14, 27, 28, 2E, 2F, 31, 34, 36, 3D y 85.
+**Read-only.** Only services 0x22 and 0x21 exist. The manual console (`dids --raw` and the UI)
+rejects 04, 10, 11, 14, 27, 28, 2E, 2F, 31, 34, 36, 3D and 85.
 
-## Cómo funciona el cliente UDS (`obd/uds_client.py`)
+## How the UDS client works (`obd/uds_client.py`)
 
-1. `UDSClient.read_dids` toma `transport.exclusive()`, el mismo RLock que usa `SessionLogger`. Así
-   un ciclo Mode 01 y un ciclo Mode 22 nunca se intercalan en el puerto.
-2. Las lecturas se agrupan por módulo. Por cada módulo se envían `ATSH`, `ATCRA` y luego cada
-   `22 xxxx`. La respuesta `7F 22 78` (respuesta pendiente) se espera; cualquier otro `7F 22 nn` se
-   registra con el nombre del NRC.
-3. En `finally` se restauran el header funcional (`ATSH7DF`, o `ATCP18` + `ATSHDB33F1` en 29 bits),
-   `ATCRA` y `ATAR`, aunque haya un timeout o una excepción.
-4. Un DID con NRC permanente (0x11, 0x12, 0x31, 0x33…) o 3 fallas seguidas queda como `disabled` en
-   la sesión. Los demás DIDs siguen.
-5. `ExtendedPoller` intercala los DIDs en el logger: los `fast` van cada ciclo y los `slow` cada
-   `slow_interval_s`. En la sesión se usa con `monitor --profile auto` o desde la pestaña Módulos.
+1. `UDSClient.read_dids` takes `transport.exclusive()`, the same RLock `SessionLogger` uses. That way
+   a Mode 01 cycle and a Mode 22 cycle never interleave on the port.
+2. Readings are grouped by module. For each module it sends `ATSH`, `ATCRA` and then each
+   `22 xxxx`. The `7F 22 78` response (response pending) is waited for; any other `7F 22 nn` is
+   logged with the NRC name.
+3. In `finally` the functional header (`ATSH7DF`, or `ATCP18` + `ATSHDB33F1` on 29 bits),
+   `ATCRA` and `ATAR` are restored, even after a timeout or an exception.
+4. A DID with a permanent NRC (0x11, 0x12, 0x31, 0x33…) or 3 failures in a row becomes `disabled` for
+   the session. The other DIDs carry on.
+5. `ExtendedPoller` interleaves the DIDs into the logger: `fast` ones every cycle and `slow` ones every
+   `slow_interval_s`. In a session it is used with `monitor --profile auto` or from the Modules tab.
 
-## Monitor CAN (`obd/can_sniffer.py`)
+## CAN monitor (`obd/can_sniffer.py`)
 
-- **Filtros.** `""` captura todo el bus. `7E8` usa ATCRA. Una lista `0C9,1A0,3E9` usa la máscara
-  ATCF/ATCM mínima que cubre esos IDs, y el software filtra el resto. Un rango `700-7FF` y un
-  comodín `7EX` o `18DAF1XX` usan ATCRA con X.
-- **Formato.** Se configura `ATCAF0 ATH1 ATS1 ATD1` y se lanza `ATMA`. Cada línea se convierte en
-  `CANFrame(t, can_id, dlc, data, delta_ms)`. El adaptador sale del monitor al enviarle cualquier
-  byte y responde con `>`.
-- **Memoria acotada.** Las tramas van a un `deque(maxlen=max_frames)` (20 000 por defecto) y se
-  cuentan las descartadas. Las estadísticas por ID (periodo, jitter con Welford, hueco máximo y
-  bytes que cambian) se calculan en línea. La UI no recibe una señal por trama: un `QTimer` lee
-  `view()` cada 250 ms y pinta como máximo 200 tramas.
-- **BUFFER FULL.** El USB del vLinker sostiene unos 380 fps. Si el bus excede eso, el adaptador corta
-  el monitor; `CANSniffer` lo registra, lo reanuda (hasta 20 veces) y lo reporta como anomalía.
-- Al terminar se restauran `ATCAF1 ATD0 ATCRA ATAR` y el logger reanuda el muestreo OBD.
-- **Exportación.** CSV (`t_rel,can_id,dlc,data_hex,delta_ms`) o `candump -l`
-  (`(epoch) can0 7E8#0441…`), que abren can-utils, SavvyCAN y cantools.
+- **Filters.** `""` captures the whole bus. `7E8` uses ATCRA. A list `0C9,1A0,3E9` uses the smallest
+  ATCF/ATCM mask covering those IDs, and software filters out the rest. A range `700-7FF` and a
+  wildcard `7EX` or `18DAF1XX` use ATCRA with X.
+- **Format.** It sets `ATCAF0 ATH1 ATS1 ATD1` and starts `ATMA`. Each line becomes a
+  `CANFrame(t, can_id, dlc, data, delta_ms)`. The adapter leaves monitor mode when it receives any
+  byte and answers with `>`.
+- **Bounded memory.** Frames go into a `deque(maxlen=max_frames)` (20,000 by default) and the
+  dropped ones are counted. Per-ID statistics (period, jitter with Welford, largest gap and
+  changing bytes) are computed online. The UI doesn't get one signal per frame: a `QTimer` reads
+  `view()` every 250 ms and paints at most 200 frames.
+- **BUFFER FULL.** The vLinker's USB sustains about 380 fps. If the bus exceeds that, the adapter stops
+  the monitor; `CANSniffer` logs it, resumes it (up to 20 times) and reports it as an anomaly.
+- At the end it restores `ATCAF1 ATD0 ATCRA ATAR` and the logger resumes OBD sampling.
+- **Export.** CSV (`t_rel,can_id,dlc,data_hex,delta_ms`) or `candump -l`
+  (`(epoch) can0 7E8#0441…`), which can-utils, SavvyCAN and cantools open.
 
-## Base de conocimiento (`services/knowledge_base.py`)
+## Knowledge base (`services/knowledge_base.py`)
 
-- **Alcance.** Una nota se asocia al VIN (`--scope vin`) o a la familia año/marca/modelo
-  (`--scope model`). En ambos casos se busca por VIN y por familia.
-- **Contenido.** Notas, mediciones con valor y unidad, procedimientos, reparaciones, pinouts y
-  archivos. De un archivo se guarda la ruta; si es de texto, se indexan sus primeros 20 kB.
-- **Recalls.** Los recalls públicos se descargan de `api.nhtsa.gov/recalls/recallsByVehicle` y se
-  deduplican por número de campaña.
-- **Selector para Claude** (`relevant_context`), en este orden:
-  1. notas elegidas a mano;
-  2. notas fijadas;
-  3. coincidencias FTS5 con los DTCs y el patrón de trims (p.ej. P0171 → «vacío», «PCV», «MAF»);
-  4. reparaciones y mediciones recientes.
+- **Scope.** A note is tied to the VIN (`--scope vin`) or to the year/make/model family
+  (`--scope model`). Either way, lookups use both the VIN and the family.
+- **Content.** Notes, measurements with value and unit, procedures, repairs, pinouts and
+  files. For a file the path is stored; if it is a text file, its first 20 kB are indexed.
+- **Recalls.** Public recalls are downloaded from `api.nhtsa.gov/recalls/recallsByVehicle` and
+  deduplicated by campaign number.
+- **Selector for Claude** (`relevant_context`), in this order:
+  1. hand-picked notes;
+  2. pinned notes;
+  3. FTS5 matches with the DTCs and the trim pattern (e.g. P0171 → "vacuum", "PCV", "MAF");
+  4. recent repairs and measurements.
 
-  El tope es 8 notas y 3 500 caracteres, y el VIN se enmascara si la anonimización está activa.
-- **Lo que no hace.** No hace scraping de sitios ni copia bases comerciales protegidas (Alldata,
-  Mitchell, Identifix…), y no hace fine-tuning. Sólo usa lo que el técnico escribe y la API pública
-  de NHTSA. NHTSA no publica una API de TSBs; los TSB se registran como nota o archivo propio con
+  The cap is 8 notes and 3,500 characters, and the VIN is masked if anonymization is on.
+- **What it doesn't do.** It doesn't scrape websites or copy protected commercial databases (Alldata,
+  Mitchell, Identifix…), and it doesn't fine-tune. It only uses what the technician writes and NHTSA's
+  public API. NHTSA doesn't publish a TSB API; TSBs are stored as a note or your own file with
   `--category bulletin`.
 
-## Comparador de sesiones (`services/session_comparator.py`)
+## Session comparator (`services/session_comparator.py`)
 
-Por banco calcula:
+Per bank it computes:
 
-- total fuel trim (STFT+LTFT) en promedio, en ralentí y con carga;
-- LTFT en ralentí y con carga;
-- la diferencia ralentí−carga, que es la firma de una fuga de vacío.
+- total fuel trim (STFT+LTFT) on average, at idle and under load;
+- LTFT at idle and under load;
+- the idle−load difference, which is the signature of a vacuum leak.
 
-Además compara la ECT y el aceite máximos, el voltaje mínimo y el promedio en marcha, el % en
-closed loop, cada DID `X:` común (los misfires se normalizan por minuto) y los DTCs resueltos,
-nuevos y persistentes.
+It also compares maximum ECT and oil temperature, the minimum and average running voltage, the %
+in closed loop, every shared `X:` DID (misfires are normalized per minute) and the resolved, new
+and persistent DTCs.
 
-Cada métrica se evalúa con su propia regla: más cerca de 0, menor es mejor, o dentro de rango.
-El veredicto resultante es `improved | worse | mixed | unchanged | inconclusive`.
+Each metric is judged by its own rule: closer to 0, lower is better, or within range.
+The resulting verdict is `improved | worse | mixed | unchanged | inconclusive`.
 
-**Advertencias.** Se avisa cuando hay VIN o modo distintos, una sesión de menos de 60 s, un motor que
-no llegó a temperatura de operación, o códigos que sólo persisten como permanentes porque falta el
-ciclo de manejo.
+**Warnings.** It warns about a different VIN or mode, a session shorter than 60 s, an engine that
+never reached operating temperature, or codes that only persist as permanent because the drive cycle
+hasn't run yet.
 
-## Árbol de la Fase 4
+## Phase 4 tree
 
 ```
 profiles/
-  simulador-suv-v6.yaml          # ejemplo completo, 29 bits (sólo VIN del simulador)
-  simulador-sedan-i4.json        # ejemplo JSON, 11 bits
-  templates/plantilla-uds.yaml   # plantilla comentada para tu auto (no se carga sola)
+  simulador-suv-v6.yaml          # full example, 29 bits (simulator VIN only)
+  simulador-sedan-i4.json        # JSON example, 11 bits
+  templates/plantilla-uds.yaml   # commented template for your car (not loaded automatically)
 src/
   models/extended.py             # VehicleProfileSpec, DIDDefinition, ExtendedReading, CANFrame,
-                                 # VehicleNote, SessionComparison… + validador de fórmulas
+                                 # VehicleNote, SessionComparison… + formula validator
   obd/uds_client.py              # UDSClient, ExtendedPoller, NRC_NAMES
   obd/can_sniffer.py             # CanFilter, CANSniffer, export_csv, export_candump
-  obd/mock_bus.py                # módulos/DIDs/bus CAN ficticios del simulador
+  obd/mock_bus.py                # the simulator's fictitious modules/DIDs/CAN bus
   obd/transport.py               # + exclusive(), monitor(), _read_line()
-  services/profile_loader.py     # carga, validación, matching y ProfileLibrary
-  services/knowledge_base.py     # notas, FTS, recalls NHTSA, selector de contexto
-  services/session_comparator.py # deltas, veredicto, export JSON/CSV/Markdown
-  ui/views/modules_view.py       # pestaña Módulos / DIDs
-  ui/views/can_view.py           # pestaña Monitor CAN
-  ui/views/knowledge_view.py     # pestaña Conocimiento
-  ui/views/compare_view.py       # pestaña Comparar
+  services/profile_loader.py     # loading, validation, matching and ProfileLibrary
+  services/knowledge_base.py     # notes, FTS, NHTSA recalls, context selector
+  services/session_comparator.py # deltas, verdict, JSON/CSV/Markdown export
+  ui/views/modules_view.py       # Modules / DIDs tab
+  ui/views/can_view.py           # CAN Monitor tab
+  ui/views/knowledge_view.py     # Knowledge tab
+  ui/views/compare_view.py       # Compare tab
 ```
 
-## Probar todo con `--mock` / `--mock-ai` en Ubuntu
+## Try everything with `--mock` / `--mock-ai` on Ubuntu
 
-Las pruebas no necesitan auto ni API key. Usa una base aparte para no mezclar con tus datos:
+The tests need no car and no API key. Use a separate database so it doesn't mix with your data:
 
 ```bash
 source .venv/bin/activate
-pip install -e .          # incluye pyyaml para los perfiles YAML
+pip install -e .          # includes pyyaml for YAML profiles
 export VEKTOR_DB=/tmp/vektor-demo.db
 ```
 
-### Perfiles y DIDs
+### Profiles and DIDs
 
 ```bash
-vektor profiles --db $VEKTOR_DB                                  # perfiles cargados y errores
+vektor profiles --db $VEKTOR_DB                                  # loaded profiles and errors
 vektor profiles --validate profiles/templates/plantilla-uds.yaml
-vektor profiles --mock suv-v6-maf --match --db $VEKTOR_DB        # qué perfil aplica y por qué
-vektor dids --mock suv-v6-maf --db $VEKTOR_DB                    # tabla: OK, NRC 0x31/0x33, NO DATA (BCM)
+vektor profiles --mock suv-v6-maf --match --db $VEKTOR_DB        # which profile applies and why
+vektor dids --mock suv-v6-maf --db $VEKTOR_DB                    # table: OK, NRC 0x31/0x33, NO DATA (BCM)
 vektor dids --mock suv-v6-maf --only atf_temp,tcc_slip --watch 2 --db $VEKTOR_DB
 vektor dids --mock suv-v6-maf --raw 18DA18F1 18DAF118 "22 1101" --db $VEKTOR_DB
-vektor dids --mock suv-v6-maf --raw 7E0 7E8 "2E 1101 00" --db $VEKTOR_DB    # rechazado: sólo lectura
-vektor profiles --install mi-auto.yaml                           # valida y copia a ~/.config/vektor-obd/profiles
+vektor dids --mock suv-v6-maf --raw 7E0 7E8 "2E 1101 00" --db $VEKTOR_DB    # rejected: read-only
+vektor profiles --install my-car.yaml                            # validates and copies to ~/.config/vektor-obd/profiles
 ```
 
-### Monitor CAN
+### CAN monitor
 
 ```bash
-vektor can --mock suv-v6-maf --filter 18FEF100,0CF00400 --duration 10 --save --note "ralentí" --db $VEKTOR_DB
-vektor can --mock suv-v6-maf --duration 5 --db $VEKTOR_DB        # sin filtro: verás BUFFER FULL y auto-reanudación
+vektor can --mock suv-v6-maf --filter 18FEF100,0CF00400 --duration 10 --save --note "idle" --db $VEKTOR_DB
+vektor can --mock suv-v6-maf --duration 5 --db $VEKTOR_DB        # no filter: you'll see BUFFER FULL and auto-resume
 vektor can --mock sedan-i4-map --filter 700-7FF --csv /tmp/can.csv --candump /tmp/can.log --db $VEKTOR_DB
 vektor can --list --db $VEKTOR_DB
-vektor can --export 1 --csv /tmp/captura1.csv --db $VEKTOR_DB
+vektor can --export 1 --csv /tmp/capture1.csv --db $VEKTOR_DB
 ```
 
-### Conocimiento del vehículo
+### Vehicle knowledge
 
 ```bash
 V="--mock suv-v6-maf --db $VEKTOR_DB"
-vektor notes $V --add "Prueba de humo" --category repair --body "Fuga en manguera PCV banco 2" --tag pcv --tag vacio
-vektor notes $V --add "Vacío en ralentí" --category measurement --value 17 --unit inHg --pinned
-vektor notes $V --add "Pinout conector MAF" --category pinout --scope model --body "1 señal, 2 masa, 3 12 V"
-vektor notes $V --file ~/manuales/procedimiento-maf.md
-vektor notes $V --search "valvula pcv"          # FTS5, sin acentos
-vektor notes $V --recalls                       # recalls públicos de NHTSA (necesita internet)
-vektor notes $V --context                       # qué notas se adjuntarían al análisis y por qué
+vektor notes $V --add "Smoke test" --category repair --body "Leak in the bank 2 PCV hose" --tag pcv --tag vacuum
+vektor notes $V --add "Vacuum at idle" --category measurement --value 17 --unit inHg --pinned
+vektor notes $V --add "MAF connector pinout" --category pinout --scope model --body "1 signal, 2 ground, 3 12 V"
+vektor notes $V --file ~/manuals/maf-procedure.md
+vektor notes $V --search "pcv valve"            # FTS5, accent-insensitive
+vektor notes $V --recalls                       # public NHTSA recalls (needs internet)
+vektor notes $V --context                       # which notes would be attached to the analysis and why
 vektor notes $V --pin 3 ; vektor notes $V --delete 4
 ```
 
-### Antes / después de una reparación (comparador)
+### Before / after a repair (comparator)
 
-El simulador trae el mismo SUV en dos estados: `suv-v6-maf` (fuga de vacío y misfire en el cilindro 3)
-y `suv-v6-reparado`.
+The simulator has the same SUV in two states: `suv-v6-maf` (vacuum leak and a misfire on cylinder 3)
+and `suv-v6-reparado` (repaired).
 
 ```bash
-vektor monitor --mock suv-v6-maf      --profile auto --mode driving --duration 95 --db $VEKTOR_DB   # sesión 1
-vektor monitor --mock suv-v6-reparado --profile auto --mode driving --duration 95 --db $VEKTOR_DB   # sesión 2
-vektor compare 1 2 --db $VEKTOR_DB                         # veredicto: MEJORÓ, P0174/P0442 resueltos
-vektor compare 1 2 -o /tmp/comparacion.md --db $VEKTOR_DB  # .md, .csv o .json según la extensión
-vektor compare 1 2 --analyze --mock-ai --db $VEKTOR_DB     # Claude (simulado) valida la reparación
+vektor monitor --mock suv-v6-maf      --profile auto --mode driving --duration 95 --db $VEKTOR_DB   # session 1
+vektor monitor --mock suv-v6-reparado --profile auto --mode driving --duration 95 --db $VEKTOR_DB   # session 2
+vektor compare 1 2 --db $VEKTOR_DB                         # verdict: IMPROVED, P0174/P0442 resolved
+vektor compare 1 2 -o /tmp/comparison.md --db $VEKTOR_DB   # .md, .csv or .json depending on the extension
+vektor compare 1 2 --analyze --mock-ai --db $VEKTOR_DB     # Claude (simulated) validates the repair
 vektor analyze --session 2 --baseline 1 --notes auto --mock-ai --db $VEKTOR_DB
-vektor export 2 -o /tmp/sesion2.csv --db $VEKTOR_DB        # también .json y .md
+vektor export 2 -o /tmp/session2.csv --db $VEKTOR_DB       # also .json and .md
 ```
 
-Con una API key real basta con quitar `--mock-ai`. Sin key y sin `--mock-ai`, `--analyze` y el chat
-siguen desactivados, igual que en las fases anteriores.
+With a real API key just drop `--mock-ai`. Without a key and without `--mock-ai`, `--analyze` and the chat
+stay disabled, as in the earlier phases.
 
-### En la app de escritorio
+### In the desktop app
 
 ```bash
-vektor ui --mock suv-v6-maf --mock-ai --db $VEKTOR_DB                   # perfil de DIDs automático
-vektor ui --mock suv-v6-maf --mock-ai --profile none --db $VEKTOR_DB    # sólo OBD-II genérico
+vektor ui --mock suv-v6-maf --mock-ai --db $VEKTOR_DB                   # automatic DID profile
+vektor ui --mock suv-v6-maf --mock-ai --profile none --db $VEKTOR_DB    # generic OBD-II only
 ```
 
-| Pestaña (atajo) | Qué probar |
+| Tab (shortcut) | What to try |
 |---|---|
-| **Comparar** (Ctrl+4) | Baseline #1 y prueba #2 → *Comparar*: veredicto, DTCs resueltos y persistentes, tabla de deltas. Escribe qué reparaste y pulsa *Validar reparación con Claude*. Exporta Markdown, CSV o JSON. |
-| **Módulos / DIDs** (Ctrl+5) | El perfil se elige solo (`simulador-suv-v6`). *Leer ahora*: 12 OK, NRC 0x33 en 1104, NRC 0x31 en 1230 y NO DATA del BCM. Los valores se actualizan con la sesión y el TCC slip aparece en rojo cuando sale de rango. En la consola, `22 1101` responde y `2E…` se rechaza. |
-| **Monitor CAN** (Ctrl+6) | Sin filtro, 6 s: ~370 fps, 3 BUFFER FULL y las anomalías listadas. Con el filtro `0CF00400,18FEF100`, la tasa baja y no hay pérdidas. Desde aquí se guarda en SQLite, se exporta a CSV o candump, y se puede marcar «Adjuntar al snapshot». |
-| **Conocimiento** (Ctrl+7) | Notas, mediciones y archivos del vehículo conectado; *Recalls NHTSA*; búsqueda FTS5. La columna «Claude» elige qué notas viajan en el próximo snapshot. |
+| **Compare** (Ctrl+4) | Baseline #1 and test #2 → *Compare*: verdict, resolved and persistent DTCs, delta table. Write what you repaired and press *Validate repair with Claude*. Export Markdown, CSV or JSON. |
+| **Modules / DIDs** (Ctrl+5) | The profile is picked automatically (`simulador-suv-v6`). *Read now*: 12 OK, NRC 0x33 on 1104, NRC 0x31 on 1230 and NO DATA from the BCM. Values update with the session and TCC slip turns red when out of range. In the console, `22 1101` answers and `2E…` is rejected. |
+| **CAN Monitor** (Ctrl+6) | No filter, 6 s: ~370 fps, 3 BUFFER FULL and the anomalies listed. With the filter `0CF00400,18FEF100`, the rate drops and nothing is lost. From here you can save to SQLite, export to CSV or candump, and tick "Attach to snapshot". |
+| **Knowledge** (Ctrl+7) | Notes, measurements and files for the connected vehicle; *NHTSA recalls*; FTS5 search. The "Claude" column picks which notes go with the next snapshot. |
 
-El panel del copiloto muestra en *Snapshot adjunto* el contexto extra que se envía, por ejemplo
-«12 DIDs · 6 notas · captura CAN · comparación #1→#2 (improved)».
+The copilot panel shows the extra context being sent under *Attached snapshot*, for example
+"12 DIDs · 6 notes · CAN capture · comparison #1→#2 (improved)".
 
-Capturas: `docs/screenshots/modules-dids.png`, `can-monitor.png`, `knowledge.png`, `compare.png`.
+Screenshots: `docs/screenshots/modules-dids.png`, `can-monitor.png`, `knowledge.png`, `compare.png`.
 
-### Con el vLinker FS real
+### With the real vLinker FS
 
-- Sin un perfil para tu VIN, marca y modelo, la pestaña Módulos muestra «Ningún perfil aplica» y la
-  sesión sigue sólo con OBD-II genérico. No se envía ningún DID a ciegas.
-- Antes de confiar en un DID nuevo, verifica la escala contra un valor conocido. Por ejemplo,
-  compara la ECT del DID con el PID 05, o el odómetro con el tablero.
-- En buses con mucho tráfico, filtra siempre el monitor CAN. Sin filtro, el USB del adaptador se
-  satura y la captura pierde tramas, aunque Vektor las cuenta y lo avisa.
+- Without a profile for your VIN, make and model, the Modules tab shows "No profile applies" and the
+  session carries on with generic OBD-II only. No DID is ever sent blindly.
+- Before trusting a new DID, check its scaling against a known value. For example,
+  compare the DID's ECT with PID 05, or the odometer with the dashboard.
+- On busy buses, always filter the CAN monitor. Without a filter, the adapter's USB
+  saturates and the capture drops frames, although Vektor counts them and warns you.
 
-## Notas honestas de la Fase 4
+## Honest notes on Phase 4
 
-- Los módulos, DIDs y IDs CAN del simulador son **ficticios**. Los perfiles del simulador sólo
-  coinciden con los VIN exactos del simulador. Vektor no trae DIDs de fabricantes reales: los
-  agregas tú desde tu documentación.
-- Hay recalls de NHTSA, pero no TSBs, porque NHTSA no los ofrece por API. Las notas de boletín son
-  manuales.
-- Los periodos y el jitter del monitor CAN se miden con timestamps del PC tras el USB. Sirven para
-  comparar IDs y ver huecos, no como medición de laboratorio. Para eso hace falta una interfaz con
-  timestamps de hardware.
+- The simulator's modules, DIDs and CAN IDs are **fictitious**. The simulator profiles only
+  match the simulator's exact VINs. Vektor doesn't ship real manufacturer DIDs: you
+  add them yourself from your documentation.
+- There are NHTSA recalls, but no TSBs, because NHTSA doesn't offer them through an API. Bulletin notes are
+  manual.
+- The CAN monitor's periods and jitter are measured with PC timestamps after the USB. They are good for
+  comparing IDs and spotting gaps, not as a lab measurement. That needs an interface with
+  hardware timestamps.
 
-# Fase 5 — Icono y logo oficiales + copiloto multi-proveedor (Claude, DeepSeek, Kimi)
+# Phase 5 — Official icon and logo + multi-provider copilot (Claude, DeepSeek, Kimi)
 
-| Copiloto con DeepSeek (`--mock-ai`) | Configuración: proveedor y keys |
+| Copilot with DeepSeek (`--mock-ai`) | Settings: provider and keys |
 |---|---|
-| ![copiloto](docs/screenshots/phase5-copilot-deepseek-mock.png) | ![configuración](docs/screenshots/phase5-settings-providers.png) |
+| ![copilot](docs/screenshots/phase5-copilot-deepseek-mock.png) | ![settings](docs/screenshots/phase5-settings-providers.png) |
 
-## Árbol de la Fase 5
+## Phase 5 tree
 
 ```
 assets/
-  vektor-obd-icon.svg            # NUEVO · icono cuadrado 112×112 (ventana, dock, lanzador)
-  vektor-obd-logo.svg            # REESCRITO · isotipo + «VEKTOR OBD» + «TELEMETRY // AI» (440×112)
-docs/screenshots/phase5-*.png    # NUEVAS · capturas de esta fase
+  vektor-obd-icon.svg            # NEW · square 112×112 icon (window, dock, launcher)
+  vektor-obd-logo.svg            # REWRITTEN · symbol + "VEKTOR OBD" + "TELEMETRY // AI" (440×112)
+docs/screenshots/phase5-*.png    # NEW · screenshots of this phase
 src/
   config.py                      # + ASSETS_DIR, ICON_SVG, LOGO_SVG, DESKTOP_APP_ID,
-                                 #   AI_PROVIDERS, ProviderDefaults/PROVIDER_DEFAULTS (endpoint y modelo)
-  desktop_entry.py               # NUEVO · genera/instala/quita el lanzador .desktop + iconos hicolor
+                                 #   AI_PROVIDERS, ProviderDefaults/PROVIDER_DEFAULTS (endpoint and model)
+  desktop_entry.py               # NEW · generates/installs/removes the .desktop launcher + hicolor icons
   cli.py                         # + --provider, config --set-provider/--set-<p>-key/--clear-<p>-key,
-                                 #   --set-model/--set-base-url/--reset-endpoint, comando `desktop`
-  ai/base_provider.py            # NUEVO · interfaz BaseAIProvider + errores normalizados + ProviderInfo
-  ai/claude_client.py            # sólo Claude (SDK oficial anthropic), hereda de BaseAIProvider
-  ai/openai_compat.py            # NUEVO · cliente HTTP streaming (SSE) común a DeepSeek y Kimi
-  ai/deepseek_client.py          # NUEVO · DeepSeekClient
-  ai/kimi_client.py              # NUEVO · KimiClient (Moonshot)
-  ai/mock_provider.py            # NUEVO · copiloto simulado por proveedor (--mock-ai)
-  ai/provider_factory.py         # NUEVO · create_provider() y ProviderFactory (ajustes o --provider)
-  ai/prompts.py                  # + modo JSON con esquema y ejemplo (para DeepSeek/Kimi)
-  ai/offline_queue.py            # cada trabajo guarda su proveedor; flush con ProviderFactory
+                                 #   --set-model/--set-base-url/--reset-endpoint, `desktop` command
+  ai/base_provider.py            # NEW · BaseAIProvider interface + normalized errors + ProviderInfo
+  ai/claude_client.py            # Claude only (official anthropic SDK), inherits from BaseAIProvider
+  ai/openai_compat.py            # NEW · streaming (SSE) HTTP client shared by DeepSeek and Kimi
+  ai/deepseek_client.py          # NEW · DeepSeekClient
+  ai/kimi_client.py              # NEW · KimiClient (Moonshot)
+  ai/mock_provider.py            # NEW · simulated copilot per provider (--mock-ai)
+  ai/provider_factory.py         # NEW · create_provider() and ProviderFactory (settings or --provider)
+  ai/prompts.py                  # + JSON mode with schema and example (for DeepSeek/Kimi)
+  ai/offline_queue.py            # each job stores its provider; flush with ProviderFactory
   services/settings_service.py   # ai_provider + 3 keys (keyring → SQLite), is_ai_enabled(), AIStatus
-  storage/database.py            # esquema v5: columna provider en ai_conversations y ai_offline_queue
+  storage/database.py            # schema v5: provider column in ai_conversations and ai_offline_queue
   models/diagnostics.py          # ConversationRecord/OfflinePromptJob.provider
-  ui/app.py                      # icono de ventana SVG, setDesktopFileName, --provider
-  ui/widgets/header_bar.py       # logo SVG nítido en HiDPI junto al estado del vLinker y el VIN
-  ui/widgets/claude_copilot_panel.py  # selector de proveedor, aviso «falta la key de X», streaming
-  ui/views/settings_view.py      # proveedor activo, key/modelo/endpoint por proveedor, «Probar»
-  ui/views/*.py                  # textos «Claude» → «IA» donde el proveedor es variable
+  ui/app.py                      # SVG window icon, setDesktopFileName, --provider
+  ui/widgets/header_bar.py       # crisp SVG logo on HiDPI next to the vLinker status and the VIN
+  ui/widgets/claude_copilot_panel.py  # provider selector, "X key missing" notice, streaming
+  ui/views/settings_view.py      # active provider, key/model/endpoint per provider, "Test"
+  ui/views/*.py                  # "Claude" texts → "AI" where the provider varies
 ```
 
-La base de datos migra sola de v4 a v5: las conversaciones y los trabajos de la cola que ya existían quedan
-marcados como `claude`.
+The database migrates itself from v4 to v5: existing conversations and queue jobs are
+marked as `claude`.
 
-## Icono y logo en Ubuntu
+## Icon and logo on Ubuntu
 
-- **Ventana y dock:** la app usa `assets/vektor-obd-icon.svg` como icono (`QApplication.setWindowIcon`), y
-  `setDesktopFileName("vektor-obd")` hace que GNOME (Wayland o X11) asocie la ventana con su lanzador.
-- **Cabecera:** `assets/vektor-obd-logo.svg` se rasteriza con QtSvg a la densidad de la pantalla. Si falta el
-  archivo, se muestra la marca en texto.
-- **Lanzador en Actividades/dock:**
+- **Window and dock:** the app uses `assets/vektor-obd-icon.svg` as its icon (`QApplication.setWindowIcon`), and
+  `setDesktopFileName("vektor-obd")` makes GNOME (Wayland or X11) associate the window with its launcher.
+- **Header:** `assets/vektor-obd-logo.svg` is rasterized with QtSvg at the screen's density. If the
+  file is missing, the brand is shown as text.
+- **Launcher in Activities/dock:**
 
 ```bash
 vektor desktop --install
 ```
 
-Esto copia el SVG a `~/.local/share/icons/hicolor/scalable/apps/vektor-obd.svg`, genera PNG de 48 a 512 px
-con QtSvg (no requiere herramientas externas) y escribe `~/.local/share/applications/vektor-obd.desktop`
-(validado con `desktop-file-validate`). Después busca «Vektor OBD» en Actividades. Para anclarlo al dock:
-clic derecho → *Añadir a favoritos*.
+This copies the SVG to `~/.local/share/icons/hicolor/scalable/apps/vektor-obd.svg`, generates 48 to 512 px PNGs
+with QtSvg (no external tools needed) and writes `~/.local/share/applications/vektor-obd.desktop`
+(validated with `desktop-file-validate`). Then search for "Vektor OBD" in Activities. To pin it to the dock:
+right click → *Add to Favorites*.
 
 ```bash
-vektor desktop --print                               # sólo muestra el .desktop
+vektor desktop --print                               # only shows the .desktop file
 vektor desktop --install --launch-args "--provider deepseek"
-vektor desktop --install --no-png                    # sólo el SVG
+vektor desktop --install --no-png                    # SVG only
 vektor desktop --uninstall
 ```
 
-`Exec=` apunta al ejecutable `vektor` del entorno virtual desde el que lo instalaste. Si mueves el
-proyecto, vuelve a ejecutar `--install`.
+`Exec=` points to the `vektor` executable of the virtual environment you installed it from. If you move the
+project, run `--install` again.
 
-**Alternativa manual** (por ejemplo, para empaquetar). Genera PNG con cualquiera de estas herramientas:
+**Manual alternative** (for example, for packaging). Generate PNGs with any of these tools:
 
 ```bash
 rsvg-convert -w 256 -h 256 assets/vektor-obd-icon.svg -o vektor-obd-256.png     # librsvg2-bin
 inkscape assets/vektor-obd-icon.svg -w 256 -h 256 -o vektor-obd-256.png         # inkscape ≥ 1.0
-magick -background none -density 384 assets/vektor-obd-icon.svg -resize 256x256 vektor-obd-256.png  # ImageMagick 7 (`convert` en IM6)
+magick -background none -density 384 assets/vektor-obd-icon.svg -resize 256x256 vektor-obd-256.png  # ImageMagick 7 (`convert` in IM6)
 ```
 
-Ejemplo de `~/.local/share/applications/vektor-obd.desktop`:
+Example `~/.local/share/applications/vektor-obd.desktop`:
 
 ```ini
 [Desktop Entry]
 Type=Application
 Name=Vektor OBD
-Comment=Telemetría OBD-II/UDS/CAN con vLinker FS y copiloto de IA
-Exec="/ruta/a/vektor-obd/.venv/bin/vektor" ui
+Comment=OBD-II/UDS/CAN telemetry with the vLinker FS and an AI copilot
+Exec="/path/to/vektor-obd/.venv/bin/vektor" ui
 Icon=vektor-obd
 Terminal=false
 Categories=Utility;
 StartupWMClass=vektor-obd
 ```
 
-El logo usa la fuente Inter si está instalada. Si no, usa DejaVu Sans, que viene en Ubuntu. Para un logo
-idéntico en cualquier equipo, conviértelo a trazos en Inkscape: *Trayecto → Objeto a trayecto*.
+The logo uses the Inter font if it is installed. Otherwise it uses DejaVu Sans, which ships with Ubuntu. For an
+identical logo on any machine, convert it to paths in Inkscape: *Path → Object to Path*.
 
-## Proveedores de IA
+## AI providers
 
-| Proveedor | `--provider` | Key (keyring / setting) | Endpoint por defecto | Modelo por defecto | Dónde crear la key |
+| Provider | `--provider` | Key (keyring / setting) | Default endpoint | Default model | Where to create the key |
 |---|---|---|---|---|---|
-| Claude (Anthropic) | `claude` | `anthropic_api_key` | `https://api.anthropic.com` (SDK oficial) | `claude-opus-5-5` | console.anthropic.com → Settings → API keys |
+| Claude (Anthropic) | `claude` | `anthropic_api_key` | `https://api.anthropic.com` (official SDK) | `claude-opus-5-5` | console.anthropic.com → Settings → API keys |
 | DeepSeek | `deepseek` | `deepseek_api_key` | `https://api.deepseek.com` | `deepseek-v4-pro` | platform.deepseek.com → API keys |
 | Kimi (Moonshot) | `kimi` | `kimi_api_key` | `https://api.moonshot.ai/v1` | `kimi-k3.1-pro` | platform.moonshot.ai → Console → API keys |
 
-Todos comparten la misma arquitectura:
+They all share the same architecture:
 
-- snapshot compacto;
-- system prompt automotriz;
-- tarjeta `DiagnosticCard` validada con Pydantic;
-- texto en streaming;
-- historial en SQLite;
-- cola offline.
+- compact snapshot;
+- automotive system prompt;
+- `DiagnosticCard` validated with Pydantic;
+- streaming text;
+- history in SQLite;
+- offline queue.
 
-Hay dos diferencias según el proveedor:
+There are two differences depending on the provider:
 
-- **Claude** obtiene la tarjeta con *structured outputs* (JSON garantizado por esquema).
-- **DeepSeek y Kimi** usan `response_format: json_object`, más el esquema y un ejemplo en el prompt. La app
-  valida el JSON y, si llega vacío, reintenta una vez.
+- **Claude** gets the card through *structured outputs* (JSON guaranteed by the schema).
+- **DeepSeek and Kimi** use `response_format: json_object`, plus the schema and an example in the prompt. The app
+  validates the JSON and, if it comes back empty, retries once.
 
-Una conversación puede continuarse con otro proveedor. Sólo se reenvía el texto: el razonamiento interno de
-Claude no se comparte con otros proveedores.
+A conversation can be continued with another provider. Only the text is resent: Claude's internal reasoning
+is not shared with other providers.
 
-### Configurar keys y elegir proveedor
+### Set keys and choose a provider
 
 ```bash
-vektor config --set-claude-key        # pide la key oculta y la guarda en el keyring (Secret Service)
+vektor config --set-claude-key        # asks for the key hidden and saves it in the keyring (Secret Service)
 vektor config --set-deepseek-key
 vektor config --set-kimi-key
-vektor config --set-provider deepseek # proveedor por defecto (se guarda en ajustes)
-vektor config                         # tabla de los 3 proveedores: estado, key enmascarada, modelo, endpoint
+vektor config --set-provider deepseek # default provider (saved in settings)
+vektor config                         # table of the 3 providers: status, masked key, model, endpoint
 ```
 
-- Sin keyring disponible, la key se guarda en SQLite con permisos 0600.
-- Si pegas una key con el prefijo de otro proveedor (por ejemplo `sk-ant-…` en DeepSeek), la app avisa.
-- `--clear-<proveedor>-key` borra la key correspondiente.
+- With no keyring available, the key is stored in SQLite with 0600 permissions.
+- If you paste a key with another provider's prefix (for example `sk-ant-…` into DeepSeek), the app warns you.
+- `--clear-<provider>-key` deletes that key.
 
-Para usar un proveedor en una sola ejecución, sin cambiar el guardado:
+To use a provider for a single run, without changing what is saved:
 
 ```bash
 vektor analyze --session 3 --provider kimi
@@ -1070,7 +1070,7 @@ vektor chat --conversation 12 --provider claude
 vektor ui --provider deepseek
 ```
 
-Para cambiar el modelo o el endpoint (por ejemplo, el endpoint de Kimi para China o un proxy compatible):
+To change the model or endpoint (for example, Kimi's China endpoint or a compatible proxy):
 
 ```bash
 vektor config --provider kimi --set-model kimi-k3.1-pro-highspeed
@@ -1078,230 +1078,230 @@ vektor config --provider kimi --set-base-url https://api.moonshot.cn/v1
 vektor config --provider kimi --reset-endpoint
 ```
 
-El endpoint debe usar `https://`. Sólo se acepta `http://` para `localhost`.
+The endpoint must use `https://`. `http://` is only accepted for `localhost`.
 
-En la UI, desde **Configuración → Copiloto IA**, puedes:
+In the UI, under **Settings → AI copilot**, you can:
 
-- elegir el proveedor activo;
-- guardar o borrar la key de cada proveedor;
-- cambiar su modelo y su endpoint.
+- pick the active provider;
+- save or delete each provider's key;
+- change its model and endpoint.
 
-El botón **Probar** consulta la lista de modelos del proveedor. Así valida la key y el modelo **sin gastar
-tokens**. El panel del copiloto también tiene un selector de proveedor en su cabecera.
+The **Test** button asks for the provider's model list. That validates the key and the model **without spending
+tokens**. The copilot panel also has a provider selector in its header.
 
-### Regla de activación
+### Activation rule
 
-`SettingsService.is_ai_enabled()` es `True` sólo si el **proveedor seleccionado** tiene una key no vacía.
-Nunca lanza excepciones.
+`SettingsService.is_ai_enabled()` is `True` only if the **selected provider** has a non-empty key.
+It never raises.
 
-Si no tiene key:
+Without a key:
 
-- El copiloto queda desactivado. En la CLI aparece un panel; en la UI, la tarjeta «IA desactivada».
-- El aviso dice qué proveedor y qué key faltan, y cómo configurarla. En la UI incluye un botón «Configurar
-  key de X» que lleva a Configuración y, si otro proveedor ya tiene key, sugiere cambiar a él.
-- La conexión OBD-II, el descubrimiento de ECUs, los DIDs, el monitor CAN y la grabación de sesiones
-  funcionan igual.
+- The copilot is disabled. The CLI shows a panel; the UI shows the "AI disabled" card.
+- The notice says which provider and which key are missing, and how to set it. In the UI it includes a "Set
+  X key" button that goes to Settings and, if another provider already has a key, suggests switching to it.
+- The OBD-II connection, ECU discovery, DIDs, the CAN monitor and session recording
+  work the same.
 
-La regla se re-evalúa al instante en estos casos:
+The rule is re-evaluated instantly when:
 
-- cambias de proveedor (en Configuración, en el panel del copiloto, con `config --set-provider` o con
+- you switch providers (in Settings, in the copilot panel, with `config --set-provider` or with
   `--provider`);
-- guardas o borras una key.
+- you save or delete a key.
 
-### Errores normalizados
+### Normalized errors
 
-| Situación | Error | Qué hace la app |
+| Situation | Error | What the app does |
 |---|---|---|
-| Falta la key del proveedor | `AIUnavailableError` | Desactiva el copiloto con el aviso; no hace ninguna llamada de red |
-| Sin red, DNS, timeout, HTTP 5xx/408 (tras reintentos con backoff) | `AIOfflineError` | Guarda la consulta en la cola offline con su proveedor |
-| HTTP 429 por límite de velocidad | reintenta (respeta `Retry-After`, máx. 20 s); si persiste, `AIRequestError` | Muestra el mensaje y no encola |
-| HTTP 429 por cuota agotada (Kimi `exceeded_current_quota_error`), HTTP 402 por saldo insuficiente (DeepSeek) | `AIRequestError` | Dice que recargues saldo y no reintenta |
-| HTTP 401/403 | `AIRequestError` | Key inválida o de otra región: indica el comando para actualizarla |
-| HTTP 404 | `AIRequestError` | Modelo o endpoint desconocido: sugiere `--set-model`/`--set-base-url` |
-| Respuesta truncada, filtrada o fuera del esquema | `AIRequestError` | Muestra qué falló; nada queda a medias en el historial |
+| The provider's key is missing | `AIUnavailableError` | Disables the copilot with the notice; makes no network call |
+| No network, DNS, timeout, HTTP 5xx/408 (after retries with backoff) | `AIOfflineError` | Saves the question in the offline queue with its provider |
+| HTTP 429 for rate limiting | retries (honors `Retry-After`, max. 20 s); if it persists, `AIRequestError` | Shows the message and doesn't queue |
+| HTTP 429 for exhausted quota (Kimi `exceeded_current_quota_error`), HTTP 402 for insufficient balance (DeepSeek) | `AIRequestError` | Tells you to top up your balance and doesn't retry |
+| HTTP 401/403 | `AIRequestError` | Invalid key or from another region: shows the command to update it |
+| HTTP 404 | `AIRequestError` | Unknown model or endpoint: suggests `--set-model`/`--set-base-url` |
+| Truncated, filtered or off-schema response | `AIRequestError` | Shows what failed; nothing is left half-written in the history |
 
-### Cola offline por proveedor
+### Offline queue per provider
 
-Cada trabajo de la cola guarda el proveedor con el que se pidió, y `vektor queue --flush` lo reintenta con
-ese mismo proveedor. Si ese proveedor ya no tiene key, el trabajo:
+Each queued job stores the provider it was requested with, and `vektor queue --flush` retries it with
+that same provider. If that provider no longer has a key, the job:
 
-- queda **pendiente** sin gastar intentos;
-- aparece en el aviso «Trabajos de X en espera».
+- stays **pending** without using up attempts;
+- shows up in the "X jobs waiting" notice.
 
-Para mover los pendientes a otro proveedor:
+To move the pending jobs to another provider:
 
 ```bash
-vektor queue --flush --provider claude   # reasigna los pendientes a Claude y los envía
+vektor queue --flush --provider claude   # reassigns the pending jobs to Claude and sends them
 ```
 
-### Probar sin keys ni tokens (`--mock-ai`)
+### Test without keys or tokens (`--mock-ai`)
 
 ```bash
-DB=/tmp/vektor-fase5.db
-vektor analyze --session 1 --provider deepseek --mock-ai --db $DB      # tarjeta «DeepSeek · mock-deepseek (simulado)»
-vektor chat --session 1 -q "¿Y la PCV?" --provider kimi --mock-ai --db $DB
-vektor analyze --session 1 --provider kimi --mock-ai --simulate-offline --db $DB   # queda en cola con provider=kimi
-vektor queue --db $DB                                                  # columna Proveedor
-vektor queue --flush --db $DB        # sin keys: los trabajos esperan y se indica qué key falta
-vektor queue --flush --mock-ai --db $DB                                # cada trabajo con su proveedor simulado
-vektor analyze --session 1 --provider deepseek --db $DB                # sin key: aviso claro, sin red, exit 0
+DB=/tmp/vektor-phase5.db
+vektor analyze --session 1 --provider deepseek --mock-ai --db $DB      # card "DeepSeek · mock-deepseek (simulated)"
+vektor chat --session 1 -q "What about the PCV?" --provider kimi --mock-ai --db $DB
+vektor analyze --session 1 --provider kimi --mock-ai --simulate-offline --db $DB   # queued with provider=kimi
+vektor queue --db $DB                                                  # Provider column
+vektor queue --flush --db $DB        # without keys: the jobs wait and it says which key is missing
+vektor queue --flush --mock-ai --db $DB                                # each job with its simulated provider
+vektor analyze --session 1 --provider deepseek --db $DB                # without a key: clear notice, no network, exit 0
 vektor ui --mock --mock-ai --provider deepseek --db $DB
 ```
 
-`--mock-ai` funciona aunque el proveedor no tenga key, porque sirve para probar el flujo. La CLI te recuerda
-que, sin `--mock-ai`, ese proveedor estaría desactivado.
+`--mock-ai` works even if the provider has no key, because it is there to test the flow. The CLI reminds you
+that, without `--mock-ai`, that provider would be disabled.
 
-## Notas honestas de la Fase 5
+## Honest notes on Phase 5
 
-- **Modelos por defecto:** los IDs están verificados en la documentación oficial de DeepSeek
-  (api-docs.deepseek.com) y Kimi (platform.kimi.ai) en diciembre de 2026, y cambian a menudo:
-  - DeepSeek: `deepseek-v4-pro`, `deepseek-flash`. `deepseek-v4-flash` ya es legado.
-  - Kimi: `kimi-k3.1-pro`. `kimi-k2.6`/`k2.7` se retiran a fin de diciembre de 2026.
+- **Default models:** the IDs were checked against the official DeepSeek (api-docs.deepseek.com) and Kimi
+  (platform.kimi.ai) documentation in December 2026, and they change often:
+  - DeepSeek: `deepseek-v4-pro`, `deepseek-flash`. `deepseek-v4-flash` is already legacy.
+  - Kimi: `kimi-k3.1-pro`. `kimi-k2.6`/`k2.7` are retired at the end of December 2026.
 
-  Si un proveedor responde «modelo no existe», cambia el modelo con `--set-model` sin tocar código.
-- **Kimi tiene dos plataformas** (`api.moonshot.ai` internacional y `api.moonshot.cn` China). Una key de una
-  no sirve en la otra y devuelve 401: ajusta `--set-base-url`.
-- **DeepSeek y Kimi razonan antes de responder.** Ese razonamiento (`reasoning_content`) no se muestra ni se
-  guarda. Sólo se transmite el texto de la respuesta.
-- **El modo JSON de DeepSeek/Kimi no garantiza el esquema** como los *structured outputs* de Claude. Por eso
-  la app valida la tarjeta, la rechaza con un error claro si no cumple y nunca guarda una tarjeta inválida.
-- **Qué se probó:**
-  - Los adaptadores DeepSeek/Kimi se probaron contra un servidor HTTP simulado (`httpx.MockTransport`):
-    streaming SSE, JSON con y sin bloque de código, JSON vacío con reintento, 401, 402, 404, 429 con
-    reintento, 429 por cuota, 503, sin red, truncado por `length` y esquema inválido.
-  - No se probaron contra las APIs reales porque no había keys de DeepSeek ni de Kimi, y la cuenta de
-    Anthropic no tiene créditos. Usa **Probar** en Configuración para validar tu key sin gastar tokens.
+  If a provider answers "model does not exist", change the model with `--set-model` without touching code.
+- **Kimi has two platforms** (`api.moonshot.ai` international and `api.moonshot.cn` China). A key from one
+  doesn't work on the other and returns 401: adjust `--set-base-url`.
+- **DeepSeek and Kimi reason before answering.** That reasoning (`reasoning_content`) is neither shown nor
+  stored. Only the answer text is streamed.
+- **DeepSeek/Kimi JSON mode doesn't guarantee the schema** the way Claude's *structured outputs* do. That is why
+  the app validates the card, rejects it with a clear error if it doesn't match, and never stores an invalid card.
+- **What was tested:**
+  - The DeepSeek/Kimi adapters were tested against a simulated HTTP server (`httpx.MockTransport`):
+    SSE streaming, JSON with and without a code fence, empty JSON with a retry, 401, 402, 404, 429 with
+    a retry, 429 for quota, 503, no network, truncation by `length` and an invalid schema.
+  - They were not tested against the real APIs because there were no DeepSeek or Kimi keys, and the
+    Anthropic account had no credits. Use **Test** in Settings to validate your key without spending tokens.
 
-## Lectura y borrado de códigos de falla (DTC)
+## Reading and clearing trouble codes (DTCs)
 
-**Lectura:** en **Parked / Diagnostics**, el panel «Códigos de falla» muestra:
-- almacenados (03), pendientes (07) y permanentes (0A);
-- el estado de la MIL;
-- el freeze frame y los monitores de emisiones.
+**Reading:** in **Parked / Diagnostics**, the "Trouble codes" panel shows:
+- stored (03), pending (07) and permanent (0A) codes;
+- the MIL status;
+- the freeze frame and the emission monitors.
 
-**Releer** vuelve a consultar la ECU. Mientras trabaja muestra «Leyendo…» y al terminar indica la hora de la lectura.
+**Re-read** queries the ECU again. While it works it shows "Reading…" and when done it shows the time of the reading.
 
-**Borrado (Mode 04):** el botón **Borrar códigos** pide confirmación. La confirmación lista los códigos que se perderán y lo que implica el borrado:
-- se apaga la MIL;
-- se borra el freeze frame;
-- los monitores de emisiones vuelven a «Incomplete», así que el auto no pasará una verificación hasta completar ciclos de manejo;
-- se reinicia la distancia desde el borrado (0131). El odómetro estimado se ajusta solo.
+**Clearing (Mode 04):** the **Clear codes** button asks for confirmation. The confirmation lists the codes that will be lost and what clearing implies:
+- the MIL turns off;
+- the freeze frame is erased;
+- the emission monitors go back to "Incomplete", so the car won't pass an inspection until it completes drive cycles;
+- the distance since codes were cleared (0131) resets. The estimated odometer adjusts itself.
 
-Después del borrado, la app espera, relee y te dice:
-- qué se borró de verdad;
-- qué volvió (la falla sigue activa);
-- qué permanentes quedan. Los permanentes no se borran con Mode 04: la ECU los quita cuando el monitor vuelve a pasar.
+After clearing, the app waits, re-reads and tells you:
+- what was really cleared;
+- what came back (the fault is still active);
+- which permanent codes remain. Permanent codes can't be cleared with Mode 04: the ECU removes them when the monitor passes again.
 
-Cada borrado queda registrado como nota del vehículo en **Conocimiento**.
+Every clear is logged as a vehicle note in **Knowledge**.
 
 ```bash
-vektor dtcs                 # leer
-vektor dtcs --clear         # leer, confirmar escribiendo BORRAR, borrar y releer
-vektor dtcs --clear --yes   # sin confirmación (scripts)
+vektor dtcs                 # read
+vektor dtcs --clear         # read, confirm by typing BORRAR, clear and re-read
+vektor dtcs --clear --yes   # no confirmation (scripts)
 ```
 
-Haz el borrado con el **motor apagado y el contacto en ON**. Muchas ECUs rechazan el Mode 04 con el motor encendido (respuesta `7F 04 22`), y la app te lo explica con ese mensaje. Borrar un código no repara la falla: antes de borrar, guarda o analiza el freeze frame.
+Clear with the **engine off and the ignition ON**. Many ECUs reject Mode 04 with the engine running (response `7F 04 22`), and the app explains that with this message. Clearing a code doesn't fix the fault: before clearing, save or analyze the freeze frame.
 
-## Pruebas de automonitoreo (Mode 06)
+## Self-test results (Mode 06)
 
-![Automonitoreo](docs/screenshots/mode06-automonitoreo.png)
+![Self-tests](docs/screenshots/mode06-automonitoreo.png)
 
-La ECU prueba por su cuenta el catalizador, los sensores O2 y sus calentadores, EVAP, EGR/VVT, el sistema de combustible y las fallas de encendido por cilindro. De cada prueba guarda el valor medido y sus propios límites. El código de falla aparece cuando el valor se sale de esos límites. Leer esos valores antes permite ver un **fallo incipiente**, es decir, una prueba que se acerca al límite sin haber encendido todavía la MIL.
+The ECU tests the catalyst, the O2 sensors and their heaters, EVAP, EGR/VVT, the fuel system and per-cylinder misfires on its own. For each test it stores the measured value and its own limits. The trouble code appears when the value goes outside those limits. Reading those values early lets you see an **incipient failure**, that is, a test getting close to its limit before it has turned on the MIL.
 
-En la app, abre **Automonitoreo** (Ctrl+8) y pulsa **Leer pruebas**. Cada prueba muestra su valor, el mínimo y el máximo, el margen y la lectura anterior. El estado puede ser:
+In the app, open **Self-tests** (Ctrl+8) and press **Read tests**. Each test shows its value, minimum and maximum, the margin and the previous reading. The status can be:
 
-| Estado | Significado |
+| Status | Meaning |
 |---|---|
-| ✗ Falla | Fuera de los límites de la ECU (normalmente ya hay o habrá un DTC) |
-| ▲ Cerca del límite | Dentro de límites, pero a menos del 10 % del rango del límite. En fallas de encendido, cualquier cuenta registrada |
-| ✓ Pasa | Dentro de límites con margen |
-| … Sin completar | La ECU aún no corrió la prueba (por ejemplo, después de borrar códigos o de desconectar la batería) |
+| ✗ Fail | Outside the ECU's limits (usually there already is, or will be, a DTC) |
+| ▲ Near the limit | Within limits, but less than 10 % of the range away from the limit. For misfires, any recorded count |
+| ✓ Pass | Within limits with margin |
+| … Not completed | The ECU hasn't run the test yet (for example, after clearing codes or disconnecting the battery) |
 
-Además:
-- **Sólo alertas** filtra fallas y pruebas cerca del límite.
-- Al seleccionar una fila aparece su **historial**: cada lectura se guarda en SQLite (tabla `monitor_results`, esquema v6) para ver la tendencia entre visitas.
-- **⚡ Analizar alertas con IA** manda al copiloto las alertas junto con el snapshot de telemetría.
+Also:
+- **Alerts only** filters failures and tests near the limit.
+- Selecting a row shows its **history**: every reading is stored in SQLite (`monitor_results` table, schema v6) to see the trend between visits.
+- **⚡ Analyze alerts with AI** sends the alerts to the copilot along with the telemetry snapshot.
 
 ```bash
-vektor monitors              # todas las pruebas
-vektor monitors --alerts     # sólo fallas y cerca del límite
-vektor monitors --no-save    # sin guardar en el historial
+vektor monitors              # all tests
+vektor monitors --alerts     # failures and near-limit only
+vektor monitors --no-save    # without saving to the history
 ```
 
-Notas:
-- Sólo se decodifica en protocolos **CAN** (ISO 15765-4, la mayoría de los autos 2008+). En protocolos anteriores, el formato del Mode 06 lo define cada fabricante.
-- Los nombres de monitores, pruebas estándar y unidades siguen SAE J1979. Las pruebas `0x80`+ las define el fabricante: se muestran como «Prueba del fabricante 0x8X» con su valor y límites, que son lo importante para el margen.
-- Un mínimo de 0 (o un máximo de 65535) se trata como límite abierto. Así, una prueba con valor 0 no aparece como falsa alerta.
-- Borrar códigos (Mode 04) reinicia estas pruebas: quedarán «Sin completar» hasta que la ECU vuelva a correrlas durante el manejo.
+Notes:
+- It is only decoded on **CAN** protocols (ISO 15765-4, most 2008+ cars). On older protocols, each manufacturer defines the Mode 06 format.
+- Monitor names, standard tests and units follow SAE J1979. Tests `0x80`+ are manufacturer-defined: they are shown as "Manufacturer test 0x8X" with their value and limits, which is what matters for the margin.
+- A minimum of 0 (or a maximum of 65535) is treated as an open limit. That way, a test with a value of 0 doesn't show up as a false alert.
+- Clearing codes (Mode 04) resets these tests: they stay "Not completed" until the ECU runs them again while driving.
 
-## Base local OBDex: códigos y PIDs sin IA ni internet
+## Local OBDex database: codes and PIDs without AI or internet
 
-[OBDex](https://github.com/foerbsnavi/OBDex) es una base abierta (dominio público, CC0) de los 9.533 códigos genéricos OBD-II y de las PIDs estándar. Cada código trae su título, descripción, síntomas, causas probables con su probabilidad y códigos relacionados.
+[OBDex](https://github.com/foerbsnavi/OBDex) is an open database (public domain, CC0) of the 9,533 generic OBD-II codes and the standard PIDs. Each code comes with its title, description, symptoms, probable causes with their likelihood, and related codes.
 
-Vektor OBD la guarda en SQLite (esquema v7). Así puede describir un DTC al instante, sin conexión, sin gastar tokens y sin llamar a la IA. Una consulta tarda menos de 1 ms.
+Vektor OBD stores it in SQLite (schema v7). That way it can describe a DTC instantly, offline, without spending tokens and without calling the AI. A lookup takes less than 1 ms.
 
-### Primer uso: semilla incluida
+### First use: bundled seed
 
-La app ya trae una semilla con los 60 DTCs más frecuentes (P0171/P0174, P0300–P0308, P0420, EVAP, MAF, U0100…) y las 132 PIDs de Mode 01/09. Se carga sola la primera vez que se abre la base, sin red:
+The app ships a seed with the 60 most frequent DTCs (P0171/P0174, P0300–P0308, P0420, EVAP, MAF, U0100…) and the 132 Mode 01/09 PIDs. It loads itself the first time the database opens, without network:
 
 ```bash
-.venv/bin/vektor obdex dtc P0171                     # ficha completa
-.venv/bin/vektor obdex dtc P0171 P0174 P0300 P0420   # varias: detecta cuáles están vinculadas
-.venv/bin/vektor obdex pid 010C --raw "1A F8"        # metadatos de una PID y su fórmula sobre bytes crudos
-.venv/bin/vektor obdex search "misfire"              # buscar por título
-.venv/bin/vektor obdex import --seed-minimal         # recargar sólo la semilla
+.venv/bin/vektor obdex dtc P0171                     # full entry
+.venv/bin/vektor obdex dtc P0171 P0174 P0300 P0420   # several: detects which ones are linked
+.venv/bin/vektor obdex pid 010C --raw "1A F8"        # a PID's metadata and its formula applied to raw bytes
+.venv/bin/vektor obdex search "misfire"              # search by title
+.venv/bin/vektor obdex import --seed-minimal         # reload only the seed
 ```
 
-### Importar el dataset completo
+### Import the full dataset
 
 ```bash
-# Descarga el bundle oficial (all.min.json, ~32 MB) y lo importa (unos 2 s):
+# Downloads the official bundle (all.min.json, ~32 MB) and imports it (about 2 s):
 .venv/bin/vektor obdex import
 
-# Desde archivos locales: el bundle JSON, una carpeta con un clon del repo (YAML) o un CSV propio
-.venv/bin/vektor obdex import --path ~/Descargas/all.min.json
+# From local files: the JSON bundle, a folder with a clone of the repo (YAML) or your own CSV
+.venv/bin/vektor obdex import --path ~/Downloads/all.min.json
 .venv/bin/vektor obdex import --path ~/src/OBDex --lang de
-.venv/bin/vektor obdex import --path mis_codigos.csv   # columnas: code,title,description,causes,symptoms,related_codes (listas con |)
+.venv/bin/vektor obdex import --path my_codes.csv      # columns: code,title,description,causes,symptoms,related_codes (lists separated by |)
 
 .venv/bin/vektor obdex stats
 ```
 
-La importación es idempotente: corre en una sola transacción y, si importas dos veces, la base queda igual. OBDex no publica rangos «normales» de PIDs, así que los rangos de referencia de la semilla se conservan al importar el dataset completo. Esos rangos valen con el motor caliente: refrigerante 80–105 °C, fuel trims ±10 %, voltaje 12–15 V, aceite 70–120 °C y presión barométrica 70–106 kPa. Los textos de OBDex están en inglés o alemán; la descripción corta en español sigue apareciendo cuando la app la conoce.
+The import is idempotent: it runs in a single transaction and, if you import twice, the database ends up the same. OBDex doesn't publish "normal" PID ranges, so the seed's reference ranges are kept when importing the full dataset. Those ranges apply with a warm engine: coolant 80–105 °C, fuel trims ±10 %, voltage 12–15 V, oil 70–120 °C and barometric pressure 70–106 kPa. OBDex texts are in English or German; the short Spanish description still appears when the app knows it.
 
-### Dónde aparece
+### Where it shows up
 
-| Lugar | Qué se ve |
+| Place | What you see |
 |---|---|
-| `vektor dtcs` | Debajo de los códigos leídos: título OBDex, severidad, 3 causas más probables y qué otros códigos del mismo escaneo están vinculados. Los grupos se señalan con «Empieza por…» cuando un código es posible causa raíz de los demás (p. ej. P0171/P0174 → P0300 → P0420) |
-| App, panel **Códigos de falla** | `⟷ P0174` junto a cada código vinculado, una línea por grupo y la ficha OBDex en el tooltip |
-| Snapshot de IA (Claude / DeepSeek / Kimi) y `vektor analyze` | Cada DTC lleva `obdex: {title, causes (top 3), related_active, severity}` una sola vez por código. `pid_alerts` lista las PIDs cuyo promedio quedó fuera del rango normal. Son unos 80 tokens por código: la IA parte de la ficha y no repite diagnósticos para códigos que son el mismo problema |
+| `vektor dtcs` | Below the codes read: OBDex title, severity, the 3 most likely causes and which other codes from the same scan are linked. Groups are marked with "Start with…" when one code may be the root cause of the others (e.g. P0171/P0174 → P0300 → P0420) |
+| App, **Trouble codes** panel | `⟷ P0174` next to each linked code, one line per group and the OBDex entry in the tooltip |
+| AI snapshot (Claude / DeepSeek / Kimi) and `vektor analyze` | Each DTC carries `obdex: {title, causes (top 3), related_active, severity}` once per code. `pid_alerts` lists the PIDs whose average fell outside the normal range. It is about 80 tokens per code: the AI starts from the entry and doesn't repeat diagnoses for codes that are the same problem |
 
-### Tablas
+### Tables
 
 ```sql
 obdex_dtcs(code PK, category, is_generic, title, description, symptoms_json, causes_json, severity,
            flags_json, repair_difficulty, related_json, source)
 obdex_dtc_relations(dtc_code, related_code, relation_type, source, PRIMARY KEY(dtc_code, related_code))
-           -- + índice (related_code, dtc_code) para buscar en ambos sentidos
+           -- + index (related_code, dtc_code) to look up both ways
 obdex_pids(pid_hex PK, mode, pid, name, short_name, unit, min_value, max_value, normal_min, normal_max,
            formula, bytes_expected, description, source)
-obdex_meta(key PK, value)  -- origen, idioma y fecha de cada importación
+obdex_meta(key PK, value)  -- source, language and date of each import
 ```
 
-Valores de `relation_type`:
-- `related`: lista de OBDex.
-- `co-occurring` y `root-cause`: curados por Vektor OBD. `(X, Y, root-cause)` significa «Y puede ser la causa raíz de X».
+`relation_type` values:
+- `related`: OBDex's list.
+- `co-occurring` and `root-cause`: curated by Vektor OBD. `(X, Y, root-cause)` means "Y may be the root cause of X".
 
-La `severity` no viene en OBDex: se deriva de sus flags. Es alta si el código puede activar el modo de emergencia, media si enciende la MIL o afecta las emisiones, y baja en los demás casos.
+`severity` doesn't come from OBDex: it is derived from its flags. It is high if the code can trigger limp mode, medium if it turns on the MIL or affects emissions, and low otherwise.
 
-### Fórmulas seguras
+### Safe formulas
 
-Las fórmulas de OBDex, como `(256*A + B) / 4` o `100/128 * A - 100`, se evalúan con `src/obd/safe_formula.py`. Ese módulo nunca usa `eval()`: recorre el árbol de `ast` y sólo acepta:
-- números;
-- los bytes `A`…`Z`;
-- los operadores `+ - * / // %` y `& | ^ << >>`.
+OBDex formulas, such as `(256*A + B) / 4` or `100/128 * A - 100`, are evaluated with `src/obd/safe_formula.py`. That module never uses `eval()`: it walks the `ast` tree and only accepts:
+- numbers;
+- the bytes `A`…`Z`;
+- the operators `+ - * / // %` and `& | ^ << >>`.
 
-Llamadas, atributos, potencias, comparaciones, desplazamientos enormes y fórmulas de más de 200 caracteres lanzan `UnsafeFormulaError`. También entiende las fórmulas compuestas de OBDex, por ejemplo `… (lambda); … (voltage)`.
+Calls, attributes, powers, comparisons, huge shifts and formulas longer than 200 characters raise `UnsafeFormulaError`. It also understands OBDex's compound formulas, for example `… (lambda); … (voltage)`.
 
 ### Tests
 
@@ -1309,117 +1309,117 @@ Llamadas, atributos, potencias, comparaciones, desplazamientos enormes y fórmul
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-Incluyen:
-- fórmulas reales: RPM, temperatura, fuel trim, MAF, odómetro de 4 bytes y fórmulas compuestas;
-- el bloqueo de 19 expresiones maliciosas;
-- la capa OBDex con la semilla: tiempo de consulta, grupos de códigos y causa raíz, rangos normales e idempotencia.
+They include:
+- real formulas: RPM, temperature, fuel trim, MAF, 4-byte odometer and compound formulas;
+- blocking 19 malicious expressions;
+- the OBDex layer with the seed: lookup time, code groups and root cause, normal ranges and idempotency.
 
-> Datos OBD-II: obdex (https://github.com/foerbsnavi/obdex), CC0-1.0.
+> OBD-II data: obdex (https://github.com/foerbsnavi/obdex), CC0-1.0.
 
-## La IA puede pedir lecturas al auto (con tu autorización)
+## The AI can ask to read the car (with your permission)
 
-Si a la IA le falta un dato en vivo para decidir, lo pide. En el análisis usa el campo `obd_requests` de la tarjeta; en el chat, un bloque ```` ```vektor-obd ```` al final de la respuesta.
+If the AI is missing a live value to decide, it asks for it. In the analysis it uses the card's `obd_requests` field; in the chat, a ```` ```vektor-obd ```` block at the end of the answer.
 
-**Antes de ejecutar nada:**
-- **En la app** se abre el diálogo «La IA pide leer el auto». Muestra cada comando con qué es y el motivo que dio la IA. Marcas lo que autorizas y pulsas «Ejecutar las marcadas»; «No autorizar» no ejecuta nada.
-- **En la CLI** se pregunta comando por comando (`[s/N]`):
+**Before running anything:**
+- **In the app** the "The AI wants to read the car" dialog opens. It shows each command, what it is and the reason the AI gave. You tick what you allow and press "Run the ticked ones"; "Don't allow" runs nothing.
+- **In the CLI** it asks command by command (`[s/N]`):
 
   ```bash
   .venv/bin/vektor chat --session last --obd --port /dev/ttyUSB0
   ```
 
-**Qué se puede leer** (lista blanca):
-- `01PP` dato en vivo y `02PP` freeze frame;
-- `03`, `07` y `0A`: DTCs confirmados, pendientes y permanentes;
-- `06MM` prueba de monitor;
-- `09PP` información del vehículo;
-- `ATRV` voltaje;
-- `22DDDD`, `19XX` y `21XX` dirigidos a un módulo por su header (`7E1`, `18DA18F1`…).
+**What can be read** (allowlist):
+- `01PP` live data and `02PP` freeze frame;
+- `03`, `07` and `0A`: confirmed, pending and permanent DTCs;
+- `06MM` monitor test;
+- `09PP` vehicle information;
+- `ATRV` voltage;
+- `22DDDD`, `19XX` and `21XX` addressed to a module by its header (`7E1`, `18DA18F1`…).
 
-Los resultados se decodifican cuando hay decodificador (OBDex marca lo que está fuera del rango normal) y vuelven a la IA como tu siguiente mensaje. La IA vuelve a responder con esos valores.
+Results are decoded when a decoder exists (OBDex flags what is outside the normal range) and go back to the AI as your next message. The AI then answers again with those values.
 
-**Qué nunca se ejecuta**, ni siquiera autorizado:
-- borrar DTCs (`04`, `14`);
-- actuadores o control (`08`, `2F`, `31`);
-- cambios de sesión o reset (`10`, `11`);
-- acceso de seguridad (`27`);
-- escrituras y descargas de software (`2E`, `3B`, `34`–`37`, `3D`);
-- comandos `AT` que configuran el adaptador;
-- el VIN (`0902` y DID `F190`).
+**What never runs**, even if allowed:
+- clearing DTCs (`04`, `14`);
+- actuators or control (`08`, `2F`, `31`);
+- session changes or resets (`10`, `11`);
+- security access (`27`);
+- writes and software downloads (`2E`, `3B`, `34`–`37`, `3D`);
+- `AT` commands that configure the adapter;
+- the VIN (`0902` and DID `F190`).
 
-**Límites:**
-- máximo 8 lecturas por solicitud y 3 rondas automáticas por pregunta;
-- las lecturas corren con el puerto reservado, así que el registro de la sesión no las intercala.
+**Limits:**
+- at most 8 readings per request and 3 automatic rounds per question;
+- the readings run with the port reserved, so the session logger doesn't interleave them.
 
-## Códigos del fabricante (OEM)
+## Manufacturer (OEM) codes
 
-Según SAE J2012, los códigos `P0xxx`, `P2xxx`, `P34xx`–`P39xx` y `B0`/`C0`/`U0` y `B3`/`C3`/`U3` son genéricos. `P1xxx`, `P30xx`–`P33xx` y `B1`/`B2`/`C1`/`C2`/`U1`/`U2` son específicos del fabricante.
+Per SAE J2012, codes `P0xxx`, `P2xxx`, `P34xx`–`P39xx` and `B0`/`C0`/`U0` and `B3`/`C3`/`U3` are generic. `P1xxx`, `P30xx`–`P33xx` and `B1`/`B2`/`C1`/`C2`/`U1`/`U2` are manufacturer-specific.
 
-Un código del fabricante se marca así:
-- **CLI:** `⚠ OEM` en la tabla y una advertencia en la ficha.
-- **App:** una línea en el panel de DTCs y la advertencia en el tooltip.
-- **Snapshot:** `"oem": true`, también cuando el código no tiene ficha local, para que la IA no le aplique una definición genérica.
+A manufacturer code is flagged like this:
+- **CLI:** `⚠ OEM` in the table and a warning in the entry.
+- **App:** a line in the DTC panel and the warning in the tooltip.
+- **Snapshot:** `"oem": true`, also when the code has no local entry, so the AI doesn't apply a generic definition to it.
 
-La advertencia dice que el significado exacto varía según marca, año y módulo, y que hay que cruzarlo con el freeze frame, los fuel trims (STFT/LTFT) y Mode 06/readiness.
+The warning says that the exact meaning varies by make, year and module, and that it has to be cross-checked with the freeze frame, the fuel trims (STFT/LTFT) and Mode 06/readiness.
 
-La semilla trae `P1456` (definición de Honda/Acura) como ejemplo. OBDex sólo cubre códigos genéricos.
+The seed includes `P1456` (Honda/Acura definition) as an example. OBDex only covers generic codes.
 
-## Antecedentes NHTSA: recalls, quejas y TSBs (pistas, no causas)
+## NHTSA background: recalls, complaints and TSBs (leads, not causes)
 
-| Fuente | Cómo se obtiene |
+| Source | How it is obtained |
 |---|---|
-| Recalls | `api.nhtsa.gov/recalls/recallsByVehicle` por año/marca/modelo, en caché 7 días (`nhtsa_cache`) |
-| Quejas de usuarios | `api.nhtsa.gov/complaints/complaintsByVehicle`, en caché 7 días. Un modelo popular tiene cientos |
-| TSBs / Manufacturer Communications | NHTSA **no** tiene API por vehículo: publica archivos masivos por quinquenio (~33 MB zip, ~880 MB TSV). `import-tsbs` los lee por streaming, filtra por marca y los guarda en `nhtsa_tsbs` |
+| Recalls | `api.nhtsa.gov/recalls/recallsByVehicle` by year/make/model, cached for 7 days (`nhtsa_cache`) |
+| Owner complaints | `api.nhtsa.gov/complaints/complaintsByVehicle`, cached for 7 days. A popular model has hundreds |
+| TSBs / Manufacturer Communications | NHTSA has **no** per-vehicle API: it publishes bulk files per five-year period (~33 MB zip, ~880 MB TSV). `import-tsbs` streams them, filters by make and stores them in `nhtsa_tsbs` |
 
 ```bash
-.venv/bin/vektor nhtsa import-tsbs --year 2016 --make HYUNDAI          # descarga los quinquenios que cubren 2016
+.venv/bin/vektor nhtsa import-tsbs --year 2016 --make HYUNDAI          # downloads the five-year files covering 2016
 .venv/bin/vektor nhtsa import-tsbs --path TSBS_RECEIVED_2015-2019.zip --make HYUNDAI --model ELANTRA
 .venv/bin/vektor nhtsa lookup --year 2016 --make hyundai --model elantra --dtc P0171 P0300
-.venv/bin/vektor nhtsa lookup --vin KMH... --offline                    # sólo caché, sin red
+.venv/bin/vektor nhtsa lookup --vin KMH... --offline                    # cache only, no network
 .venv/bin/vektor nhtsa stats
 ```
 
-### Precarga al detectar un auto nuevo
+### Preloading when a new car is detected
 
-Cuando la app o la CLI identifican un auto por su VIN (año, marca y modelo) y faltan datos, dejan listo en la base:
+When the app or the CLI identify a car by its VIN (year, make and model) and data is missing, they get the database ready:
 
-1. **OBDex completo**, si sólo estaba la semilla (desde `data/obdex/all.min.json`, ~2 s).
-2. **Recalls y quejas** de NHTSA de ese año, marca y modelo. Se envían sólo esos tres datos, nunca el VIN.
-3. **TSBs de la marca**, desde `data/nhtsa/*.zip` (~30–45 s). Con red, primero se buscan en NHTSA los quinquenios que falten.
+1. **Full OBDex**, if only the seed was there (from `data/obdex/all.min.json`, ~2 s).
+2. **NHTSA recalls and complaints** for that year, make and model. Only those three values are sent, never the VIN.
+3. **The make's TSBs**, from `data/nhtsa/*.zip` (~30–45 s). With network, missing five-year files are fetched from NHTSA first.
 
-- **En la app** corre en un hilo aparte: las lecturas OBD siguen y el avance sale en la barra de estado.
-- **En la CLI** corre con un indicador de progreso y deja una línea de resumen.
+- **In the app** it runs on a separate thread: OBD readings carry on and progress shows in the status bar.
+- **In the CLI** it runs with a progress indicator and leaves a one-line summary.
 
-Cada paso se omite si ya está hecho, así que sólo trabaja la primera vez que aparece un auto o una marca. Con `--offline` se importa lo local y no se consulta a NHTSA.
+Each step is skipped if already done, so it only works the first time a car or a make shows up. With `--offline` local data is imported and NHTSA is not contacted.
 
-El simulador (`--mock`) no precarga. Para probarlo con él: `VEKTOR_PRELOAD_MOCK=1`. Para desactivar la precarga: `VEKTOR_NO_PRELOAD=1`.
+The simulator (`--mock`) doesn't preload. To test it with the simulator: `VEKTOR_PRELOAD_MOCK=1`. To turn preloading off: `VEKTOR_NO_PRELOAD=1`.
 
-### Datos estáticos en `data/`
+### Static data in `data/`
 
-El proyecto trae descargados los archivos públicos, así que importarlos no requiere red:
+The project keeps the public files downloaded, so importing them needs no network:
 
-| Ruta | Contenido |
+| Path | Content |
 |---|---|
-| `data/obdex/all.min.json` (+ `meta.json`) | OBDex completo (CC0), versión 2026-11-07 |
-| `data/nhtsa/TSBS_RECEIVED_{1995-1999,…,2020-2024}.zip` (+ `TSBS.txt`) | TSBs de NHTSA de todas las marcas, ~74 MB en total |
+| `data/obdex/all.min.json` (+ `meta.json`) | Full OBDex (CC0), version 2026-11-07 |
+| `data/nhtsa/TSBS_RECEIVED_{1995-1999,…,2020-2024}.zip` (+ `TSBS.txt`) | NHTSA TSBs for every make, ~74 MB in total |
 
-`vektor obdex import` y `vektor nhtsa import-tsbs` usan estos archivos por defecto y sólo descargan lo que falta (o todo, con `--download`). La carpeta se puede cambiar con `VEKTOR_STATIC_DATA_DIR`. Los recalls y las quejas no se guardan aquí: cambian a diario, así que se consultan a la API y se cachean en la base.
+`vektor obdex import` and `vektor nhtsa import-tsbs` use these files by default and only download what is missing (or everything, with `--download`). The folder can be changed with `VEKTOR_STATIC_DATA_DIR`. Recalls and complaints are not stored here: they change daily, so they are requested from the API and cached in the database.
 
-Cómo se acota (para no confundir correlación con causalidad ni inflar el prompt):
-- **Límite:** como máximo 5 ítems por categoría (`--limit`). Los textos se recortan a ~160 caracteres alrededor de lo que coincide. En los recalls se quita la frase de relleno «X is recalling certain … vehicles».
-- **Prioridad:** cuando hay DTCs, primero van las quejas o TSBs que mencionan el código literalmente. Después, los que coinciden en síntomas del mismo sistema (p. ej. mezcla pobre → «vacuum leak», «stall»; misfire → «flashing», «rough idle»). Por último, los del mismo componente NHTSA.
-- **Ruido descartado:** quejas de menos de 40 caracteres, duplicadas, sin relación, y revisiones repetidas del mismo TSB. Cada ítem trae su `ref` (campaña, ODI o ID del TSB) y el `why` por el que se eligió.
-- **Sin red:** se usa la caché aunque esté vencida y el resumen lo indica (`data_age`, `unavailable`). Nada falla por falta de conexión.
+How it is narrowed down (so correlation isn't mistaken for causation and the prompt doesn't bloat):
+- **Cap:** at most 5 items per category (`--limit`). Texts are trimmed to ~160 characters around the match. In recalls the boilerplate sentence "X is recalling certain … vehicles" is removed.
+- **Priority:** when there are DTCs, complaints or TSBs that mention the code literally come first. Next, those matching symptoms of the same system (e.g. lean mixture → "vacuum leak", "stall"; misfire → "flashing", "rough idle"). Last, those for the same NHTSA component.
+- **Noise discarded:** complaints shorter than 40 characters, duplicates, unrelated ones, and repeated revisions of the same TSB. Each item carries its `ref` (campaign, ODI or TSB ID) and the `why` it was picked.
+- **Offline:** the cache is used even if expired and the summary says so (`data_age`, `unavailable`). Nothing fails for lack of a connection.
 
-En el snapshot de IA, el bloque `safety` pesa ~700 tokens con DTCs (Pilot 2019 real: 4/13 recalls, 5/946 quejas, 2/89 TSBs). Los recalls que ya estaban como notas no se repiten en `knowledge`. El prompt agrega una regla:
-- OBDex sólo dice qué significa un código.
-- NHTSA es correlación pública: se cita por `ref` como «hipótesis a verificar», sólo si encaja con lo medido, y junto con la prueba física que lo confirma o descarta.
-- Un recall o TSB aplica sólo si el VIN o la condición del boletín coinciden.
+In the AI snapshot, the `safety` block weighs ~700 tokens with DTCs (a real 2019 Pilot: 4/13 recalls, 5/946 complaints, 2/89 TSBs). Recalls already stored as notes are not repeated in `knowledge`. The prompt adds a rule:
+- OBDex only says what a code means.
+- NHTSA is public correlation: it is cited by `ref` as a "hypothesis to verify", only if it fits what was measured, and together with the physical test that confirms or rules it out.
+- A recall or TSB applies only if the VIN or the bulletin's condition matches.
 
-Para no adjuntar el bloque: `vektor analyze … --no-nhtsa`.
+To leave the block out: `vektor analyze … --no-nhtsa`.
 
-Tests sin red (httpx MockTransport y un TSV sintético):
+Offline tests (httpx MockTransport and a synthetic TSV):
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v
